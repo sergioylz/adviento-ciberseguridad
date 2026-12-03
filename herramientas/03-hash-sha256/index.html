@@ -1,28 +1,57 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Generador de hash SHA-256</title>
+<title>Hash SHA-256 y verificación de archivos</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;display:flex;justify-content:center}
-.card{max-width:520px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
+.card{max-width:560px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
 h1{font-size:1.4rem;margin:0 0 8px}
 p.sub{color:#94a3b8;margin:0 0 16px;font-size:.95rem}
-textarea{width:100%;box-sizing:border-box;min-height:90px;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:1rem;resize:vertical}
-.hash{font-family:monospace;font-size:.9rem;background:#0f172a;padding:14px;border-radius:10px;margin-top:14px;word-break:break-all;color:#38bdf8}
+textarea,input[type=text]{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:1rem}
+textarea{min-height:70px;resize:vertical}
+.hash{font-family:monospace;font-size:.85rem;background:#0f172a;padding:14px;border-radius:10px;margin-top:10px;word-break:break-all;color:#38bdf8}
+h2{font-size:1.05rem;margin:22px 0 6px}
+.drop{border:2px dashed #334155;border-radius:10px;padding:18px;text-align:center;color:#94a3b8;margin-top:8px}
+.res{margin-top:10px;font-weight:700}
+.ok{color:#22c55e}.ko{color:#ef4444}
 .tip{background:#0f172a;border-left:4px solid #38bdf8;padding:12px;border-radius:8px;margin-top:18px;font-size:.92rem;line-height:1.45}
 </style></head><body>
 <div class="card">
-<h1>#️⃣ Generador de hash SHA-256</h1>
-<p class="sub">Día 3 · Escribe algo y mira su huella digital.</p>
-<textarea id="in" placeholder="Escribe un texto...">hola</textarea>
+<h1>#️⃣ Hash SHA-256 y verificación</h1>
+<p class="sub">Día 3 · Calcula la huella de un texto o de un archivo y compruébala contra la que te den.</p>
+<h2>1. Texto</h2>
+<textarea id="in">hola</textarea>
 <div class="hash" id="out"></div>
-<div class="tip"><b>La idea clave:</b> un hash es una huella digital de los datos. Es de un solo sentido: no se puede volver atrás. Si cambias una sola letra, el resultado cambia por completo. Por eso se usa para comprobar integridad de archivos y para guardar contraseñas (siempre con sal, nunca en texto plano).</div>
+<h2>2. Archivo</h2>
+<div class="drop"><input type="file" id="file"><div id="fname" style="margin-top:6px">Elige cualquier archivo; se calcula en tu navegador, no se sube a ningún sitio.</div></div>
+<div class="hash" id="fhash"></div>
+<h2>3. Verificar integridad</h2>
+<input type="text" id="expected" placeholder="Pega aquí el hash que te han dado (SHA-256)">
+<div class="res" id="check"></div>
+<div class="tip"><b>La idea clave:</b> un hash es una huella digital de los datos. Cambiar un solo bit del archivo cambia la huella por completo. Por eso los hash sirven para comprobar que una descarga no ha sido manipulada. Y no se puede volver atrás: de la huella no se recupera el original.</div>
 </div>
 <script>
-async function calc(){
-  const data=new TextEncoder().encode(document.getElementById('in').value);
-  const buf=await crypto.subtle.digest('SHA-256',data);
-  const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-  document.getElementById('out').textContent=hex;
+async function sha(buf){
+  const d=await crypto.subtle.digest('SHA-256',buf);
+  return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-document.getElementById('in').addEventListener('input',calc); calc();
+let fileHash="";
+async function textHash(){
+  document.getElementById('out').textContent=await sha(new TextEncoder().encode(document.getElementById('in').value));
+}
+document.getElementById('in').addEventListener('input',textHash);
+document.getElementById('file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  document.getElementById('fname').textContent=`${f.name} (${f.size} bytes)`;
+  fileHash=await sha(await f.arrayBuffer());
+  document.getElementById('fhash').textContent=fileHash;
+  checkHash();
+});
+function checkHash(){
+  const exp=document.getElementById('expected').value.trim().toLowerCase();
+  const el=document.getElementById('check');
+  if(!exp||!fileHash){ el.textContent=''; return; }
+  el.innerHTML = exp===fileHash ? '<span class="ok">✔ Coinciden: el archivo es el original.</span>' : '<span class="ko">✘ No coinciden: el archivo ha cambiado o no es el esperado.</span>';
+}
+document.getElementById('expected').addEventListener('input',checkHash);
+textHash();
 </script></body></html>

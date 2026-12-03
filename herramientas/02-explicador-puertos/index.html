@@ -1,43 +1,38 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Explicador de puertos</title>
+<title>Simulador de escaneo de puertos</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;display:flex;justify-content:center}
-.card{max-width:520px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
+.card{max-width:560px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
 h1{font-size:1.4rem;margin:0 0 8px}
 p.sub{color:#94a3b8;margin:0 0 16px;font-size:.95rem}
-select{width:100%;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:1rem}
-.res{margin-top:16px;background:#0f172a;border-radius:10px;padding:16px;line-height:1.5}
-.num{font-family:monospace;font-size:1.6rem;color:#38bdf8}
+input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:1rem}
+button{background:#38bdf8;color:#0f172a;border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer;width:100%;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
+td,th{padding:8px;border-bottom:1px solid #334155;text-align:left}
+.open{color:#22c55e;font-weight:700}.closed{color:#94a3b8;font-weight:700}.filtered{color:#f59e0b;font-weight:700}
+.note{font-size:.85rem;color:#94a3b8;margin-top:10px}
 .tip{background:#0f172a;border-left:4px solid #38bdf8;padding:12px;border-radius:8px;margin-top:18px;font-size:.92rem;line-height:1.45}
 </style></head><body>
 <div class="card">
-<h1>🚪 Explicador de puertos</h1>
-<p class="sub">Día 2 · Qué es un puerto y qué servicio suele usar cada uno.</p>
-<select id="sel"></select>
-<div class="res" id="res"></div>
-<div class="tip"><b>La idea clave:</b> la IP dice <i>a qué equipo</i> llamas; el puerto dice <i>a qué servicio</i> dentro de ese equipo. Hay 65.535 puertos posibles. Nmap, por ejemplo, comprueba cuáles están abiertos, cerrados o filtrados (un cortafuegos no responde).</div>
+<h1>🚪 Simulador de escaneo de puertos</h1>
+<p class="sub">Día 2 · Escanea un servidor ficticio y mira qué responde cada puerto. No toca ninguna red real.</p>
+<input id="ports" value="21,22,80,443,3306,3389,8080" placeholder="Puertos separados por comas">
+<button id="scan">Escanear servidor-demo</button>
+<table><thead><tr><th>Puerto</th><th>Servicio típico</th><th>Estado</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note">Servidor-demo: tiene abiertos los puertos 22, 80 y 443, y un cortafuegos que filtra el 3306.</p>
+<div class="tip"><b>La idea clave:</b> <b>open</b> = hay un servicio escuchando y responde. <b>closed</b> = el equipo responde, pero nadie escucha. <b>filtered</b> = algo (un cortafuegos) bloquea la petición y no sabemos qué hay detrás. Nmap usa exactamente estos tres estados.</div>
 </div>
 <script>
-const P=[
- [21,"FTP","Transferencia de archivos. Sin cifrar: sus credenciales viajan en texto claro."],
- [22,"SSH","Acceso remoto por terminal, cifrado. Muy común en servidores Linux."],
- [23,"Telnet","Acceso remoto antiguo y sin cifrar. Hoy se considera un riesgo: conviene deshabilitarlo."],
- [25,"SMTP","Envío de correo entre servidores."],
- [53,"DNS","Traduce nombres (ejemplo.com) a direcciones IP."],
- [80,"HTTP","Web sin cifrar."],
- [110,"POP3","Descarga de correo electrónico."],
- [143,"IMAP","Lectura de correo electrónico en el servidor."],
- [443,"HTTPS","Web cifrada con TLS. El puerto más visto en Internet."],
- [445,"SMB","Compartir archivos en redes Windows. Muy atacado: vigila siempre su exposición."],
- [3306,"MySQL","Base de datos MySQL/MariaDB. Nunca debería estar expuesta a Internet."],
- [3389,"RDP","Escritorio remoto de Windows. Objetivo habitual de ataques de fuerza bruta."]
-];
-const sel=document.getElementById('sel'), res=document.getElementById('res');
-P.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${p[0]} · ${p[1]}`;sel.appendChild(o);});
-function show(){
-  const p=P[sel.value];
-  res.innerHTML=`<div class="num">${p[0]}</div><b>${p[1]}</b><p>${p[2]}</p><small>Estados que puede mostrar Nmap: <b>open</b> (hay servicio escuchando), <b>closed</b> (llega, pero nadie escucha), <b>filtered</b> (algo lo bloquea).</small>`;
+const SERV={21:"FTP",22:"SSH",23:"Telnet",25:"SMTP",53:"DNS",80:"HTTP",110:"POP3",143:"IMAP",443:"HTTPS",445:"SMB",3306:"MySQL",3389:"RDP",8080:"HTTP alternativo"};
+const OPEN=[22,80,443], FILTERED=[3306];
+function scan(){
+  const list=document.getElementById('ports').value.split(',').map(x=>parseInt(x.trim(),10)).filter(x=>x>0&&x<65536);
+  const rows=[...new Set(list)].sort((a,b)=>a-b).map(p=>{
+    const st=OPEN.includes(p)?'open':FILTERED.includes(p)?'filtered':'closed';
+    return `<tr><td>${p}</td><td>${SERV[p]||'desconocido'}</td><td class="${st}">${st}</td></tr>`;
+  });
+  document.getElementById('rows').innerHTML=rows.join('')||'<tr><td colspan="3">Introduce al menos un puerto válido.</td></tr>';
 }
-sel.onchange=show; show();
+document.getElementById('scan').onclick=scan; scan();
 </script></body></html>
