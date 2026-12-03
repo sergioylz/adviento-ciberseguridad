@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Base64 no es cifrado</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;display:flex;justify-content:center}
+.card{max-width:520px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
+h1{font-size:1.4rem;margin:0 0 8px}
+p.sub{color:#94a3b8;margin:0 0 16px;font-size:.95rem}
+textarea{width:100%;box-sizing:border-box;min-height:80px;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:1rem;resize:vertical}
+.row{display:flex;gap:8px;margin:10px 0}
+button{flex:1;background:#38bdf8;color:#0f172a;border:0;padding:10px;border-radius:10px;font-weight:700;cursor:pointer}
+.out{font-family:monospace;background:#0f172a;padding:14px;border-radius:10px;word-break:break-all;min-height:40px;color:#38bdf8}
+.tip{background:#0f172a;border-left:4px solid #f59e0b;padding:12px;border-radius:8px;margin-top:18px;font-size:.92rem;line-height:1.45}
+</style></head><body>
+<div class="card">
+<h1>🧩 Base64 no es cifrado</h1>
+<p class="sub">Día 4 · Codifica y decodifica para ver la diferencia.</p>
+<textarea id="in" placeholder="Escribe un texto o pega Base64...">Mensaje secreto</textarea>
+<div class="row"><button id="enc">Codificar</button><button id="dec">Decodificar</button></div>
+<div class="out" id="out"></div>
+<div class="tip"><b>La idea clave:</b> Base64 es solo un cambio de formato, como escribir en otro idioma. Cualquiera lo deshace sin ninguna clave. Cifrar exige una clave secreta. Si ves Base64 en un token o en una cabecera, no está protegido: está "disfrazado".</div>
+</div>
+<script>
+const inp=document.getElementById('in'), out=document.getElementById('out');
+function enc(){
+  const bytes=new TextEncoder().encode(inp.value);
+  out.textContent=btoa(String.fromCharCode(...bytes));
+}
+function dec(){
+  try{
+    const bin=atob(inp.value.trim());
+    const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    out.textContent=new TextDecoder().decode(bytes);
+  }catch(e){ out.textContent="No es Base64 válido."; }
+}
+document.getElementById('enc').onclick=enc;
+document.getElementById('dec').onclick=dec;
+enc();
+</script></body></html>
