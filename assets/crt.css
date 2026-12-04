@@ -1,6 +1,6 @@
 /* Tema "CRT ASCII Terminal" (basado en el estilo ascii-crt de Lemo-Opuscar).
    Reglas del estilo: un solo fósforo (ámbar P3), brillo como única herramienta
-   (tenue / normal / negrita / vídeo inverso), scanlines + curvatura + glow,
+   (tenue / normal / negrita / vídeo inverso), scanlines + glow,
    SIN rejilla RGB, y como mucho UN color secundario (--ice) para una sola cosa. */
 
 :root{
@@ -16,28 +16,26 @@
 html{background:#000}
 body{
   margin:0;min-height:100vh;padding:20px 20px 96px;
-  background:radial-gradient(ellipse at center,#1c0f00 0%,var(--bg) 68%,#000 100%);
+  background:var(--bg);
   color:var(--ph);font:24px/1.2 "VT323",ui-monospace,Consolas,monospace;
   text-shadow:var(--glow);
 }
 ::selection{background:var(--ph);color:var(--bg);text-shadow:none} /* vídeo inverso */
 
-/* --- cristal: scanlines, viñeta/curvatura y parpadeo (encima de todo) --- */
+/* --- cristal: scanlines y parpadeo (encima de todo) --- */
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
   background:repeating-linear-gradient(to bottom,rgba(0,0,0,.30) 0 1px,transparent 1px 3px);
   animation:flick 4s steps(1) infinite}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:51;
-  border-radius:34px/28px;box-shadow:inset 0 0 140px 34px rgba(0,0,0,.8),inset 0 0 0 3px #000}
 @keyframes flick{0%,100%{opacity:1}47%{opacity:.96}48%{opacity:1}91%{opacity:.97}}
 
 /* --- encendido: punto -> línea -> pantalla --- */
-#screen{max-width:1100px;margin:0 auto}
+#screen{max-width:1100px;margin:0 auto;will-change:transform,opacity;backface-visibility:hidden}
 html:not([data-fx]) #screen{opacity:0}
 html[data-fx="0"] #screen{animation:power .9s ease-out both}
 html[data-fx="1"] #screen{animation:inB .8s ease-out both}
-html[data-fx="2"] #screen{animation:inC .9s steps(14) both}
-html[data-fx="3"] #screen{animation:inD .8s steps(1) both}
-html[data-fx="4"] #screen{animation:inE .9s steps(1) both}
+html[data-fx="2"] #screen{animation:inC .9s cubic-bezier(.2,.7,.2,1) both}
+html[data-fx="3"] #screen{animation:inD .8s linear both}
+html[data-fx="4"] #screen{animation:inE .9s linear both}
 html[data-fx="5"] #screen{animation:inF .8s ease-out both}
 #screen.out{animation-duration:.38s!important;animation-timing-function:ease-in!important;animation-fill-mode:forwards!important}
 html[data-fx="0"] #screen.out{animation-name:outA}
@@ -46,21 +44,21 @@ html[data-fx="2"] #screen.out{animation-name:outC}
 html[data-fx="3"] #screen.out{animation-name:outD}
 html[data-fx="4"] #screen.out{animation-name:outE}
 html[data-fx="5"] #screen.out{animation-name:outF}
-@keyframes inB{from{transform:translateX(-60px);filter:blur(10px);opacity:0}to{transform:none;filter:none;opacity:1}}
-@keyframes inC{from{clip-path:inset(0 0 100% 0);filter:brightness(3)}to{clip-path:inset(0);filter:none}}
-@keyframes inD{0%{opacity:0}15%{opacity:1;transform:translateX(-14px);filter:brightness(3)}30%{transform:translateX(10px)}45%{transform:translateX(-6px);opacity:.4}60%{transform:translateX(4px);opacity:1}100%{transform:none;filter:none}}
-@keyframes inE{0%,20%,40%{opacity:0}10%,30%{opacity:1;filter:brightness(2.5)}50%{opacity:.3}60%,100%{opacity:1;filter:none}}
-@keyframes inF{from{transform:scale(1.2);filter:blur(8px) brightness(3);opacity:0}to{transform:none;filter:none;opacity:1}}
-@keyframes outA{to{transform:scale(1,.004);filter:brightness(6)}}
-@keyframes outB{to{transform:translateX(60px);filter:blur(10px);opacity:0}}
+@keyframes inB{from{transform:translateX(-60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes inC{from{clip-path:inset(0 0 100% 0);}to{clip-path:inset(0);}}
+@keyframes inD{0%{opacity:0}15%{opacity:1;transform:translateX(-14px);}30%{transform:translateX(10px)}45%{transform:translateX(-6px);opacity:.4}60%{transform:translateX(4px);opacity:1}100%{transform:none;}}
+@keyframes inE{0%,20%,40%{opacity:0}10%,30%{opacity:1;}50%{opacity:.3}60%,100%{opacity:1;}}
+@keyframes inF{from{transform:scale(1.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes outA{to{transform:scale(1,.004);}}
+@keyframes outB{to{transform:translateX(60px);opacity:0}}
 @keyframes outC{to{clip-path:inset(100% 0 0 0)}}
-@keyframes outD{0%{transform:translateX(12px)}50%{transform:translateX(-14px);filter:brightness(3)}to{opacity:0}}
+@keyframes outD{0%{transform:translateX(12px)}50%{transform:translateX(-14px);}to{opacity:0}}
 @keyframes outE{0%{opacity:1}30%{opacity:.2}60%{opacity:.9}to{opacity:0}}
-@keyframes outF{to{transform:scale(.85);filter:blur(8px);opacity:0}}
+@keyframes outF{to{transform:scale(.85);opacity:0}}
 @keyframes power{
-  0%{transform:scale(0,.004);filter:brightness(6)}
-  35%{transform:scale(1,.004);filter:brightness(6)}
-  100%{transform:scale(1,1);filter:brightness(1)}}
+  0%{transform:scale(0,.004);}
+  35%{transform:scale(1,.004);}
+  100%{transform:scale(1,1);}}
 
 /* --- tipografía: todo es texto sobre rejilla --- */
 h1,h2,h3{font-weight:400;margin:0;text-transform:uppercase}

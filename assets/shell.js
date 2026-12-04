@@ -132,6 +132,8 @@ export async function mountTool({ day, file, sub }) {
 
   let src, py;
   try {
+    // no competir con la animación de entrada: Pyodide bloquea el hilo al arrancar
+    if (!reduce) await sleep(950);
     [src, py] = await Promise.all([
       fetch("tool.py").then((r) => { if (!r.ok) throw new Error("tool.py: " + r.status); return r.text(); }),
       loadPython(),

@@ -41,3 +41,8 @@ Tests de la lógica: `python tests/test_tools.py`
 - Pyodide y la fuente VT323 se cargan desde una CDN (jsDelivr y Google Fonts), así que hace falta conexión la primera vez. Pyodide pesa ~10 MB.
 - Los escaneos, ataques y servidores son **simulaciones**: no tocan ninguna red real.
 - Las cifras de velocidad de los atacantes son órdenes de magnitud, no mediciones exactas.
+- La lista `herramientas/01-generador-contrasenas/comunes.txt` son las 10.000 contraseñas más comunes de [SecLists](https://github.com/danielmiessler/SecLists) (`Passwords/Common-Credentials/10k-most-common.txt`, licencia MIT).
+
+## Licencia
+
+MIT (ver `LICENSE`).
