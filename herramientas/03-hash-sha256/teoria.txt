@@ -1,43 +1,55 @@
 # Qué es
 
-Una función hash toma una secuencia de bytes y devuelve una huella de longitud fija. SHA-256 produce 256 bits, que suelen escribirse como 64 caracteres hexadecimales porque cada carácter representa cuatro bits. Los mismos bytes producen siempre la misma huella. Dos textos que se ven iguales pueden tener bytes distintos por la normalización Unicode, los finales de línea o la codificación. Para comprobar un archivo hay que calcular la huella sobre sus bytes exactos y conocer el algoritmo esperado. La longitud por sí sola es ambigua: SHA-256 y SHA3-256 producen huellas del mismo tamaño.
+> **SHA-256** convierte los bytes de un texto o archivo en una huella de tamaño fijo.
 
-El efecto avalancha describe cómo un cambio pequeño en la entrada se propaga por la salida. Si inviertes un solo bit, es razonable esperar que cambie aproximadamente la mitad de los bits de una buena huella. En SHA-256 eso significa unos 128 de media, con variación de un caso a otro. La distancia de Hamming cuenta esas posiciones distintas. Un resultado cercano al 50 % en un ejemplo explica la difusión, pero no permite medir por sí solo la resistencia frente a ataques. También puedes observar una buena difusión en MD5, que tiene colisiones conocidas.
+La huella tiene 256 bits y suele mostrarse con 64 caracteres hexadecimales. Los mismos bytes producen siempre la misma huella. Dos textos que se ven iguales pueden tener bytes distintos por la codificación o los saltos de línea.
+
+La longitud de la huella no identifica el algoritmo. SHA-256 y SHA3-256 generan huellas del mismo tamaño.
+
+El **efecto avalancha** hace que cambiar un solo bit altere unos 128 bits de la huella de media. La **distancia de Hamming** cuenta cuántas posiciones cambian. Esa cifra muestra cómo se reparte el cambio y por sí sola dice poco sobre la resistencia a ataques.
 
 # Cómo funciona
 
-Una preimagen es una entrada que produce una huella dada. Buscar una segunda preimagen consiste en partir de un mensaje concreto y encontrar otro con su mismo hash. En una colisión, en cambio, puedes elegir ambos mensajes. Para un hash ideal de n bits, la búsqueda genérica de una preimagen requiere del orden de 2^n evaluaciones y la de una colisión del orden de 2^(n/2), por el efecto cumpleaños. Esas estimaciones describen un modelo ideal y no el coste de adivinar una contraseña humana.
+> Una huella fiable permite detectar cambios y una firma o **HMAC** permite comprobar también el origen.
 
-MD5 y SHA-1 tienen ataques prácticos de colisión que aprovechan la estructura de sus algoritmos. SHAttered, publicado en 2017 por CWI y Google, presentó dos PDF diferentes con la misma huella SHA-1. Si un sistema firma huellas de documentos usando un algoritmo vulnerable, una colisión construida con contenidos distintos puede comprometer la asociación entre el documento revisado y su firma. Eso no equivale a poder sustituir cualquier documento elegido de antemano.
+- Una **preimagen** es una entrada que produce una huella dada. Buscar una segunda preimagen implica encontrar otra entrada con la huella de un mensaje concreto.
 
-Una huella SHA-256 esperada, obtenida de una fuente de confianza, permite detectar cambios en una descarga. Si alguien puede sustituir tanto el archivo como su huella publicada, puede hacer que la comparación coincida. Para acreditar el origen, sirve un manifiesto de huellas firmado por el proveedor cuya clave pública hayas autenticado. Entre sistemas que comparten un secreto puede usarse HMAC, que añade autenticación a la comprobación de integridad.
+- En una **colisión** puedes elegir ambos mensajes. Con un hash ideal de 256 bits, buscar una preimagen cuesta del orden de 2^256 evaluaciones y buscar una colisión, 2^128.
 
-La extensión de longitud es un fallo de construcciones ingenuas como SHA-256(secreto || mensaje), donde || representa concatenación. En ese diseño, la huella expone el estado final del hash iterativo. Quien conozca la huella y pueda inferir la longitud total original puede calcular una etiqueta válida para un mensaje extendido que incluye el relleno original y datos adicionales, sin recuperar el secreto. HMAC usa dos aplicaciones del hash con claves derivadas y evita esa extensión. Usa la construcción estándar de la biblioteca cuando necesites un código de autenticación.
+- MD5 y SHA-1 tienen colisiones prácticas. En 2017, CWI y Google publicaron dos PDF con el mismo SHA-1 en SHAttered. Una colisión así puede comprometer la firma de un documento.
+
+- En construcciones como SHA-256(secreto || mensaje), donde || une ambos valores, la **extensión de longitud** permite autenticar datos añadidos sin conocer el secreto. HMAC evita ese fallo.
 
 # Cómo lo explotan los atacantes
 
-El cracking de hashes con herramientas como hashcat consiste en evaluar candidatos y comparar sus verificadores con los filtrados. Con MD5 o SHA-1 sin sal, se pueden evaluar grandes cantidades de candidatos rápidamente y reutilizar el cálculo en todas las cuentas. SHA-256 sin sal tiene el mismo problema para contraseñas. Para encontrar una clave común basta con que aparezca entre los candidatos probados. La debilidad principal aquí es la combinación de claves predecibles, cómputo rápido y reutilización del trabajo, aunque el algoritmo tenga además problemas de colisión.
+> Cuando se filtran hashes de contraseñas, las claves comunes y los algoritmos rápidos facilitan que se adivinen.
 
-Una tabla de hashes precalculados asocia directamente huellas con candidatos. Las tablas rainbow son una forma distinta de precálculo que alterna funciones hash y de reducción para construir cadenas, y guarda sus extremos para ahorrar espacio a cambio de más cálculo al consultar. La reducción convierte una huella en otro candidato del espacio elegido. La cobertura depende de qué candidatos alcanzan las cadenas. Ambas técnicas pierden su ventaja de reutilización cuando cada registro usa una sal aleatoria distinta.
+La filtración de **RockYou** en 2009 expuso unos 32 millones de contraseñas. Las claves filtradas pueden reaparecer entre los candidatos que prueba una herramienta como **hashcat**.
 
-La sal es un valor público que se guarda junto al verificador. En una tabla ficticia, dos cuentas que usan la misma contraseña comparten hash con SHA-256 a pelo. Con sales distintas, esa coincidencia desaparece y el diccionario exige cálculos separados para cada sal. Un SHA-256 con sal sigue siendo rápido. PBKDF2-HMAC-SHA256 encarece cada candidato porque aplica HMAC iterativamente y combina las salidas mediante XOR. Con 2.000 iteraciones y una salida de 32 bytes se hacen 2.000 evaluaciones de HMAC por candidato. Esa cifra ilustra el mecanismo. Las mediciones dependen de la implementación y del hardware, y no fijan por sí solas el coste que conviene desplegar.
+Con MD5, SHA-1 o SHA-256 sin sal, se puede reutilizar el cálculo entre cuentas. Las tablas precalculadas guardan huellas de candidatos. Las **tablas rainbow** ahorran espacio guardando los extremos de cadenas de cálculos.
+
+Una **sal** es un valor público que se guarda con el hash. Si dos cuentas comparten contraseña pero tienen sales distintas, sus huellas difieren. SHA-256 con sal sigue siendo rápido. PBKDF2-HMAC-SHA256 encarece la prueba. Con 2.000 iteraciones y una salida de 32 bytes, hace 2.000 cálculos de HMAC por candidato.
 
 # Cómo defenderte
 
-- Usa Argon2id con una biblioteca mantenida y parámetros de memoria, tiempo y paralelismo ajustados al servidor. scrypt también exige memoria. bcrypt tiene un factor de trabajo configurable y muchas implementaciones limitan la entrada a 72 bytes. PBKDF2 permite aumentar el coste mediante iteraciones y resulta pertinente cuando se requieren implementaciones validadas según FIPS.
+> Protege las contraseñas con **Argon2id** y una sal única por cuenta, y verifica las descargas con huellas de confianza.
 
-- Genera una sal aleatoria independiente por verificador y conserva con él el algoritmo y sus parámetros. Verifica mediante la biblioteca y actualiza el coste o migra a un esquema moderno tras una autenticación correcta. Ante una filtración, aplica la respuesta prevista a credenciales y sesiones afectadas.
+- Ajusta la memoria, el tiempo y el paralelismo de Argon2id al servidor. scrypt también exige memoria. Muchas implementaciones de bcrypt limitan la entrada a 72 bytes. **PBKDF2** es una opción cuando se exige una implementación validada según FIPS.
 
-- Para integridad elige un algoritmo moderno, fija explícitamente cuál usas y autentica la huella de referencia. Para mensajes autenticados usa HMAC o una firma digital según quién deba poder comprobarlos.
+- Guarda el algoritmo, sus parámetros y una **sal aleatoria** propia de cada registro. Verifica con la biblioteca y actualiza el coste tras un inicio de sesión correcto. Si hay una filtración, aplica la respuesta prevista a las credenciales y sesiones afectadas.
+
+- Para verificar descargas, fija el algoritmo y autentica la huella de referencia. Puedes usar una lista de huellas firmada y verificarla con la clave pública autenticada del proveedor. Para autenticar mensajes entre sistemas con un secreto compartido, usa HMAC.
 
 # Para ampliar
 
-FIPS 180-4, Secure Hash Standard — NIST
+- FIPS 180-4, Secure Hash Standard — NIST
 
-Password Storage Cheat Sheet — OWASP
+- Password Storage Cheat Sheet — OWASP
 
-RFC 9106, Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications — IETF
+- RFC 9106, Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications — IETF
 
-RFC 8018, PKCS #5: Password-Based Cryptography Specification Version 2.1 — IETF
+- RFC 8018, PKCS #5: Password-Based Cryptography Specification Version 2.1 — IETF
 
-The First Collision for Full SHA-1 — CWI y Google
+- The First Collision for Full SHA-1 — CWI y Google
+
+559 palabras

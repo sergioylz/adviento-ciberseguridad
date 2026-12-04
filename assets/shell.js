@@ -108,9 +108,23 @@ const TOK = /(#.*$)|("""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(
 const highlight = (src) =>
   esc(src).replace(TOK, (m, c, s) => `<span class="${c ? "c" : s ? "s" : "k"}">${m}</span>`);
 
+/* Teoría: "# Título" abre sección, "> resumen" se muestra siempre, el resto queda tras "leer más".
+   "- x" = elemento de lista, **x** = negrita. Una sección sin resumen se muestra entera. */
+const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong class="hi">$1</strong>');
 function renderTheory(txt) {
-  return txt.trim().split(/\n\s*\n/).map((b) =>
-    b.startsWith("# ") ? `<h3>${esc(b.slice(2))}</h3>` : `<p>${esc(b)}</p>`).join("");
+  const secciones = [];
+  for (const b of txt.trim().split(/\n\s*\n/)) {
+    if (b.startsWith("# ")) secciones.push({ t: b.slice(2), resumen: "", html: "" });
+    else if (secciones.length) {
+      const s = secciones.at(-1);
+      if (b.startsWith("> ")) s.resumen = inline(b.slice(2));
+      else if (b.startsWith("- ")) s.html = (s.html.endsWith("</ul>") ? s.html.slice(0, -5) : s.html + "<ul>") + `<li>${inline(b.slice(2))}</li></ul>`;
+      else s.html += `<p>${inline(b)}</p>`;
+    }
+  }
+  return secciones.map((s) => `<section class="th"><h3>${esc(s.t)}</h3>` +
+    (s.resumen ? `<p class="tl">${s.resumen}</p>${s.html ? `<details><summary>leer más</summary>${s.html}</details>` : ""}` : s.html) +
+    "</section>").join("");
 }
 
 /* ---------- monta una página de herramienta ----------

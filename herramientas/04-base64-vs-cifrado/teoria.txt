@@ -1,45 +1,63 @@
 # Qué es
 
-Base64 permite transportar bytes en formatos que esperan texto. Su alfabeto tiene 64 símbolos, así que cada símbolo representa seis bits. Tres bytes aportan 24 bits y se representan con cuatro símbolos. Si el bloque final contiene un solo byte, se emiten dos símbolos de datos y dos signos =. Si contiene dos bytes, se emiten tres símbolos y un signo =. Se completan con ceros los bits que faltan del último grupo de seis. En Base64 con relleno, B bytes ocupan 4 × techo(B / 3) caracteres. El aumento se aproxima al 33 % para entradas grandes y puede ser mayor para las pequeñas.
+> **Base64** convierte bytes en texto sin usar una clave, mientras que el **cifrado** usa una clave para proteger la confidencialidad.
 
-Al partir de texto, primero se codifica en bytes, por ejemplo con UTF-8. Una letra acentuada puede ocupar más de un byte. Al decodificar Base64 se recuperan los bytes, que pueden ser texto válido o datos binarios como una imagen. Base64url usa guion y guion bajo en lugar de + y /, y los formatos JOSE lo emplean sin relleno. Las dos variantes siguen siendo reversibles sin información secreta.
+Base64 usa 64 símbolos. Cada símbolo representa seis bits, así que tres bytes ocupan cuatro caracteres. En entradas grandes el tamaño crece alrededor de un 33 %.
 
-Base64 no es cifrado. Un cifrado protege la confidencialidad con una clave, mientras que la codificación sigue una tabla pública. También conviene distinguir confidencialidad de autenticidad: una firma digital permite comprobar la procedencia según la clave usada, y un código de autenticación de mensajes cumple una tarea parecida entre partes que comparten un secreto. Ambos permiten detectar alteraciones del contenido protegido.
+Si al final queda un byte, se añaden dos signos = de relleno. Si quedan dos bytes, se añade uno.
+
+El texto se convierte primero en bytes, por ejemplo con UTF-8. Al decodificar se recuperan esos bytes, sean de un texto o de una imagen.
+
+**Base64url** sustituye + y / por guion y guion bajo. Los formatos JOSE, que definen cómo proteger tokens, usan esta variante sin relleno.
 
 # Cómo funciona
 
-Un JWT transporta declaraciones, llamadas claims, sobre un sujeto o contexto. En un JWT protegido mediante JWS compacto suelen verse tres segmentos separados por puntos: cabecera, contenido y firma o código de autenticación. La cabecera indica el algoritmo en alg. El contenido puede llevar sub para identificar al sujeto, iss para el emisor, aud para el destinatario, exp para la caducidad y nbf para el instante antes del cual se rechaza el token. Los tiempos se expresan como segundos desde el inicio de la época Unix. El perfil de la aplicación define qué campos son obligatorios y cómo se interpretan.
+> Un **JWT** firmado permite leer sus datos y comprobar si alguien los ha alterado.
 
-Con HS256, la tercera parte representa un HMAC calculado sobre las dos primeras partes codificadas, incluido el punto que las separa. Quien tenga el secreto compartido puede verificar y emitir tokens. Si cambia un rol de user a admin y conserva la etiqueta original, el mensaje cubierto por el HMAC cambia y la verificación falla. Una aplicación puede leer el contenido al decodificarlo y solo debe confiar en esas declaraciones tras comprobar la protección criptográfica y todas las condiciones que exige su perfil. Si necesita que el contenido quede oculto a quien vea el token, existe el formato JWE para cifrarlo.
+En el formato compacto **JWS**, el token tiene tres partes separadas por puntos. Son la cabecera, el contenido y la firma o etiqueta de autenticación.
+
+La cabecera indica el algoritmo en alg. El contenido puede identificar al sujeto (sub), al emisor (iss) y al destinatario (aud). exp marca la caducidad y nbf indica desde cuándo se acepta el token.
+
+Con HS256, un secreto compartido permite calcular y verificar el **HMAC**, una etiqueta que cubre las dos primeras partes y el punto que las separa. Si alguien cambia un rol de user a admin y deja la etiqueta original, la verificación falla.
+
+Si el contenido debe quedar oculto, **JWE** permite cifrarlo.
 
 # Cómo lo explotan los atacantes
 
-Alg=none es un valor definido para un JWT sin protección criptográfica propia. El fallo aparece cuando un servicio que espera autenticación acepta ese valor porque lo ha leído en una cabecera controlada por quien presenta el token. Un verificador que omite la comprobación puede tomar por válido un rol inventado. Un verificador que exige HS256 y una etiqueta válida descarta ese caso. La elección del algoritmo permitido debe venir de la política del servidor.
+> Los fallos de verificación, los secretos débiles y el robo de tokens pueden dar acceso a quien carece de permisos.
 
-En la confusión RS256/HS256 intervienen dos tipos de clave. RS256 firma con una clave privada RSA y permite verificar con su clave pública. HS256 comparte la misma clave secreta entre emisor y verificador. Algunas implementaciones vulnerables aceptaban que la cabecera eligiera el algoritmo y podían interpretar la clave pública RSA como secreto HMAC. En ese caso, una clave destinada a ser pública acababa permitiendo generar etiquetas que el servicio aceptaba. Vincular cada clave al algoritmo y al uso esperado impide esa interpretación.
+- **alg=none** identifica un token sin firma ni etiqueta. Aceptarlo en un flujo autenticado permite que pasen datos inventados.
 
-Con un secreto débil, incluso un verificador que exige HS256 puede aceptar una falsificación. Quien tenga un token válido dispone del mensaje y del HMAC correspondiente, y puede comprobar conjeturas sobre la clave fuera de línea. Hashcat incluye el modo 16500 para JWT y permite evaluar candidatos sin enviar intentos al servicio. En un escenario con 18 posibles secretos y una selección entre esos 18, un diccionario que los incluya a todos encontrará el valor.
+- En la **confusión RS256/HS256**, el verificador trata una clave pública RSA como si fuera el secreto compartido que exige HS256.
 
-Los tokens de portador también se pueden reutilizar si se roban. Un token sin exp puede seguir siendo aceptado indefinidamente si el servicio tampoco aplica revocación, retirada de claves ni límites de sesión. Incluso con caducidad, una copia robada puede funcionar hasta que expire o se revoque. Un token válido para otro destinatario o para otro flujo supone otro riesgo si el servicio solo comprueba la firma.
+- Con un **secreto débil**, se pueden probar candidatos sin enviar peticiones al servidor. Hashcat incluye el modo 16500 para JWT.
+
+- Un **token robado** puede reutilizarse hasta que caduque o se revoque. Comprobar solo la firma también puede dejar pasar tokens destinados a otro servicio.
+
+En 2009, la filtración de RockYou expuso unos 32 millones de contraseñas.
 
 # Cómo defenderte
 
-- Usa una biblioteca JOSE mantenida y configura los algoritmos y las claves permitidos por emisor y tipo de token. Rechaza alg=none en los flujos autenticados. Valida el emisor, la audiencia, la expiración y los demás requisitos del perfil antes de conceder permisos.
+> **Verifica el token** antes de conceder permisos, protege las claves y limita cuánto tiempo puede usarse una copia robada.
 
-- Para HS256 genera un secreto criptográficamente aleatorio de al menos 256 bits y guárdalo en un gestor de secretos. Separa claves por entorno y por uso. Si varios servicios solo necesitan verificar, una firma asimétrica permite distribuir la clave pública y reservar la privada al emisor.
+- Usa una biblioteca JOSE mantenida. Configura los algoritmos y las claves por emisor y tipo de token. Rechaza alg=none en flujos autenticados y comprueba emisor, destinatario y vigencia.
 
-- Emite tokens de acceso de vida corta y aplica un mecanismo de revocación acorde al riesgo. Usa HTTPS. Evita poner tokens en URLs, logs o trazas. En aplicaciones web con sesión por cookie, aplica HttpOnly, Secure y una política SameSite adecuada, con protección frente a CSRF cuando corresponda.
+- Para HS256, genera un **secreto aleatorio** de al menos 256 bits y guárdalo en un gestor de secretos. Separa claves por entorno y uso.
 
-- Mantén contraseñas, secretos de API, datos de tarjetas y documentos identificativos fuera de la cabecera y el contenido de los JWT firmados. Guarda los datos sensibles en el servidor y usa un identificador opaco para referenciarlos. Evita conservar tokens de sesión en localStorage cuando una sesión gestionada por el servidor reduzca su exposición a scripts.
+- Usa **tokens de vida corta**, revocación y HTTPS. Mantén los tokens fuera de URLs, registros y trazas. En cookies de sesión, aplica HttpOnly, Secure y SameSite, y protege frente a peticiones falsificadas (CSRF) cuando corresponda.
+
+- Guarda los datos sensibles en el servidor. Usa un identificador que sirva de referencia sin revelar esos datos.
 
 # Para ampliar
 
-RFC 4648, The Base16, Base32, and Base64 Data Encodings — IETF
+- RFC 4648, The Base16, Base32, and Base64 Data Encodings — IETF
 
-RFC 7519, JSON Web Token (JWT) — IETF
+- RFC 7519, JSON Web Token (JWT) — IETF
 
-RFC 7518, JSON Web Algorithms (JWA) — IETF
+- RFC 7518, JSON Web Algorithms (JWA) — IETF
 
-RFC 8725, JSON Web Token Best Current Practices — IETF
+- RFC 8725, JSON Web Token Best Current Practices — IETF
 
-Example hashes — hashcat Wiki
+- Example hashes — hashcat Wiki
+
+524 palabras

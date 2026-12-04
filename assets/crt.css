@@ -136,7 +136,18 @@ table.kv{width:100%;border-collapse:collapse;margin-top:12px}
 pre.src{margin:0;overflow:auto;max-height:560px;font:inherit;font-size:.82em;line-height:1.25;
   color:var(--ph);border:1px dashed var(--faint);padding:12px;background:#0d0700}
 .src .c{color:var(--dim)} .src .k{color:var(--hi)} .src .s{color:var(--hi);opacity:.75}
-.theory p{margin:0 0 12px;max-width:72ch}
+.theory p,.theory li{margin:0 0 10px;max-width:72ch}
+.theory ul{margin:0 0 10px;padding-left:1.2em;list-style:"-> "}
+.theory .th{border-left:2px solid var(--faint);padding:2px 0 2px 14px;margin:0 0 18px}
+.theory .th h3{margin-top:0;color:var(--ph)}
+.theory .tl{color:var(--hi);font-size:1.05em}
+.theory details{margin-top:4px}
+.theory summary{cursor:pointer;color:var(--dim);list-style:none;width:max-content}
+.theory summary::before{content:"[+] "}
+.theory details[open] summary::before{content:"[-] "}
+.theory details[open] summary{margin-bottom:8px}
+.theory summary::-webkit-details-marker{display:none}
+.theory summary:hover,.theory summary:focus-visible{background:var(--ph);color:var(--bg);text-shadow:none;outline:none}
 .nav{display:flex;justify-content:space-between;gap:12px}
 .nav.top{margin:-8px 0 14px}
 details.code{margin:34px 0 10px;border-top:1px dashed var(--faint);padding-top:10px}

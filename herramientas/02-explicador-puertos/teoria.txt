@@ -1,51 +1,51 @@
 # Qué es
 
-Cuando un navegador pide una página por HTTPS, la dirección IP lleva el tráfico hasta el destino y el puerto de transporte ayuda a entregarlo al servicio adecuado. TCP y UDP codifican los puertos de origen y destino en campos de 16 bits. Eso da 2^16 = 65 536 valores por protocolo, del 0 al 65 535, con el 0 reservado en el registro de puertos. El cliente suele usar un puerto temporal de origen y el servidor uno conocido de destino. Una conexión TCP se distingue por la IP y el puerto de cada extremo. Así, un servidor puede atender a muchos clientes a la vez en el mismo puerto local.
+> La dirección IP lleva el tráfico al equipo y el **puerto** lo dirige al servicio que debe recibirlo.
 
-El número da una pista sobre el servicio. El 443/TCP suele corresponder a HTTPS, pero un administrador puede configurar HTTPS en otro puerto y otro programa puede escuchar en el 443. TCP y UDP tienen espacios de puertos independientes, así que abrir uno deja intacto el estado del otro. Que un servicio esté abierto significa que el sondeo ha encontrado algo que escucha y es alcanzable desde ese punto de la red. Una base de datos puede estar abierta para el servidor de aplicaciones y aparecer filtrada desde Internet. Esa diferencia permite comprobar si la segmentación funciona como se diseñó.
+**TCP y UDP** tienen 65 536 valores de puerto cada uno, del 0 al 65 535. El 0 está reservado. El cliente suele usar un puerto temporal y el servidor, uno conocido.
+
+Una conexión TCP se identifica por la IP y el puerto de cada extremo. Así, un servidor puede atender a varios clientes desde el mismo puerto local.
+
+El 443/TCP suele indicar **HTTPS**, aunque el servicio puede usar otro puerto. Una base de datos puede estar abierta para el servidor de aplicaciones y aparecer filtrada desde Internet. Depende de dónde se compruebe.
 
 # Cómo funciona
 
-En TCP, una conexión empieza con un intercambio de tres pasos. El cliente envía SYN, el servidor responde SYN/ACK y el cliente confirma con ACK. En un escaneo SYN, Nmap interpreta el SYN/ACK como señal de puerto abierto y corta el intercambio con RST antes de completar la conexión. Un RST en respuesta al SYN indica un puerto cerrado desde el punto de vista del escáner. Si después de los reintentos sigue sin haber respuesta, o llega cierto error ICMP como una prohibición administrativa, Nmap puede clasificarlo como filtrado. El silencio también puede deberse a pérdidas o a que el destino esté caído.
+> **Nmap** distingue puertos abiertos, cerrados o filtrados según las respuestas que recibe desde su punto de observación.
 
-En un escaneo TCP connect, Nmap pide al sistema operativo que establezca la conexión. Si tiene éxito, se completa el intercambio SYN, SYN/ACK y ACK, y luego se cierra la conexión. Según el servicio y su configuración, ese contacto puede quedar registrado por la aplicación aunque no se haya iniciado sesión. Un sensor de red puede observar ambos tipos de sondeo, incluida la secuencia incompleta del escaneo SYN.
+- En TCP, el cliente inicia la conexión con SYN, el servidor responde con SYN/ACK y el cliente confirma con ACK.
 
-UDP envía datagramas sin establecer una conexión previa. Una respuesta UDP al sondeo confirma que el puerto está abierto. En IPv4, un ICMP de destino inalcanzable con código de puerto inalcanzable indica que está cerrado. Si nadie responde, Nmap puede mostrar open|filtered. Un cortafuegos podría haber descartado el paquete, o el servicio podría estar escuchando y haber ignorado un mensaje que no entiende. Además, algunos equipos limitan el ritmo al que envían errores ICMP. Por eso un barrido UDP puede tardar más y dejar resultados ambiguos.
+- Un **escaneo SYN** se queda a medio camino. Un SYN/ACK indica que el puerto está abierto y un RST, que está cerrado. Un **TCP connect** completa la conexión y puede dejar rastro en la aplicación. En TCP, el silencio tras varios intentos puede indicar filtrado o pérdida de paquetes.
+
+- En UDP, una respuesta confirma que el puerto está abierto. En IPv4, un error ICMP de puerto inalcanzable indica que está cerrado. Sin respuesta, puede aparecer como **open|filtered** porque el servicio puede haber ignorado el mensaje o el cortafuegos puede haberlo bloqueado.
 
 # Cómo lo explotan los atacantes
 
-Los atacantes usan herramientas como Nmap para saber qué sistemas responden y qué servicios podrían merecer atención. El reconocimiento puede abarcar varios puertos de un servidor o buscar un mismo servicio en varios equipos. La detección de versiones añade una comprobación a nivel de aplicación. Nmap envía sondas y compara las respuestas con patrones conocidos para intentar identificar el protocolo, el producto y, cuando hay información suficiente, su versión.
+> El **reconocimiento** revela qué servicios están expuestos y dónde podrían intentar entrar con credenciales débiles o robadas.
 
-El banner grabbing consiste en recoger datos que el servicio revela al iniciar la comunicación o al responder a una petición. Por ejemplo, SSH intercambia una cadena de identificación y un servidor web puede devolver una cabecera Server. Un banner puede estar personalizado, venir de un proxy o mostrar una versión base cuyos parches de seguridad ha aplicado el distribuidor. Para confirmar una vulnerabilidad, el equipo defensor contrasta esa observación con el inventario, la versión del paquete instalado y los avisos del fabricante.
+- La detección de versiones compara respuestas con patrones conocidos. El **banner grabbing** recoge identificadores que revela el servicio, como la cabecera Server. Comprueba la versión instalada y los avisos del fabricante antes de dar por confirmada una vulnerabilidad.
 
-Shodan y Censys publican índices de servicios observados desde Internet. Sus registros pueden incluir el protocolo, datos del servicio y, cuando hay TLS, información del certificado. Un atacante puede consultar observaciones ya recogidas por terceros sin generar tráfico propio hacia el equipo en ese momento. Un defensor puede aprovechar esos mismos índices para descubrir activos públicos que faltan en su inventario. La fecha de observación importa porque una exposición puede haberse corregido o una IP puede haber cambiado de titular.
+- Shodan y Censys publican observaciones de servicios accesibles desde Internet. La fecha ayuda a saber si el registro puede estar desactualizado.
 
-RDP, habitualmente en el 3389, permite abrir sesiones de escritorio remoto. Si está expuesto, puede recibir intentos de inicio de sesión con contraseñas reutilizadas o robadas. SMB, normalmente en el 445/TCP, da acceso a recursos compartidos. Una cuenta comprometida con permisos de escritura puede facilitar el cifrado de archivos compartidos durante un incidente de ransomware. En bases de datos como MySQL (3306/TCP) o PostgreSQL (5432/TCP), una exposición accidental deja el servicio al alcance de cualquiera que pueda llegar al puerto, incluidos los intentos de autenticación con credenciales débiles. La gravedad depende de los controles de acceso, los parches y los datos accesibles.
+- El escritorio remoto (**RDP**, normalmente en el 3389) puede recibir intentos con contraseñas reutilizadas. En 2009, la filtración de RockYou expuso las contraseñas de unos 32 millones de cuentas. Una cuenta comprometida con permiso de escritura mediante SMB, el protocolo de archivos compartidos, puede facilitar el cifrado de archivos compartidos.
 
 # Cómo defenderte
 
-Un IDS de red puede detectar un barrido contando cuántos puertos distintos sondea un origen contra un destino dentro de una ventana de tiempo, o a cuántos destinos intenta llegar por el mismo puerto. También puede usar señales como una proporción alta de conexiones fallidas o incompletas. Los umbrales dependen del tráfico habitual. Un sistema autorizado de inventario puede producir un patrón similar, y cada sensor solo ve el tráfico que pasa por su punto de observación.
+> Reduce los servicios expuestos y cruza los registros del **cortafuegos** con las alertas de red y los inicios de sesión.
 
-El cortafuegos decide qué tráfico permite, descarta o rechaza según sus reglas. Si registra esos eventos, puedes cruzarlos con las alertas del IDS y con los registros de autenticación. Una serie de conexiones bloqueadas y una sesión RDP iniciada con éxito requieren respuestas distintas. Para investigarlas, compara la hora, el origen, el destino, el protocolo y, si hubo autenticación, la cuenta usada.
+- Inventaría los servicios y las redes autorizadas. Comprueba desde dentro y desde fuera qué puertos responden. Revisa cada excepción, como un PostgreSQL accesible en el 5432.
 
-En un modelo sencillo, el IDS puede tener umbrales de 15 puertos distintos para la categoría rápida y de 300 para la normal. Esas cifras ilustran cómo el ritmo afecta a la alerta. Un PostgreSQL en 5432 accesible entre muchos puertos filtrados muestra por qué conviene revisar cada excepción de la política, incluso cuando la mayoría del tráfico se descarta.
+- Desactiva los servicios sin uso y **bloquea las conexiones entrantes por defecto**. Restringe RDP a una red privada virtual (VPN) o pasarela con autenticación multifactor. Bloquea SMB desde Internet y deja las bases de datos en redes privadas.
 
-- Mantén un inventario con el propietario del activo, los servicios que deben escuchar y las redes autorizadas. Comprueba con sondeos autorizados desde el exterior y desde los segmentos internos si lo que responde coincide con lo previsto.
-
-- Desactiva los servicios sin uso y aplica una política de denegación por defecto para conexiones entrantes. Revisa las excepciones en los cortafuegos del equipo y de la red, incluidos los grupos de seguridad en la nube y las reglas de reenvío del router.
-
-- Restringe RDP a una VPN o pasarela de acceso que exija MFA. Bloquea SMB desde Internet y limita su alcance interno. Deja las bases de datos en redes privadas y permite el acceso solo desde los sistemas que lo necesitan, con cuentas de privilegios mínimos.
-
-- Aplica parches, retira software sin soporte y centraliza los registros de red y autenticación. Prueba las alertas con actividad autorizada y verifica el alcance de cada cambio desde la red afectada. Si el activo sigue apareciendo en un índice público, compara la fecha del registro con la de la corrección.
+- Aplica parches y centraliza los registros. Un **IDS**, un sistema de detección de intrusiones, puede alertar cuando un origen sondea muchos puertos en poco tiempo. Cruza hora, origen y destino con los registros de acceso.
 
 # Para ampliar
 
-RFC 9293, Transmission Control Protocol (TCP) — IETF
+- RFC 9293, Transmission Control Protocol (TCP) — IETF
 
-RFC 768, User Datagram Protocol — RFC Editor
+- RFC 768, User Datagram Protocol — RFC Editor
 
-Nmap Network Scanning — Nmap Project
+- Nmap Network Scanning — Nmap Project
 
-NIST SP 800-41 Rev. 1, Guidelines on Firewalls and Firewall Policy — NIST
+- NIST SP 800-41 Rev. 1, Guidelines on Firewalls and Firewall Policy — NIST
 
-NIST SP 800-94, Guide to Intrusion Detection and Prevention Systems (IDPS) — NIST
+- NIST SP 800-94, Guide to Intrusion Detection and Prevention Systems (IDPS) — NIST

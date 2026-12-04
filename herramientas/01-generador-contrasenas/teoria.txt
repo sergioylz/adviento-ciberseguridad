@@ -1,47 +1,59 @@
 # Qué es
 
-Una contraseña es un secreto que el servicio comprueba al iniciar sesión. Si otra persona lo conoce, puede hacerse pasar por ti cuando ese sea el único factor de autenticación. El correo merece especial atención porque suele recibir los enlaces para recuperar otras cuentas. Ahí importan tres propiedades distintas: que la clave sea difícil de adivinar, que sea exclusiva de esa cuenta y que el servicio la almacene de forma que una filtración no la deje inmediatamente al descubierto.
+> Una contraseña es un **secreto** que protege tu cuenta y debe ser difícil de adivinar y exclusivo de ese servicio.
+
+Si alguien la conoce y es tu único **factor de autenticación**, puede iniciar sesión haciéndose pasar por ti. Aunque sea larga y aleatoria, si la reutilizas, una filtración puede comprometer varias cuentas.
+
+Cuida especialmente la contraseña del **correo**. Allí suelen llegar los enlaces para recuperar el acceso a otras cuentas.
+
+También importa cómo guarda las contraseñas cada servicio. Si las almacena en texto plano, es decir, tal como las escribes, una filtración las deja directamente legibles.
 
 # Cómo funciona
 
-Si un generador elige cada carácter de forma uniforme e independiente entre A opciones, una contraseña de longitud L tiene A^L resultados posibles. Su entropía es log₂(A^L), o L × log₂(A) bits. Por ejemplo, 16 caracteres elegidos al azar entre 62 letras y dígitos dan unos 95 bits. Cada carácter adicional multiplica el número de resultados por 62. Quitar caracteres que se confunden al leerlos reduce el tamaño del alfabeto, algo que puedes compensar aumentando la longitud.
+> La **entropía** mide en bits cuántas opciones tiene una contraseña cuando se elige al azar y todas son igual de probables.
 
-Para generar esos caracteres, Python ofrece secrets.choice, que usa la fuente de aleatoriedad criptográfica del sistema. Con una frase de contraseña se aplica la misma cuenta: si eliges k palabras de forma independiente, con reemplazo y de una lista de N palabras equiprobables, obtienes k × log₂(N) bits. Seis palabras de una lista de 7.776 entradas aportan unos 77,5 bits. Un separador fijo o poner siempre en mayúscula la primera letra de cada palabra añade cero bits, porque cualquiera que conozca el método puede reproducir esa transformación.
+Con 62 letras y dígitos, 16 caracteres elegidos al azar dan unos 95 bits. Cada carácter adicional multiplica las combinaciones por 62.
 
-La entropía describe cómo se eligió la clave. En una contraseña inventada a mano, contar símbolos y multiplicar por la longitud suele sobrestimar la dificultad. Un año, una secuencia de teclado o una palabra con una sustitución típica aparecen con más frecuencia que muchas cadenas de la misma longitud. Un analizador que reconoce esos patrones da una estimación aproximada. Si desconoce una referencia personal o un patrón concreto, puede puntuar demasiado alto una clave fácil de adivinar.
+En Python, **secrets.choice** usa la fuente de azar del sistema diseñada para generar secretos. Si excluyes caracteres que se confunden al leerlos, puedes compensarlo con una clave más larga.
 
-Si hay N resultados equiprobables y los compruebas sin repetir, el número medio de intentos hasta acertar es (N + 1) / 2. Dividirlo por un ritmo constante da un tiempo medio bajo ese supuesto. Una contraseña común puede caer en los primeros intentos, y el ritmo real depende de si cada prueba pasa por el servicio o se hace sobre una copia de sus datos.
+Una **frase de contraseña** de seis palabras elegidas al azar e independientemente de una lista de 7.776 da unos 77,5 bits. Un separador fijo no añade entropía.
 
-Como órdenes de magnitud ilustrativos, se pueden comparar 10 intentos/s en una web limitada, 1.000 en una web sin límite, 20.000 con bcrypt fuera de línea y 100.000 millones con MD5 en GPU. Son supuestos, porque el rendimiento de bcrypt cambia con su factor de coste y una web añade latencia y controles. Una búsqueda exhaustiva de uno a cuatro caracteres entre minúsculas y dígitos recorre 36 + 36² + 36³ + 36⁴ = 1.727.604 candidatos. Comparar cadenas en memoria sirve para observar el recorrido, mientras que comprobar hashes exige realizar el cálculo correspondiente.
+Las claves inventadas a mano suelen seguir patrones, como años o secuencias de teclado. Por eso, su dificultad no se puede deducir solo de su longitud.
 
 # Cómo lo explotan los atacantes
 
-En diciembre de 2009, una brecha en RockYou expuso los correos y las contraseñas de unos 32 millones de cuentas. Las contraseñas estaban almacenadas en texto plano, así que quedaron directamente legibles. De filtraciones como esta salen listas de contraseñas, o wordlists, como la conocida RockYou. Una lista derivada puede deduplicar las claves y prescindir de los correos, por lo que su número de entradas puede ser inferior al de cuentas afectadas. Estas listas muestran qué secretos elige la gente con más frecuencia y qué formas suelen tener.
+> Los atacantes aprovechan las **filtraciones**, la reutilización de contraseñas y los patrones que se repiten al elegirlas.
 
-En el credential stuffing se prueban en otro servicio los pares de usuario y contraseña obtenidos de una filtración. Basta con que una persona haya reutilizado ambos datos. Aunque la contraseña original fuera larga y aleatoria, el atacante ya la conoce. En el password spraying se prueban una o pocas contraseñas frecuentes contra muchas cuentas. Cada cuenta puede acumular pocos fallos, así que conviene observar también cómo se distribuyen los intentos entre cuentas. Probar muchas claves contra una sola cuenta produce un patrón distinto.
+En 2009, la brecha de RockYou expuso correos y contraseñas legibles de unos 32 millones de cuentas. De filtraciones así salen listas de contraseñas, también llamadas diccionarios.
 
-Un ataque de diccionario prueba candidatos de una lista. Las reglas de mutación de herramientas como hashcat y John the Ripper amplían esa lista con variantes previsibles, como cambios de mayúsculas, sustituciones de letras por cifras y sufijos con años. Una máscara define qué clase de carácter cabe en cada posición. Permite representar, por ejemplo, un formato que termina en cifras. La fuerza bruta exhaustiva recorre todas las combinaciones del espacio definido. Cuando las elecciones humanas favorecen unos formatos, priorizar esos candidatos puede reducir mucho el número de comprobaciones necesarias.
+- **Credential stuffing**. Se prueban en otro servicio los datos de acceso ya filtrados.
 
-En un ataque offline, quien ha obtenido los hashes almacenados puede calcular el resultado de cada candidato con el algoritmo, la sal y los parámetros correspondientes y compararlo con la copia robada. Un límite de intentos del servidor solo afecta a las peticiones que llegan al servicio. Las GPU pueden hacer muchas comprobaciones en paralelo, especialmente cuando el hash es rápido, como MD5. El rendimiento cambia según el algoritmo, sus parámetros y el hardware. Una función diseñada para almacenar contraseñas eleva el coste de cada intento y, si requiere bastante memoria, dificulta ejecutar muchas comprobaciones simultáneas.
+- **Password spraying**. Se prueban unas pocas claves comunes en muchas cuentas.
+
+- Ataque de diccionario. Se prueban claves de una lista y variantes previsibles. Hashcat y John the Ripper admiten reglas de mutación, que generan variantes, y máscaras, que describen formatos. La fuerza bruta recorre todas las combinaciones del espacio elegido.
+
+- Ataque **offline**. Se comprueban candidatos contra hashes robados, los resultados de transformar las contraseñas. Los límites de la web no frenan esas pruebas.
 
 # Cómo defenderte
 
-- Usa un gestor que genere y guarde una contraseña aleatoria distinta para cada cuenta. Para un secreto que necesites memorizar, elige varias palabras al azar de una lista amplia. Al conocer una filtración, cambia la clave afectada y cualquier copia que hayas reutilizado.
+> Usa un **gestor** para crear claves únicas y activa la **autenticación multifactor (MFA)** para exigir una segunda prueba al iniciar sesión.
 
-- Activa la autenticación multifactor (MFA). Cuando esté disponible, utiliza un método resistente al phishing, como una llave de seguridad FIDO2. Comprueba también cómo se recupera la cuenta, porque ese proceso puede dar acceso a quien consiga controlar el correo asociado.
+- Si necesitas memorizar una clave, elige varias palabras al azar. Tras una filtración, cambia la clave afectada y todas las copias que hayas reutilizado.
 
-- Si mantienes una aplicación, admite contraseñas largas y permite pegar desde el gestor. Comprueba las claves nuevas contra una lista de valores comunes o comprometidos. Evita las reglas que obligan a añadir símbolos y las rotaciones periódicas sin indicios de compromiso, que favorecen variaciones fáciles de predecir.
+- Si puedes, usa una llave de seguridad **FIDO2**, resistente al phishing. Revisa cómo recuperas el acceso a tu cuenta.
 
-- Limita los intentos y aplica demoras progresivas. Correlaciona los fallos por cuenta y entre cuentas, y revisa los accesos exitosos que siguen a ráfagas de errores. Combina señales como el origen y el dispositivo. Una IP por sí sola puede agrupar a usuarios legítimos de una red compartida.
+- Si mantienes una aplicación, admite claves largas, permite pegarlas y bloquea las comunes o filtradas. Evita exigir símbolos o cambios periódicos sin indicios de compromiso.
 
-- Almacena las contraseñas con una función específica como Argon2id y una sal aleatoria por contraseña. La sal dificulta reutilizar cálculos entre cuentas y puede guardarse junto al hash. Ajusta el coste de cálculo y memoria a la capacidad del servicio. Excluye las contraseñas de los registros y, ante una exposición confirmada, fuerza el restablecimiento de las claves afectadas y revoca las sesiones comprometidas.
+- Limita los intentos, aplica demoras progresivas y busca patrones de fallos entre cuentas.
+
+- Guarda las claves con **Argon2id** y una sal, un valor aleatorio distinto por contraseña que dificulta reutilizar cálculos entre cuentas. Excluye las claves de los registros.
 
 # Para ampliar
 
-NIST SP 800-63B-4, Digital Identity Guidelines: Authentication and Authenticator Management — NIST
+- NIST SP 800-63B-4, Digital Identity Guidelines: Authentication and Authenticator Management — NIST
 
-Credential Stuffing Prevention Cheat Sheet — OWASP
+- Credential Stuffing Prevention Cheat Sheet — OWASP
 
-Password Storage Cheat Sheet — OWASP
+- Password Storage Cheat Sheet — OWASP
 
-FTC Charges That Security Flaws in RockYou Game Site Exposed 32 Million Email Addresses and Passwords — Federal Trade Commission
+- FTC Charges That Security Flaws in RockYou Game Site Exposed 32 Million Email Addresses and Passwords — Federal Trade Commission
