@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ADVIENTO.SYS - Calendario de adviento de ciberseguridad</title><link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../../assets/crt.css">
-</head>
+<style>.hx{word-break:break-all;min-width:24ch}.hx .small{word-break:normal}</style></head>
 <body><div id="screen">
 <section id="tool">
   <div class="tabs">
@@ -105,7 +105,7 @@ const tabla = (r) => `<thead><tr>
   <th scope="col">BITS <span class="tip" tabindex="0" data-tip="Indica cuántos ceros y unos forman la huella. Cada carácter hexadecimal representa cuatro bits.">i</span></th>
   <th scope="col">HUELLA</th></tr></thead><tbody>${r.filas.map((f) =>
   `<tr><td>${f.nombre}</td><td><span class="${f.estado === "ROTO" ? "ko" : "ok"}">${f.estado}</span></td>
-   <td>${f.bits}</td><td style="word-break:break-all">${f.hex}<span class="small">${esc(f.nota)}</span></td></tr>`).join("")}</tbody>`;
+   <td>${f.bits}</td><td class="hx">${f.hex}<span class="small">${esc(f.nota)}</span></td></tr>`).join("")}</tbody>`;
 let archivo = null;
 function textoHash() { $("#h-t").innerHTML = tabla(call("hashes", $("#h-in").value)); verifica(); }
 function verifica() {
@@ -156,7 +156,7 @@ const NOTAS = {
 const LETRAS = "ABCDEFGH";
 function filas(r, reveladas = new Set()) {
   $("#s-rows").innerHTML = r.filas.map((f, i) => `<tr><td>${esc(f.usuario)}</td><td>${f.sal || "—"}</td>
-    <td style="word-break:break-all">${f.hash.slice(0, 28)}…</td>
+    <td class="hx">${f.hash.slice(0, 28)}…</td>
     <td>${f.grupo !== null ? `<span class="inv">${LETRAS[f.grupo]}</span>` : "—"}</td>
     <td>${reveladas.has(i) ? (f.clave ? `<span class="ok">${esc(f.clave)}</span>` : '<span class="dim">no está en el diccionario</span>') : "?"}</td></tr>`).join("");
 }

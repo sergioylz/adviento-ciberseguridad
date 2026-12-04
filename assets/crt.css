@@ -227,7 +227,11 @@ a.cell:hover .n,a.cell:hover .t,a.cell:focus-visible .n,a.cell:focus-visible .t{
 
 @media (max-width:760px){
   body{font-size:21px;padding:14px 12px 96px}
-  h1{font-size:1.5em}
+  h1{font-size:1.2em;letter-spacing:0}
+  .box{padding:12px 12px;border-width:3px}
+  .topbar{font-size:.85em;gap:8px}
+  table.kv{display:block;overflow-x:auto;max-width:100%}
+  .topbar .nv{gap:16px}
   .hero{grid-template-columns:1fr}
   #art{font-size:.78em;justify-self:center}
   .cal{grid-template-columns:repeat(3,minmax(0,1fr))}
