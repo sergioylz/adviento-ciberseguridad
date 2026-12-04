@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="ADVIENTO.SYS" width="560"></p>
+
 # ADVIENTO.SYS - Calendario de adviento de ciberseguridad
 
 24 días, 24 herramientas. Cada una es un **programa en Python que se ejecuta en el navegador** (con [Pyodide](https://pyodide.org), Python compilado a WebAssembly): sin servidor, sin instalar nada, y con su teoría debajo y el código en un desplegable al final. La estética es un terminal CRT ámbar en ASCII.
