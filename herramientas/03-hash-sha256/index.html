@@ -2,9 +2,9 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ADVIENTO.SYS - Calendario de adviento de ciberseguridad</title><link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../../assets/crt.css">
-<style>.hx{word-break:break-all;min-width:24ch}.hx .small{word-break:normal}
+<style>#s-ct td,#s-ct th{white-space:nowrap}.hx{word-break:break-all;min-width:24ch}.hx .small{word-break:normal}
 #tool details{margin:12px 0}
-#tool summary{cursor:pointer;color:var(--hi);list-style:none;width:max-content;max-width:100%}
+#tool summary{cursor:pointer;color:var(--hi);list-style:none;max-width:100%;max-width:100%}
 #tool summary::before{content:"[+] "} #tool details[open]>summary::before{content:"[-] "}
 #tool summary::-webkit-details-marker{display:none}
 #tool summary:hover,#tool summary:focus-visible{background:var(--ph);color:var(--bg);text-shadow:none;outline:none}
@@ -211,7 +211,7 @@ $("#s-go").onclick = async () => {
   $("#s-res").innerHTML = `<h3>Resultado</h3>
     <b class="hi">${r.encontradas} de ${r.total}</b> contraseñas encontradas - ${r.calculos} cálculos de huellas en ${tiempo(r.segundos)}<br>
     <span class="dim">${NOTAS[$("#s-modo").value]}</span>`;
-  $("#s-ct").innerHTML = `<thead><tr><th scope="col">MÉTODO</th><th scope="col">ENCONTRADAS</th><th scope="col">CÁLCULOS</th><th scope="col">TIEMPO EN ESTE NAVEGADOR</th></tr></thead><tbody>${
+  $("#s-ct").innerHTML = `<thead><tr><th scope="col">MÉTODO</th><th scope="col">CLAVES</th><th scope="col">CÁLCULOS</th><th scope="col">TIEMPO</th></tr></thead><tbody>${
     r.comparativa.map((c) => `<tr><td>${esc(c.metodo)}</td><td>${c.encontradas} de ${c.total}</td><td>${c.calculos}</td><td>${tiempo(c.segundos)}</td></tr>`).join("")}</tbody>`;
   $("#s-cmp").hidden = false;
   log(`${r.encontradas}/${r.total} contraseñas recuperadas`, r.encontradas ? "OK" : "LOG");
