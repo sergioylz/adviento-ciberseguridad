@@ -1,5 +1,6 @@
 // Núcleo común: tira LOG, tecleo, carga de Python (Pyodide) y montaje de cada herramienta.
 import { DAYS, TOTAL, palette } from "./days.js";
+import { retos } from "./retos.js";
 
 const PY_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 export const $ = (s, r = document) => r.querySelector(s);
@@ -134,11 +135,12 @@ export async function mountTool({ day, file, sub }) {
   const screen = $("#screen"), i = DAYS.findIndex((d) => d.n === day);
   setFx(day);
   initTips();
+  retos(day);
   const prev = DAYS[i - 1], next = DAYS[i + 1];
   screen.insertAdjacentHTML("afterbegin",
-    `<div class="topbar"><a href="../../">◄ ADVIENTO.SYS</a><span>DÍA ${pad(day)}/${TOTAL}</span></div>
-     <div class="nav top"><span>${prev ? `<a href="../${prev.slug}/">◄ DÍA ${pad(prev.n)}</a>` : ""}</span>
-     <span>${next ? `<a href="../${next.slug}/">DÍA ${pad(next.n)} ►</a>` : ""}</span></div>
+    `<div class="topbar"><a href="../../">◄ ADVIENTO.SYS</a>
+     <span class="nv"><span>${prev ? `<a href="../${prev.slug}/">◄ DÍA ${pad(prev.n)}</a>` : ""}</span><span>${next ? `<a href="../${next.slug}/">DÍA ${pad(next.n)} ►</a>` : ""}</span></span>
+     <span>DÍA ${pad(day)}/${TOTAL}</span></div>
      <h1 id="ttl"></h1><p class="sub">${esc(sub)}</p>`);
   typeInto($("#ttl"), "> " + file, 26);
   document.body.classList.add("loading");

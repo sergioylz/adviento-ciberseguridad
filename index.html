@@ -28,8 +28,10 @@ h1.big{font-size:2.9em;line-height:1;margin:6px 0 4px}
 <script type="module">
 import { DAYS, TOTAL, palette } from "./assets/days.js";
 import { esc, sleep, typeInto, initLog, log, setFx } from "./assets/shell.js";
+import { retos } from "./assets/retos.js";
 
 setFx();
+retos(0);
 const hoy = new Date(), esDic = hoy.getMonth() === 11 && hoy.getDate() <= TOTAL, dia = esDic ? hoy.getDate() : null, fin = esDic && dia >= TOTAL;
 const pad = (n) => String(n).padStart(2, "0");
 document.getElementById("fecha").textContent = hoy.toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();

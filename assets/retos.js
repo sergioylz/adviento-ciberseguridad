@@ -1,0 +1,41 @@
+// Retos de consola: se abren con F12. Cada herramienta esconde uno. Responde con reto("respuesta").
+// Nota: la respuesta se comprueba con su hash SHA-256; es un juego, no una medida de seguridad.
+const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b"};
+const ASCII = String.raw`
+    *        ADVIENTO.SYS
+   /o\       ¿Curioseando con F12? Bien hecho.
+  /.:.\      Cada herramienta esconde un reto.
+ /o.:*.\     Respóndelo con:  reto("tu respuesta")
+   |#|`;
+const sha256 = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const norm = (t) => String(t).trim().replace(/^ADV\{(.*)\}$/i, "$1").toLowerCase();
+const css = "color:#ffb000;font-family:monospace;font-size:13px", hi = "color:#ffe2a0;font-family:monospace;font-size:13px";
+const say = (t, c = css) => console.log("%c" + t, c);
+const b64url = (o) => btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+const RETOS = {
+  1: () => say("RETO 1 - Contraseñas\nUna filtración ha dejado este hash MD5 de un administrador:\n  5f4dcc3b5aa765d61d8327deb882cf99\nNo hace falta un superordenador. Pista: abre la pestaña Network y mira qué archivos descarga la herramienta; uno es una lista de contraseñas comunes.", hi),
+  2: () => {
+    document.body.insertAdjacentHTML("beforeend", '<div id="puerto-oculto" hidden data-puerto="31337/tcp" data-estado="open" data-banner="SSH-2.0-OpenSSH_9.6" data-tecnica="banner-grabbing"></div>');
+    say("RETO 2 - Puertos\nEl escáner no te lo enseña todo: hay un puerto abierto escondido en esta página.\nPista: pestaña Elements, busca un nodo oculto. La respuesta es el nombre de la técnica de leer lo que un servicio dice de sí mismo.", hi);
+  },
+  3: () => say("RETO 3 - Hashes\nEste es el SHA-256 de una palabra en minúsculas, la protagonista de la pestaña 2:\n  554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec\nNo se puede \"des-hashear\", pero sí probar candidatos. Usa la pestaña HASHEAR de esta herramienta.", hi),
+  4: () => {
+    const jwt = b64url({ alg: "HS256", typ: "JWT" }) + "." + b64url({ sub: "ana", rol: "user", nota: btoa("jwt-no-es-cifrado") }) + ".firma-de-mentira";
+    say("RETO 4 - JWT\nHe interceptado este token. Dentro hay una \"nota\" que no debería estar a la vista:\n  " + jwt + "\nPista: Base64 no es cifrado. Decodifica el payload y luego la nota. La respuesta es lo que dice la nota.", hi);
+  },
+};
+
+const solved = () => new Set(JSON.parse(localStorage.getItem("retos") || "[]"));
+export function retos(day) {
+  if (!globalThis.crypto?.subtle) return;
+  console.log("%c" + ASCII, css);
+  RETOS[day]?.();
+  window.reto = async (r) => {
+    if (!HASHES[day]) return say("Abre un reto desde una herramienta (días 1-4).");
+    if ((await sha256(norm(r))) !== HASHES[day]) return say("No es esa. Revisa la pista y vuelve a intentarlo.");
+    const d = solved(); d.add(day); localStorage.setItem("retos", JSON.stringify([...d]));
+    const total = Object.keys(HASHES).length;
+    say("RETO " + day + " SUPERADO. Retos resueltos: " + d.size + "/" + total + (d.size === total ? "  *** ¡Todos los de hoy! ***" : ""), hi);
+  };
+}
