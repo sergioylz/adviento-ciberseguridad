@@ -12,5 +12,5 @@ const HUES = [41, 355, 22, 54, 92, 135, 165, 188, 215, 265, 300, 330];
 export const palette = (n) => {
   const h = HUES[(n - 1) % 12];
   return `--ph:hsl(${h} 100% 56%);--dim:hsl(${h} 90% 38%);--faint:hsl(${h} 80% 18%);--hi:hsl(${h} 100% 84%);` +
-    `--glow:0 0 6px hsl(${h} 100% 56%/.4),0 0 18px hsl(${h} 100% 50%/.2)`;
+    `--glow:0 0 7px hsl(${h} 100% 56%/.35)`;
 };

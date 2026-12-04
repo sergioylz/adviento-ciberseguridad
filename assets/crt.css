@@ -2,7 +2,6 @@
    Reglas del estilo: un solo fósforo (ámbar P3), brillo como única herramienta
    (tenue / normal / negrita / vídeo inverso), scanlines + curvatura + glow,
    SIN rejilla RGB, y como mucho UN color secundario (--ice) para una sola cosa. */
-@import url("https://fonts.googleapis.com/css2?family=VT323&display=swap");
 
 :root{
   --bg:#0a0500;      /* cristal apagado, negro cálido */
@@ -11,7 +10,7 @@
   --faint:#4a3000;   /* casi apagado */
   --hi:#ffe2a0;      /* sobreexpuesto */
   --ice:#bfeaff;     /* segundo color: SOLO el marcador HOY */
-  --glow:0 0 6px #ff9a0066,0 0 18px #ff7a0033;
+  --glow:0 0 7px #ff9a0055;
 }
 *{box-sizing:border-box}
 html{background:#000}
