@@ -39,8 +39,8 @@ RITMO_RAPIDO = 100_000_000_000
 ATACANTES = [
     ("Web con límite de intentos", 10),
     ("Web sin límite de intentos", 1_000),
-    ("Offline - hash lento (bcrypt)", 20_000),
-    ("Offline - hash rápido (MD5) en GPU", RITMO_RAPIDO),
+    ("Copia robada, protección lenta (bcrypt)", 20_000),
+    ("Copia robada, protección rápida (MD5, GPU)", RITMO_RAPIDO),
 ]
 
 
@@ -57,8 +57,7 @@ def humano(segundos):
         if segundos >= unidad:
             valor = segundos / unidad
             if valor >= 1e9:
-                mantisa, exponente = f"{valor:.1e}".split("e")
-                return f"{mantisa.replace('.', ',')} × 10^{int(exponente)} años"
+                return "más de mil millones de años (mucho más que la edad del universo)"
             cifra = round(valor, 1) if valor < 10 else round(valor)
             cantidad = _entero(int(cifra)) if cifra == int(cifra) else str(cifra).replace(".", ",")
             plural = nombre + ("s" if cifra != 1 else "")
@@ -228,6 +227,12 @@ def _mejor_trozo(pw, i, bits_car):
                 cands.append((n, tipo, bits + (1 if resto[:n] != bajo[:n] else 0)))  # +1: ¿mayúscula?
             elif norm.startswith(w):
                 cands.append((n, tipo + " con letras sustituidas", bits + 2))
+    # Entradas de la lista de filtraciones (si se cargó): basta mirar los prefijos.
+    for n in range(4, len(resto) + 1):
+        if bajo[:n] in _comunes:
+            cands.append((n, "contraseña filtrada", math.log2(_comunes[bajo[:n]]) + (1 if resto[:n] != bajo[:n] else 0)))
+        elif norm[:n] in _comunes:
+            cands.append((n, "contraseña filtrada con letras sustituidas", math.log2(_comunes[norm[:n]]) + 2))
     if re.match(r"(19|20)\d\d", resto):
         cands.append((4, "año", math.log2(130)))
     for s in SECUENCIAS:

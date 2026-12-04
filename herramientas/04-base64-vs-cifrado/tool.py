@@ -61,7 +61,7 @@ def decodificar(entrada):
     try:
         datos = _b64(entrada)
     except ValueError:  # binascii.Error también hereda de ValueError
-        return {"error": "No es Base64 válido."}
+        return {"error": "No pudimos leer este Base64. Copia el resultado completo de arriba y vuelve a probar."}
     try:
         texto = datos.decode("utf-8")
     except UnicodeDecodeError:
@@ -98,7 +98,7 @@ def _fecha(t):
 def ejemplo(secreto):
     ahora = int(time.time())
     return _crear({"alg": "HS256", "typ": "JWT"},
-                  {"sub": "1234", "name": "Sergio", "rol": "admin", "iat": ahora, "exp": ahora + 3600}, secreto)
+                  {"sub": "1234", "name": "Ana", "rol": "user", "iat": ahora, "exp": ahora + 3600}, secreto)
 
 
 def segmentos(token):
@@ -106,13 +106,18 @@ def segmentos(token):
     return token.strip().split(".", 2)
 
 
+ERROR_JWT = "No pudimos leer los datos del JWT. Pega el código completo o carga el ejemplo."
+
+
 def analizar(token):
+    if not token.strip():
+        return {"vacio": True, "error": "Pega un JWT de prueba o carga el ejemplo."}
     try:
         cab, pay, p = _partes(token)
-    except ValueError as e:
-        return {"error": str(e) if "3 partes" in str(e) else "No es un JWT válido (cabecera o payload no son Base64+JSON)."}
+    except ValueError:  # mal troceado, Base64 roto o JSON roto
+        return {"error": ERROR_JWT}
     if not isinstance(cab, dict) or not isinstance(pay, dict):
-        return {"error": "Cabecera y payload deben ser objetos JSON."}
+        return {"error": ERROR_JWT}
     alg, ahora, alertas, claims = cab.get("alg"), time.time(), [], []
     if str(alg).lower() == "none" or not p[2]:
         alertas.append("CRÍTICO: alg=none / sin firma. Cualquiera puede fabricar este token.")

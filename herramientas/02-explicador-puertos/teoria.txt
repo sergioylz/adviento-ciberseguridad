@@ -1,42 +1,84 @@
-# Qué es
+# Qué es y para qué sirve
 
-> La dirección IP lleva el tráfico al equipo y el **puerto** lo dirige al servicio que debe recibirlo.
+> Si la dirección IP es un edificio, cada **puerto** es una puerta numerada, y detrás de cada puerta abierta hay un programa esperando visitas.
 
-**TCP y UDP** tienen 65 536 valores de puerto cada uno, del 0 al 65 535. El 0 está reservado. El cliente suele usar un puerto temporal y el servidor, uno conocido.
+Una **dirección IP** (como 10.0.0.10) identifica un equipo en la red. Pero un equipo hace varias cosas a la vez: servir una web, recibir correo, dejar entrar a un administrador. El puerto indica a qué programa va cada mensaje.
 
-Una conexión TCP se identifica por la IP y el puerto de cada extremo. Así, un servidor puede atender a varios clientes desde el mismo puerto local.
+Hay 65.536 puertos (del 0 al 65.535) en cada modo de envío. **TCP** abre una conversación antes de mandar datos, como la web. **UDP** manda mensajes sueltos sin avisar, como el DNS, la guía que traduce nombres de webs a direcciones IP.
 
-El 443/TCP suele indicar **HTTPS**, aunque el servicio puede usar otro puerto. Una base de datos puede estar abierta para el servidor de aplicaciones y aparecer filtrada desde Internet. Depende de dónde se compruebe.
+Algunos números son costumbre:
 
-# Cómo funciona
+- 80 → web sin cifrar (HTTP). 443 → web cifrada (HTTPS), la del candado del navegador.
 
-> **Nmap** distingue puertos abiertos, cerrados o filtrados según las respuestas que recibe desde su punto de observación.
+- 22 → SSH, acceso remoto cifrado. 23 → Telnet, acceso remoto sin cifrar.
 
-- En TCP, el cliente inicia la conexión con SYN, el servidor responde con SYN/ACK y el cliente confirma con ACK.
+- 445 → SMB, las carpetas compartidas de Windows. 3389 → escritorio remoto de Windows (RDP).
 
-- Un **escaneo SYN** se queda a medio camino. Un SYN/ACK indica que el puerto está abierto y un RST, que está cerrado. Un **TCP connect** completa la conexión y puede dejar rastro en la aplicación. En TCP, el silencio tras varios intentos puede indicar filtrado o pérdida de paquetes.
+- 3306 y 5432 → bases de datos MySQL y PostgreSQL.
 
-- En UDP, una respuesta confirma que el puerto está abierto. En IPv4, un error ICMP de puerto inalcanzable indica que está cerrado. Sin respuesta, puede aparecer como **open|filtered** porque el servicio puede haber ignorado el mensaje o el cortafuegos puede haberlo bloqueado.
+Son costumbres, no reglas: un programa puede escuchar en cualquier número.
 
-# Cómo lo explotan los atacantes
+Cada puerta está en uno de tres estados. **Abierta**: un programa contesta. **Cerrada**: el equipo responde «aquí no hay nadie». **Filtrada**: un **cortafuegos**, el portero del edificio, se queda la llamada y no contesta nada.
 
-> El **reconocimiento** revela qué servicios están expuestos y dónde podrían intentar entrar con credenciales débiles o robadas.
+# Cómo funciona, paso a paso
 
-- La detección de versiones compara respuestas con patrones conocidos. El **banner grabbing** recoge identificadores que revela el servicio, como la cabecera Server. Comprueba la versión instalada y los avisos del fabricante antes de dar por confirmada una vulnerabilidad.
+> Escanear es llamar a cada puerta y apuntar qué responde: así ve tu red un atacante antes de entrar.
 
-- Shodan y Censys publican observaciones de servicios accesibles desde Internet. La fecha ayuda a saber si el registro puede estar desactualizado.
+Una conexión TCP empieza con un saludo en tres pasos:
 
-- El escritorio remoto (**RDP**, normalmente en el 3389) puede recibir intentos con contraseñas reutilizadas. En 2009, la filtración de RockYou expuso las contraseñas de unos 32 millones de cuentas. Una cuenta comprometida con permiso de escritura mediante SMB, el protocolo de archivos compartidos, puede facilitar el cifrado de archivos compartidos.
+- Tú → servidor: SYN («¿hablamos?»).
 
-# Cómo defenderte
+- Servidor → tú: SYN/ACK («sí, adelante») si la puerta está abierta, o RST («no») si está cerrada.
 
-> Reduce los servicios expuestos y cruza los registros del **cortafuegos** con las alertas de red y los inicios de sesión.
+- Tú → servidor: ACK («perfecto»). Ya hay conexión.
 
-- Inventaría los servicios y las redes autorizadas. Comprueba desde dentro y desde fuera qué puertos responden. Revisa cada excepción, como un PostgreSQL accesible en el 5432.
+**Nmap** repite ese saludo en cientos de puertos. El **escaneo SYN** manda el primer paso, apunta la respuesta y cuelga: es rápido. El **escaneo CONNECT** completa los tres pasos, así que el programa del otro lado puede anotarlo en sus registros. Si no llega nada, Nmap marca el puerto como filtrado.
 
-- Desactiva los servicios sin uso y **bloquea las conexiones entrantes por defecto**. Restringe RDP a una red privada virtual (VPN) o pasarela con autenticación multifactor. Bloquea SMB desde Internet y deja las bases de datos en redes privadas.
+En UDP no hay saludo. Si el programa contesta, está abierto. Si llega un aviso de «puerto inalcanzable», está cerrado. Si hay silencio, Nmap escribe **open|filtered** (abierto o filtrado).
 
-- Aplica parches y centraliza los registros. Un **IDS**, un sistema de detección de intrusiones, puede alertar cuando un origen sondea muchos puertos en poco tiempo. Cruza hora, origen y destino con los registros de acceso.
+El escaneo de **versión** habla con el servicio y compara su respuesta con miles de patrones. Así sabe que en el 22 hay «OpenSSH 7.2p2», y el atacante puede buscar fallos conocidos de esa versión.
+
+# Cómo lo atacan: casos reales
+
+> Los ataques masivos no eligen víctima: barren Internet buscando una puerta concreta abierta.
+
+**Mirai, 2016.** Este programa malicioso recorría Internet buscando cámaras y grabadores con **Telnet** abierto (puertos 23 y 2323). Probaba unas 60 combinaciones de usuario y clave de fábrica, como admin/admin, y reunió cientos de miles de aparatos. El 21 de octubre de 2016 los usó a la vez para saturar a Dyn, un proveedor de DNS. Durante horas, muchos usuarios no pudieron entrar en Twitter, Netflix o GitHub.
+
+**WannaCry, 2017.** El 12 de mayo, un **ransomware** (un programa que cifra tus archivos y pide un rescate) se propagó solo a través del puerto **445** (SMB). Aprovechaba un fallo de Windows con EternalBlue, una herramienta de ataque filtrada en abril, aunque Microsoft ya lo había parcheado en marzo (MS17-010). Afectó a más de 200.000 equipos en unos 150 países, entre ellos hospitales del sistema público británico (NHS) y Telefónica en España. Tener el parche y el 445 cerrado hacia Internet cortaba su vía de entrada.
+
+Hoy, buscadores como **Shodan** escanean Internet sin parar y publican qué responde en cada IP. Si dejas una base de datos abierta, alguien ya lo sabe.
+
+# Qué hacer hoy
+
+> Cierra lo que no uses, cambia las claves de fábrica y no abras a Internet lo que puede ir por VPN.
+
+- Entra en el panel de tu router (suele estar en 192.168.1.1) y revisa el reenvío de puertos (port forwarding). Borra las reglas que no reconozcas. Si no lo necesitas, desactiva UPnP, que deja a los aparatos abrir puertos por su cuenta.
+
+- Cambia la clave de fábrica del router y de las cámaras, y actualiza su firmware.
+
+- Mantén Windows y tus programas al día: WannaCry entró por un fallo ya parcheado.
+
+- Para entrar en casa o en la oficina desde fuera, usa una VPN (un túnel cifrado) en lugar de abrir el escritorio remoto o SSH a Internet.
+
+- Si gestionas servidores: bloquea por defecto todo lo que entra y abre solo lo necesario. Las bases de datos, nunca a Internet. Comprueba desde fuera qué ve un desconocido.
+
+- **Uso ético**: escanea solo equipos tuyos o con permiso por escrito. Sondear redes ajenas puede traerte problemas legales, y en España entrar sin autorización en un sistema es delito (artículo 197 bis del Código Penal).
+
+# Pruébalo
+
+> Aquí no se toca ninguna red real: las cuatro máquinas son una simulación que corre en tu navegador.
+
+- Elige **web-01** en OBJETIVO, deja [TOP 18] y el tipo SYN, y pulsa [ ESCANEAR ]. En «Paquetes en vivo» verás el saludo: → SYN y ← SYN/ACK en las puertas abiertas, ← RST en las cerradas.
+
+- Cambia el tipo a VERSIÓN: aparecen programas de 2016 y 2018.
+
+- Elige **camara-ip**: Telnet abierto en el 23, como las víctimas de Mirai.
+
+- Elige **pc-oficina**: el 445 y el 3389 abiertos, la puerta de WannaCry y la del escritorio remoto.
+
+- Elige **db-01**: casi todo sale filtrado, salvo PostgreSQL en el 5432. Ahora escanea con [1-1024]: no lo verás. Un escaneo incompleto da una falsa tranquilidad.
+
+- Pon VELOCIDAD en rápido y mira la «Alerta del IDS», un vigilante que detecta barridos. Compara «Lo que ve quien escanea» con «Lo que ve el defensor» y lee «Qué corregir».
 
 # Para ampliar
 

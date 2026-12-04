@@ -14,54 +14,63 @@
     .resultado-gen + .resultado-gen { border-top: 1px dashed var(--dim); margin-top: 16px; }
     .resultado-gen .out { min-height: 0; margin: 8px 0 0; }
     .resultado-gen p { margin: 4px 0; }
+    #tool details:not(.code) > summary { cursor: pointer; color: var(--dim); list-style: none; width: max-content; margin: 8px 0; }
+    #tool details:not(.code) > summary::before { content: "[+] "; }
+    #tool details[open]:not(.code) > summary::before { content: "[-] "; }
+    #tool details:not(.code) > summary::-webkit-details-marker { display: none; }
+    #tool details:not(.code) > summary:hover, #tool details:not(.code) > summary:focus-visible { color: var(--hi); }
   </style>
 </head>
 <body><div id="screen">
 <section id="tool">
+  <div class="how"><b>CÓMO SE USA</b><ol>
+    <li>En <b>GENERAR</b>, elige un formato y pulsa el botón: te da una contraseña nueva cada vez.</li>
+    <li>En <b>ANALIZAR</b>, escribe una contraseña de ejemplo (nunca una real) y verás en qué falla.</li>
+    <li>Fíjate en el veredicto y en el tiempo que tardaría un atacante en adivinarla.</li>
+  </ol></div>
   <div class="tabs">
     <button class="tab" data-pane="gen">[1 GENERAR]</button>
     <button class="tab" data-pane="ana">[2 ANALIZAR]</button>
   </div>
 
   <div class="pane box" id="gen">
-    <p class="dim">Genera contraseñas al azar en tu navegador. Elige un formato y ajusta sus opciones.<br>
-      Fíjate en el veredicto y en cuántas claves distintas permite cada configuración.</p>
-    <label for="g-tipo">Formato</label>
+    <label for="g-tipo">¿Qué necesitas?</label>
     <select id="g-tipo">
-      <option value="generar">Caracteres aleatorios</option>
-      <option value="frase">Frase de palabras</option>
-      <option value="pin">PIN numérico</option>
-      <option value="pronunciable">Pronunciable</option>
+      <option value="generar">Contraseña de letras, números y símbolos</option>
+      <option value="frase">Frase de palabras al azar</option>
+      <option value="pin">PIN para un dispositivo</option>
+      <option value="pronunciable">Contraseña fácil de dictar</option>
     </select>
     <div data-formato="generar">
-      <p class="dim">Combina letras, cifras y símbolos al azar. Ajusta la longitud y marca lo que acepte el sitio.<br>
-        Quitar caracteres reduce la cantidad de claves posibles.</p>
+      <p class="dim">Mezcla letras, cifras y símbolos al azar: cuanto más larga, mejor.</p>
       <label for="g-len">Longitud <output id="g-lenv" for="g-len">20</output> caracteres</label>
       <input type="range" id="g-len" min="1" max="128" value="20">
-      <fieldset class="opciones">
-        <legend>Clases de caracteres</legend>
+      <details class="ajustes">
+        <summary>Ajustes del sitio</summary>
+        <fieldset class="opciones">
+          <legend>Clases de caracteres</legend>
+          <div class="row">
+            <label><input type="checkbox" id="g-min" checked> Minúsculas</label>
+            <label><input type="checkbox" id="g-may" checked> Mayúsculas</label>
+            <label><input type="checkbox" id="g-dig" checked> Dígitos</label>
+            <label><input type="checkbox" id="g-sym" checked> Símbolos</label>
+            <span class="tip" tabindex="0" data-tip="Incluye signos como !, @, guion o corchetes. Puedes excluir los que rechace el sitio.">i</span>
+          </div>
+        </fieldset>
         <div class="row">
-          <label><input type="checkbox" id="g-min" checked> Minúsculas</label>
-          <label><input type="checkbox" id="g-may" checked> Mayúsculas</label>
-          <label><input type="checkbox" id="g-dig" checked> Dígitos</label>
-          <label><input type="checkbox" id="g-sym" checked> Símbolos</label>
-          <span class="tip" tabindex="0" data-tip="Incluye signos como !, @, guion o corchetes. Puedes excluir los que rechace el sitio.">i</span>
+          <label><input type="checkbox" id="g-par" checked> Evitar parecidos</label>
+          <span class="tip" tabindex="0" data-tip="Quita l, I, 1, O y 0 para que sea más fácil distinguirlos al leer o copiar a mano.">i</span>
         </div>
-      </fieldset>
-      <div class="row">
-        <label><input type="checkbox" id="g-par" checked> Evitar parecidos</label>
-        <span class="tip" tabindex="0" data-tip="Quita l, I, 1, O y 0 para que sea más fácil distinguirlos al leer o copiar a mano.">i</span>
-      </div>
-      <div class="row">
-        <label><input type="checkbox" id="g-req"> Garantizar al menos uno de cada clase marcada</label>
-        <span class="tip" tabindex="0" data-tip="Por ejemplo, si marcas dígitos y símbolos, el resultado incluye al menos un dígito y un símbolo. Cada clase marcada necesita un carácter permitido.">i</span>
-      </div>
-      <label for="g-exc">Caracteres que quieres excluir <span class="tip" tabindex="0" data-tip="Escribe juntos los caracteres que rechaza el sitio. Por ejemplo, @# excluye esos dos signos.">i</span></label>
-      <input type="text" id="g-exc" autocomplete="off" spellcheck="false">
+        <div class="row">
+          <label><input type="checkbox" id="g-req"> Garantizar al menos uno de cada clase marcada</label>
+          <span class="tip" tabindex="0" data-tip="Por ejemplo, si marcas dígitos y símbolos, el resultado incluye al menos un dígito y un símbolo. Cada clase marcada necesita un carácter permitido.">i</span>
+        </div>
+        <label for="g-exc">Caracteres que quieres excluir <span class="tip" tabindex="0" data-tip="Escribe juntos los caracteres que rechaza el sitio. Por ejemplo, @# excluye esos dos signos.">i</span></label>
+        <input type="text" id="g-exc" autocomplete="off" spellcheck="false">
+      </details>
     </div>
     <div data-formato="frase" hidden>
-      <p class="dim">Une palabras elegidas al azar para formar una clave que puedas recordar.<br>
-        Elige cuántas quieres y cómo separarlas. Fíjate en cuánto crecen las combinaciones al añadir palabras.</p>
+      <p class="dim">Une palabras al azar: fácil de recordar y difícil de adivinar.</p>
       <label for="g-n">Número de palabras <output id="g-nv" for="g-n">8</output></label>
       <input type="range" id="g-n" min="3" max="16" value="8">
       <label for="g-sep">Separador <span class="tip" tabindex="0" data-tip="Usa hasta tres espacios o símbolos entre palabras, o déjalo vacío para escribirlas juntas.">i</span></label>
@@ -70,14 +79,12 @@
       <label><input type="checkbox" id="g-num" checked> Añadir un número al azar de dos cifras</label>
     </div>
     <div data-formato="pin" hidden>
-      <p class="dim">Genera un código que contiene solo cifras. Elige la longitud que permita el dispositivo.<br>
-        Cada dígito multiplica por diez las combinaciones posibles.</p>
+      <p class="dim">Un código solo de cifras para el móvil, la tarjeta o un candado.</p>
       <label for="g-pin">Longitud del PIN <output id="g-pinv" for="g-pin">6</output> dígitos</label>
       <input type="range" id="g-pin" min="4" max="12" value="6">
     </div>
     <div data-formato="pronunciable" hidden>
-      <p class="dim">Alterna consonantes y vocales para formar una clave que puedas dictar.<br>
-        Elige cuántas sílabas quieres. Fíjate en el veredicto al aumentar la longitud.</p>
+      <p class="dim">Alterna consonantes y vocales para que puedas dictarla en voz alta.</p>
       <label for="g-sil">Número de sílabas <output id="g-silv" for="g-sil">12</output>
         <span class="tip" tabindex="0" data-tip="Cada sílaba tiene dos letras, como ba o tu. Las sílabas se eligen al azar.">i</span>
       </label>
@@ -87,6 +94,7 @@
       <button id="g-go" disabled>[ GENERAR ]</button>
       <button id="g-cinco" disabled>[ GENERAR 5 PARA ELEGIR ]</button>
     </div>
+    <p id="g-aviso" class="warn" aria-live="polite" hidden>Pulsa Generar para aplicar los cambios</p>
     <h3 id="g-titulo">Tu contraseña generada</h3>
     <div id="g-resultados" aria-live="polite"></div>
   </div>
@@ -94,12 +102,13 @@
   <div class="pane box" id="ana" hidden>
     <p class="dim">Busca patrones y compara tu ejemplo con una lista local de contraseñas filtradas.<br>
       Escribe una clave inventada o pulsa un ejemplo. Fíjate en qué partes son fáciles de adivinar.</p>
-    <label for="a-in">Contraseña de ejemplo</label>
+    <label for="a-in">Escribe una contraseña inventada (nunca una real)</label>
     <input type="text" id="a-in" maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="off">
     <div class="row">
       <span class="dim">Prueba con</span>
       <button class="ej">Summer2024!</button><button class="ej">P4ssw0rd</button><button class="ej">Kx9#mQ2$vL7!zR4p</button>
     </div>
+    <p id="a-vacio" class="dim">Elige un ejemplo para ver el análisis.</p>
     <div id="a-resultados" hidden>
       <h3>Esto es lo que costaría adivinarla</h3>
       <div id="a-resumen"></div>
@@ -112,12 +121,11 @@
       <p class="dim">Las partes resaltadas siguen patrones que suelen probarse antes que caracteres al azar. Las etiquetas indican el patrón detectado.</p>
       <div class="out" id="a-piezas"></div>
       <h3>Cuánto tardaría en cada escenario</h3>
-      <p class="dim">El ritmo indica cuántas claves se prueban por segundo. El tiempo es una media orientativa que supone probar aproximadamente la mitad de las combinaciones estimadas.</p>
-      <p class="dim">Offline significa que se prueba contra una copia robada de los datos, sin pasar por la web.
-        <span class="tip" tabindex="0" data-tip="Un hash es el resultado de transformar una contraseña para poder comprobarla. Un hash lento, como bcrypt, hace que cada intento cueste más tiempo.">i</span>
-        Una GPU, o tarjeta gráfica, permite hacer muchos intentos a la vez.</p>
+      <p class="dim">Tiempo medio que tardaría un atacante según dónde ataque.
+        <span class="tip" tabindex="0" data-tip="Copia robada (offline) = con una copia robada de la base de datos, sin pasar por la web. La protección (hash) lenta, como bcrypt, hace que cada intento cueste más.">i</span>
+        <span class="tip" tabindex="0" data-tip="GPU = tarjeta gráfica: permite hacer muchísimos intentos a la vez.">i</span></p>
       <table class="kv">
-        <thead><tr><th scope="col">Escenario</th><th scope="col">Ritmo</th><th scope="col">Tiempo medio</th></tr></thead>
+        <thead><tr><th scope="col">Escenario</th><th scope="col">Intentos por segundo</th><th scope="col">Tiempo medio</th></tr></thead>
         <tbody id="a-tiempos"></tbody>
       </table>
       <h3>Cómo mejorar tu contraseña</h3>
@@ -138,13 +146,17 @@ const niveles = ["Muy débil", "Débil", "Aceptable", "Fuerte"];
 const brillo = ["dim", "lvl-1", "hi", "lvl-2"];
 const bits = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-function resumen(r, estimado = false) {
-  return '<p>Veredicto <strong class="' + brillo[r.nivel] + '">' + niveles[r.nivel] + '</strong></p>' +
-    '<p>A 100.000 millones de intentos por segundo, tardaría en promedio ' + esc(r.tiempo) + '.</p>' +
+function resumen(r, estimado = false, esPin = false) {
+  // Un PIN depende del dispositivo (intentos permitidos), no de un ataque web: sin veredicto.
+  const cabecera = esPin
+    ? '<p>Usa la longitud que permita tu dispositivo. La protección también depende de cuántos intentos admita.</p>'
+    : '<p>Veredicto: <strong class="' + brillo[r.nivel] + '">' + niveles[r.nivel] + '</strong></p>' +
+      '<p>A 100.000 millones de intentos por segundo, tardaría en promedio ' + esc(r.tiempo) + '.</p>';
+  return cabecera + '<details><summary>Detalles del cálculo</summary>' +
     '<p>Combinaciones posibles' + (estimado ? ' (estimación a partir de los patrones)' : '') +
-    ' - ' + esc(r.combinaciones) + '</p>' +
+    ': ' + esc(r.combinaciones) + '</p>' +
     '<p class="dim">' + bits.format(r.bits) + ' bits' + (estimado ? ' estimados' : ' de entropía') +
-    '<span class="tip" tabindex="0" data-tip="Cada bit duplica el número de intentos necesarios en promedio al probar combinaciones equiprobables.">i</span></p>';
+    '<span class="tip" tabindex="0" data-tip="Cada bit duplica el número de intentos necesarios en promedio al probar combinaciones equiprobables.">i</span></p></details>';
 }
 
 const g = (id) => $("#g-" + id);
@@ -181,10 +193,19 @@ async function copiar(texto, origen) {
   log("Contraseña copiada al portapapeles.", "OK");
 }
 
-function generar(cantidad = 1) {
+function mostrarFormato() {
   const modo = valor("tipo");
   for (const panel of $$("[data-formato]")) panel.hidden = panel.dataset.formato !== modo;
   for (const id of ["len", "n", "pin", "sil"]) g(id + "v").value = valor(id);
+}
+
+// El resultado se queda hasta pulsar GENERAR; si cambian las opciones, solo avisamos.
+const avisarCambios = () => { g("aviso").hidden = false; };
+
+function generar(cantidad = 1) {
+  const modo = valor("tipo");
+  mostrarFormato();
+  g("aviso").hidden = true;
 
   const salida = g("resultados");
   salida.replaceChildren();
@@ -199,7 +220,7 @@ function generar(cantidad = 1) {
     const resultado = document.createElement("div");
     resultado.className = "resultado-gen";
     resultado.innerHTML = '<div class="out big"></div><button type="button">[ COPIAR ]</button>' +
-      resumen(r) + (r.nota ? '<p class="dim">' + esc(r.nota) + '</p>' : '');
+      resumen(r, false, modo === "pin") + (r.nota ? '<p class="dim">' + esc(r.nota) + '</p>' : '');
     $(".out", resultado).textContent = r.texto;
     const boton = $("button", resultado);
     if (cantidad > 1) boton.setAttribute("aria-label", "Copiar contraseña " + (i + 1));
@@ -208,11 +229,11 @@ function generar(cantidad = 1) {
   }
 }
 
-g("tipo").onchange = () => generar();
+g("tipo").onchange = () => { mostrarFormato(); avisarCambios(); };
 for (const id of ["len", "n", "pin", "sil"]) {
-  g(id).oninput = () => { g(id + "v").value = valor(id); };
+  g(id).oninput = () => { g(id + "v").value = valor(id); avisarCambios(); };
 }
-for (const campo of $$("[data-formato] input")) campo.onchange = () => generar();
+for (const campo of $$("[data-formato] input")) campo.addEventListener("input", avisarCambios);
 g("go").onclick = () => generar();
 g("cinco").onclick = () => generar(5);
 g("go").disabled = g("cinco").disabled = false;
@@ -239,16 +260,21 @@ function mensajeLista(lista) {
   return partes.join(" ");
 }
 
+let listaFallida = false;
 function analizar() {
   const r = call("analizar", a("in").value);
   a("resultados").hidden = r.vacio;
+  a("vacio").hidden = !r.vacio;
   if (r.vacio) return;
   a("resumen").innerHTML = resumen(r, true);
-  a("lista").hidden = !r.comunes;
-  a("comunes").textContent = r.comunes ? mensajeLista(r.comunes) : "";
+  a("lista").hidden = !r.comunes && !listaFallida;
+  a("comunes").textContent = r.comunes ? mensajeLista(r.comunes) :
+    "No pudimos cargar la lista; el análisis de patrones sigue disponible.";
+  const hayPatrones = r.piezas.some((p) => p.tipo !== "carácter");
   a("piezas").innerHTML = r.piezas.map((p) => p.tipo === "carácter" ? esc(p.texto) :
     '<span class="pieza"><span class="inv">' + esc(p.texto) + '</span><small class="small">' +
-    esc(p.tipo) + '</small></span>').join("");
+    esc(p.tipo) + '</small></span>').join("") +
+    (hayPatrones ? "" : '<p class="dim">No se encontraron patrones conocidos.</p>');
   a("tiempos").innerHTML = r.tiempos.map((t) => "<tr><td>" + esc(t.nombre) + "</td><td>" +
     esc(t.vel) + "</td><td>" + esc(t.tiempo) + "</td></tr>").join("");
   a("consejos").innerHTML = r.consejos.map((c) => "<li>" + esc(c) + "</li>").join("");
@@ -259,8 +285,9 @@ for (const ejemplo of $$(".ej")) {
 }
 analizar();
 
-fetch("comunes.txt").then((r) => r.ok ? r.text() : null).then((texto) => {
-  if (texto && call("cargar_comunes", texto)) analizar();
-}).catch(() => {});
+fetch("comunes.txt").then((r) => r.ok ? r.text() : null).catch(() => null).then((texto) => {
+  listaFallida = !(texto && call("cargar_comunes", texto));
+  analizar();
+});
 </script>
 </body></html>

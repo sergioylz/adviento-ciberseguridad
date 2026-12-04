@@ -57,6 +57,9 @@ def listar_hosts():
     return [{"id": k, **{c: h[c] for c in ("nombre", "ip", "os", "desc")}} for k, h in HOSTS.items()]
 
 
+AYUDA_PUERTOS = "Escribe un número, como 80, o elige “18 puertos habituales”."
+
+
 def parsear_puertos(texto):
     """'22,80,8000-8010' -> ([22, 80, 8000..8010], None). Si algo no vale, devuelve (None, mensaje)."""
     puertos = set()
@@ -65,14 +68,14 @@ def parsear_puertos(texto):
             continue
         ini, guion, fin = trozo.partition("-")
         if not all(x.isascii() and x.isdigit() for x in ([ini, fin] if guion else [ini])):
-            return None, f"'{trozo}' no es un puerto ni un rango (ej: 22,80,1-1024)."
+            return None, f"«{trozo}» no es un puerto. {AYUDA_PUERTOS}"
         lo, hi = int(ini), int(fin) if guion else int(ini)
         if not 1 <= lo <= hi <= 65535:
-            return None, f"'{trozo}' fuera de rango (1-65535)."
+            return None, f"«{trozo}» no existe: los puertos van del 1 al 65535."
         puertos.update(range(lo, hi + 1))
         if len(puertos) > MAX_PUERTOS:
             return None, f"Demasiados puertos (máximo {MAX_PUERTOS} en esta demo)."
-    return (sorted(puertos), None) if puertos else (None, "Escribe al menos un puerto.")
+    return (sorted(puertos), None) if puertos else (None, AYUDA_PUERTOS)
 
 
 def _estado(h, proto, p):

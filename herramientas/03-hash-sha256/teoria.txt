@@ -1,44 +1,84 @@
-# Qué es
+# Qué es y para qué sirve
 
-> **SHA-256** convierte los bytes de un texto o archivo en una huella de tamaño fijo.
+> Un **hash** es como una trituradora: convierte cualquier texto o archivo en una huella de tamaño fijo, y no hay forma de dar marcha atrás.
 
-La huella tiene 256 bits y suele mostrarse con 64 caracteres hexadecimales. Los mismos bytes producen siempre la misma huella. Dos textos que se ven iguales pueden tener bytes distintos por la codificación o los saltos de línea.
+**SHA-256** toma lo que le des, una palabra o una película de 4 GB, y devuelve siempre 64 caracteres (256 bits). Por ejemplo:
 
-La longitud de la huella no identifica el algoritmo. SHA-256 y SHA3-256 generan huellas del mismo tamaño.
+- hola → b221d9db…cd4ddb79
 
-El **efecto avalancha** hace que cambiar un solo bit altere unos 128 bits de la huella de media. La **distancia de Hamming** cuenta cuántas posiciones cambian. Esa cifra muestra cómo se reparte el cambio y por sí sola dice poco sobre la resistencia a ataques.
+- Hola → e633f4fc…76b0e88f
 
-# Cómo funciona
+- hola. → 3b952738…0f9ef217
 
-> Una huella fiable permite detectar cambios y una firma o **HMAC** permite comprobar también el origen.
+Tres reglas lo hacen útil:
 
-- Una **preimagen** es una entrada que produce una huella dada. Buscar una segunda preimagen implica encontrar otra entrada con la huella de un mensaje concreto.
+- **Siempre igual**: la misma entrada da la misma huella en cualquier ordenador.
 
-- En una **colisión** puedes elegir ambos mensajes. Con un hash ideal de 256 bits, buscar una preimagen cuesta del orden de 2^256 evaluaciones y buscar una colisión, 2^128.
+- **Efecto avalancha**: cambiar una letra, o un solo bit, cambia de media la mitad de la huella. No existen huellas «parecidas».
 
-- MD5 y SHA-1 tienen colisiones prácticas. En 2017, CWI y Google publicaron dos PDF con el mismo SHA-1 en SHAttered. Una colisión así puede comprometer la firma de un documento.
+- **Sentido único**: de la huella no se puede reconstruir el texto. Solo se pueden probar candidatos y ver si alguno coincide.
 
-- En construcciones como SHA-256(secreto || mensaje), donde || une ambos valores, la **extensión de longitud** permite autenticar datos añadidos sin conocer el secreto. HMAC evita ese fallo.
+Se usa sobre todo para dos cosas:
 
-# Cómo lo explotan los atacantes
+- **Verificar descargas**: la web oficial publica la huella del archivo y tú calculas la del tuyo. Si coinciden, nadie lo ha alterado por el camino.
 
-> Cuando se filtran hashes de contraseñas, las claves comunes y los algoritmos rápidos facilitan que se adivinen.
+- **Guardar contraseñas**: una web bien hecha no guarda tu clave, sino su huella.
 
-La filtración de **RockYou** en 2009 expuso unos 32 millones de contraseñas. Las claves filtradas pueden reaparecer entre los candidatos que prueba una herramienta como **hashcat**.
+# Cómo funciona, paso a paso
 
-Con MD5, SHA-1 o SHA-256 sin sal, se puede reutilizar el cálculo entre cuentas. Las tablas precalculadas guardan huellas de candidatos. Las **tablas rainbow** ahorran espacio guardando los extremos de cadenas de cálculos.
+> Una web que guarda huellas no sabe tu contraseña, pero puede comprobarla.
 
-Una **sal** es un valor público que se guarda con el hash. Si dos cuentas comparten contraseña pero tienen sales distintas, sus huellas difieren. SHA-256 con sal sigue siendo rápido. PBKDF2-HMAC-SHA256 encarece la prueba. Con 2.000 iteraciones y una salida de 32 bytes, hace 2.000 cálculos de HMAC por candidato.
+Te registras con «verano2024»:
 
-# Cómo defenderte
+- La web calcula la huella de verano2024 y guarda solo eso.
 
-> Protege las contraseñas con **Argon2id** y una sal única por cuenta, y verifica las descargas con huellas de confianza.
+- Al iniciar sesión, calcula la huella de lo que escribes y la compara con la guardada. Si coinciden, entras.
 
-- Ajusta la memoria, el tiempo y el paralelismo de Argon2id al servidor. scrypt también exige memoria. Muchas implementaciones de bcrypt limitan la entrada a 72 bytes. **PBKDF2** es una opción cuando se exige una implementación validada según FIPS.
+- Si alguien roba la base de datos, se lleva huellas, no claves.
 
-- Guarda el algoritmo, sus parámetros y una **sal aleatoria** propia de cada registro. Verifica con la biblioteca y actualiza el coste tras un inicio de sesión correcto. Si hay una filtración, aplica la respuesta prevista a las credenciales y sesiones afectadas.
+Pero el ladrón puede hacer lo mismo que la web: calcular la huella de millones de contraseñas probables y buscar coincidencias. Eso es **crackear** un hash. No se deshace: se adivina. Y SHA-256 está pensado para ser rápido: una tarjeta gráfica calcula miles de millones de huellas por segundo.
 
-- Para verificar descargas, fija el algoritmo y autentica la huella de referencia. Puedes usar una lista de huellas firmada y verificarla con la clave pública autenticada del proveedor. Para autenticar mensajes entre sistemas con un secreto compartido, usa HMAC.
+Dos defensas cambian las cuentas:
+
+- **Sal**: un valor aleatorio distinto para cada usuario que se mezcla con la clave antes de triturarla. Dos personas con «123456» tienen huellas distintas, así que el atacante debe repetir el trabajo cuenta por cuenta. Además, las tablas de huellas calculadas de antemano dejan de servir.
+
+- **Lentitud a propósito**: funciones como **bcrypt**, **PBKDF2** o **Argon2id** repiten el cálculo miles de veces o exigen mucha memoria. Para ti, entrar tarda una fracción de segundo. Para el atacante, ese coste se multiplica por cada uno de sus millones de intentos. OWASP recomienda hoy 600.000 repeticiones para PBKDF2 con SHA-256.
+
+# Cómo lo atacan: casos reales
+
+> Las filtraciones demuestran que lo importante no es usar un hash, sino usar uno lento y con sal.
+
+**LinkedIn, 2012.** Se publicaron unos 6,5 millones de huellas de contraseñas calculadas con **SHA-1 sin sal**. Sin sal, todos los usuarios con la misma clave tenían la misma huella, y bastaba calcular cada candidato una sola vez. En pocos días se recuperó una gran parte. En 2016 apareció el volcado completo: unos 164 millones de cuentas.
+
+Los primeros candidatos que se prueban salen de filtraciones anteriores, como la lista de RockYou del día 1. Por eso una clave que ya circula cae en segundos, aunque esté bien guardada.
+
+**SHAttered, 2017.** Investigadores del CWI y de Google crearon dos PDF distintos con la misma huella SHA-1. Es una **colisión**: dos entradas, una huella. Demostró que SHA-1 ya no sirve para firmar documentos. Para SHA-256 no se conoce ninguna.
+
+# Qué hacer hoy
+
+> Comprueba la huella de lo que instalas y desconfía de cualquier web que pueda enseñarte tu contraseña.
+
+- Cuando descargues un instalador importante, como un sistema operativo, compara su SHA-256 con el de la web oficial. En Windows: certutil -hashfile archivo SHA256. En Mac o Linux: shasum -a 256 archivo. Toma la huella de la web oficial, no del mismo sitio de donde bajas el archivo.
+
+- Si una web te envía tu contraseña por correo cuando la olvidas, la guarda legible. No repitas esa clave en ningún otro sitio.
+
+- Usa una clave distinta en cada web (día 1). Si una la guardaba mal, el daño se queda ahí.
+
+- Si desarrollas: nunca guardes contraseñas con MD5, SHA-1 ni SHA-256 a secas. Usa **Argon2id** (o bcrypt) mediante la biblioteca de tu lenguaje, que ya añade la sal y guarda los parámetros.
+
+- Para comprobar que un mensaje entre dos sistemas viene de quien dice, usa **HMAC**, un hash mezclado con una clave secreta que solo conocen ambos.
+
+# Pruébalo
+
+> Mira el efecto avalancha con tus propios ojos y comprueba por qué la sal y la lentitud frenan al atacante.
+
+- **[1 HASHEAR]**: escribe hola, luego Hola y luego hola con un espacio al final. Tres huellas sin nada en común. Sube un archivo y pega su huella publicada para ver si coincide.
+
+- **[2 AVALANCHA]**: con el texto hola, pulsa [ BIT AL AZAR ]. Las celdas brillantes son los bits de la huella que cambiaron: alrededor de 128 de 256.
+
+- **[3 SAL Y CRACKEO]**: elige «SHA-256 sin sal» y pulsa [ CRACKEAR CON DICCIONARIO ]. Fíjate en que las claves repetidas dan huellas repetidas. Repite con sal y con PBKDF2, que aquí usa 2.000 repeticiones para que la demo vaya ágil. Pulsa [ MEDIR VELOCIDAD DE ESTE NAVEGADOR ] para ver cuántas veces más lento es PBKDF2.
+
+- **Uso ético**: crackea solo huellas tuyas o de prácticas autorizadas como esta.
 
 # Para ampliar
 
@@ -51,5 +91,3 @@ Una **sal** es un valor público que se guarda con el hash. Si dos cuentas compa
 - RFC 8018, PKCS #5: Password-Based Cryptography Specification Version 2.1 — IETF
 
 - The First Collision for Full SHA-1 — CWI y Google
-
-559 palabras

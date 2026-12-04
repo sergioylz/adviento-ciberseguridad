@@ -72,6 +72,10 @@ h2::before{content:"$ ";color:var(--dim)}
 h3{font-size:1em;color:var(--dim);margin:16px 0 6px}
 a{color:var(--ph);text-decoration:none}
 a:hover,a:focus-visible{background:var(--ph);color:var(--bg);text-shadow:none;outline:none}
+.how{border:1px solid var(--faint);padding:10px 14px;margin:12px 0}
+.how>b{color:var(--hi);letter-spacing:.08em}
+.how ol{margin:6px 0 0;padding-left:1.6em}
+.how li{margin:2px 0}
 .dim{color:var(--dim)} .hi{color:var(--hi)} .faint{color:var(--faint)}
 .sub{color:var(--dim);margin:4px 0 18px}
 .cur::after{content:"█";animation:blink 1s steps(1) infinite}

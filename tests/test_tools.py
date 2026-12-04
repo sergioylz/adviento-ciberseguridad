@@ -30,6 +30,9 @@ def test_dia1_contrasenas():
     assert str(t.analizar("password")["comunes"]["exacta"]["puesto"]) == "1"
     assert t.analizar("Kx9#mQ2$vL7!zR4p")["comunes"]["exacta"] is None
     assert t.analizar("Summer2024!")["comunes"]["variante"] or t.analizar("Summer2024!")["comunes"]["normalizada"]
+    # el desglose marca también la palabra filtrada, no solo el año
+    assert {"texto": "Summer", "tipo": "contraseña filtrada"}.items() <= t.analizar("Summer2024!")["piezas"][0].items()
+    assert "mil millones de años" in t.humano(1e40)
 
 
 def test_dia2_puertos():

@@ -5,23 +5,30 @@ import hmac
 import secrets
 import time
 
-# id de hashlib, nombre, bits, estado, nota
+# id de hashlib, nombre, bits, ¿se pueden provocar colisiones?, nota
 ALGORITMOS = [
-    ("md5", "MD5", 128, "ROTO", "Desde 2004 se pueden crear entradas distintas con la misma huella."),
-    ("sha1", "SHA-1", 160, "ROTO", "En 2017 se demostró que dos PDF distintos podían tener la misma huella."),
-    ("sha256", "SHA-256", 256, "SEGURO", "Método de la familia SHA-2 usado para comprobar descargas."),
-    ("sha512", "SHA-512", 512, "SEGURO", "Otro método de la familia SHA-2, con una huella el doble de larga que la de SHA-256."),
-    ("sha3_256", "SHA3-256", 256, "SEGURO", "Genera huellas de la misma longitud que SHA-256 con un método distinto."),
-    ("blake2b", "BLAKE2b", 512, "SEGURO", "Diseñado para calcular huellas con rapidez."),
+    ("md5", "MD5", 128, True, "Desde 2004 se pueden crear entradas distintas con la misma huella."),
+    ("sha1", "SHA-1", 160, True, "En 2017 se demostró que dos PDF distintos podían tener la misma huella."),
+    ("sha256", "SHA-256", 256, False, "Método de la familia SHA-2 usado para comprobar descargas."),
+    ("sha512", "SHA-512", 512, False, "Otro método de la familia SHA-2, con una huella el doble de larga que la de SHA-256."),
+    ("sha3_256", "SHA3-256", 256, False, "Genera huellas de la misma longitud que SHA-256 con un método distinto."),
+    ("blake2b", "BLAKE2b", 512, False, "Diseñado para calcular huellas con rapidez."),
 ]
+ESTADO = {True: "Sí se pueden provocar colisiones", False: "No se conocen colisiones prácticas"}
+BITS = {a[0]: a[2] for a in ALGORITMOS}
+NOMBRE = {a[0]: a[1] for a in ALGORITMOS}
+# Modo automático: con 64 o 128 cifras hay dos candidatos; elegimos el más habitual en descargas.
 LONGITUD_HEX = {32: "md5", 40: "sha1", 64: "sha256", 128: "sha512"}
+HEX = set("0123456789abcdef")
 ITERACIONES = 2_000  # PBKDF2: cuanto más alto, más lento adivinar (y más lento verificar tú).
 # Real: 600.000+ con la versión en C. Aquí es Python puro en el navegador, así que usamos pocas.
 USUARIOS = [("ana", "123456"), ("luis", "password"), ("marta", "Verano2024"), ("pablo", "123456"),
             ("eva", "x7#Kq!9vLm2$"), ("ivan", "qwerty")]
 DICCIONARIO = ("123456 password qwerty iloveyou abc123 letmein admin welcome monkey dragon 111111 contrasena "
                "Verano2024 Invierno2023 hola1234 sunshine princess football 654321 amor secreto master").split()
+MODOS = {"plano": "SHA-256 sin sal", "sal": "SHA-256 con sal", "pbkdf2": "PBKDF2"}
 _bd = {"modo": None, "filas": []}
+_comparativa = {}
 
 
 def _bytes(x):
@@ -33,19 +40,28 @@ def _bytes(x):
 def hashes(entrada):
     b = _bytes(entrada)
     return {"longitud": len(b), "filas": [
-        {"id": i, "nombre": n, "bits": bits, "estado": est, "nota": nota, "hex": hashlib.new(i, b).hexdigest()}
-        for i, n, bits, est, nota in ALGORITMOS]}
+        {"id": i, "nombre": n, "bits": bits, "roto": roto, "estado": ESTADO[roto], "nota": nota,
+         "hex": hashlib.new(i, b).hexdigest()}
+        for i, n, bits, roto, nota in ALGORITMOS]}
 
 
-def verificar(esperado, entrada):
-    """Compara el hash que te dan con el de tu archivo. El algoritmo se deduce por la longitud."""
+def verificar(esperado, entrada, algoritmo="auto"):
+    """Compara el hash que te dan con el de tu archivo. En modo «auto» el algoritmo se deduce por la longitud."""
     e = "".join(esperado.split()).lower()
-    algoritmo = LONGITUD_HEX.get(len(e))
-    if not algoritmo:
-        return {"error": f"No parece MD5, SHA-1, SHA-256 ni SHA-512 (longitud {len(e)}, debería ser 32, 40, 64 o 128)."}
+    if not set(e) <= HEX:
+        return {"error": "Pega solo la huella: cifras 0-9 y letras A-F."}
+    if algoritmo == "auto":
+        algoritmo = LONGITUD_HEX.get(len(e))
+        if not algoritmo:
+            return {"error": f"Tiene {len(e)} cifras. En modo automático debería tener 32 (MD5), 40 (SHA-1), "
+                             "64 (SHA-256) o 128 (SHA-512). Si es otro método, elígelo en la lista."}
+    elif algoritmo not in BITS:
+        return {"error": "Algoritmo desconocido."}
+    elif len(e) != BITS[algoritmo] // 4:
+        return {"error": f"Una huella {NOMBRE[algoritmo]} tiene {BITS[algoritmo] // 4} cifras y esta tiene {len(e)}."}
     real = hashlib.new(algoritmo, _bytes(entrada)).hexdigest()
     # compare_digest tarda lo mismo aunque difieran en el primer carácter: evita ataques de temporización
-    return {"algoritmo": algoritmo, "real": real, "coincide": hmac.compare_digest(e.encode(), real.encode())}
+    return {"algoritmo": NOMBRE[algoritmo], "real": real, "coincide": hmac.compare_digest(e.encode(), real.encode())}
 
 
 # ---------------------------------------------------------------- 2. avalancha
@@ -120,8 +136,11 @@ def crackear():
                     f["clave"] = c
                     break
     t = max(time.perf_counter() - t0, 1e-9)
-    return {"filas": _con_grupos(filas), "calculos": calculos, "segundos": round(t, 3),
-            "encontradas": sum(f["clave"] is not None for f in filas), "total": len(filas)}
+    r = {"calculos": calculos, "segundos": round(t, 3),
+         "encontradas": sum(f["clave"] is not None for f in filas), "total": len(filas)}
+    _comparativa[modo] = r  # el último intento de cada método, para compararlos al cambiar de modo
+    return {**r, "filas": _con_grupos(filas),
+            "comparativa": [{"metodo": MODOS[m], **_comparativa[m]} for m in MODOS if m in _comparativa]}
 
 
 def benchmark(segundos=0.2):

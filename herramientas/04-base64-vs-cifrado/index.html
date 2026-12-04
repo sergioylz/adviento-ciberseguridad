@@ -12,83 +12,100 @@
 .jwt-data{color:var(--hi);text-shadow:0 0 6px var(--hi)}
 .jwt-sign{color:var(--dim);text-decoration:underline}
 #j-view{overflow-wrap:anywhere;white-space:pre-wrap}
-#atk details{margin:.65em 0}
+#tool details{margin:.65em 0}
+#tool summary{cursor:pointer;color:var(--dim);list-style:none;width:max-content;max-width:100%}
+#tool summary::before{content:"[+] "}
+#tool details[open] summary::before{content:"[-] "}
+#tool summary::-webkit-details-marker{display:none}
+#tool summary:hover,#tool summary:focus-visible{background:var(--ph);color:var(--bg);text-shadow:none;outline:none}
 </style></head>
 <body><div id="screen">
 <section id="tool">
+  <div class="how"><b>CÓMO SE USA</b><ol>
+    <li><b>BASE64:</b> escribe un texto y mira cómo queda. Cualquiera puede deshacerlo.</li>
+    <li><b>LEER UN JWT:</b> pega un token (o carga el ejemplo) y mira qué se lee sin clave.</li>
+    <li><b>ATACAR UN JWT:</b> intenta colarte como administrador en un servidor simulado.</li>
+  </ol></div>
   <div class="tabs">
     <button class="tab" data-pane="b64">[1 BASE64]</button>
-    <button class="tab" data-pane="jwt">[2 JWT]</button>
+    <button class="tab" data-pane="jwt">[2 LEER UN JWT]</button>
     <button class="tab" data-pane="atk">[3 ATACAR UN JWT]</button>
   </div>
 
   <div class="pane box" id="b64">
-    <p class="dim">Base64 convierte bytes en caracteres con una tabla pública.<br>
-      Escribe texto y sigue el primer bloque con ANIMAR o SIGUIENTE PASO. Fíjate en cómo se reagrupan los mismos bits.</p>
+    <p class="dim">Base64 cambia cómo se escribe un texto. Cualquiera puede recuperar el original: no hay clave.</p>
     <label>TEXTO A CODIFICAR <input type="text" id="b-in" value="Hola" spellcheck="false"></label>
-    <h3>Paso a paso: 3 bytes → 24 bits → 4 trozos de 6 bits → 4 caracteres</h3>
-    <div class="row"><button id="b-animate">[ ANIMAR ]</button><button id="b-next">[ SIGUIENTE PASO ]</button></div>
-    <p class="dim" id="b-step" role="status"></p>
-    <div id="b-grp"></div>
-    <p class="dim">Cada índice cuenta desde cero y señala un carácter del alfabeto. En la fila Bytes, un punto puede representar un byte no imprimible.</p>
-    <p>Relleno = <span class="tip" tabindex="0" data-tip="Un byte al final deja dos signos =. Dos bytes dejan un signo =.">i</span>
-      Si faltan bits para cerrar el último grupo de seis, se añaden ceros. Los signos = completan los cuatro caracteres del bloque.</p>
     <h3>Este es tu texto en Base64</h3>
-    <div class="out" id="b-out"></div>
-    <div class="dim" id="b-inf"></div>
+    <div class="out" id="b-out" aria-live="polite"></div>
+    <div class="row"><button id="b-rec">[ RECUPERAR ESTE TEXTO ]</button></div>
+    <details><summary>Ver cómo se convierte</summary>
+      <h3>Paso a paso: 3 bytes → 24 bits → 4 trozos de 6 bits → 4 caracteres</h3>
+      <div class="row"><button id="b-animate">[ ANIMAR ]</button><button id="b-next">[ SIGUIENTE PASO ]</button></div>
+      <p class="dim" id="b-step" role="status"></p>
+      <div id="b-grp"></div>
+      <p class="dim">Cada índice cuenta desde cero y señala un carácter del alfabeto. En la fila Bytes, un punto puede representar un byte no imprimible.</p>
+      <p>Los signos <b>=</b> del final son relleno: completan el último bloque de 4 caracteres.
+        <span class="tip" tabindex="0" data-tip="Un byte al final deja dos signos =. Dos bytes dejan un signo =.">i</span></p>
+      <div class="dim" id="b-inf"></div>
+    </details>
     <h3>Al revés: decodificar</h3>
-    <label>BASE64 A DECODIFICAR <input type="text" id="d-in" value="SG9sYSBTZXJnaW8=" spellcheck="false"></label>
+    <label>BASE64 A DECODIFICAR <input type="text" id="d-in" value="SG9sYSBtdW5kbw==" spellcheck="false"></label>
     <h3>Estos son los datos recuperados</h3>
-    <p class="dim">Hex muestra cada byte con dos dígitos en base 16.</p>
-    <div class="out" id="d-out" style="margin-top:8px"></div>
+    <div class="out" id="d-out" aria-live="polite"></div>
+    <details><summary>Ver los datos en hexadecimal</summary>
+      <p class="dim">Hex muestra cada byte con dos dígitos en base 16.</p>
+      <div class="out" id="d-hex"></div>
+    </details>
     <p class="warn">Base64 no tiene clave ni secreto: es solo otra forma de escribir los mismos bytes.</p>
   </div>
 
   <div class="pane box" id="jwt" hidden>
-    <p class="dim">Un JWT firmado lleva datos y una firma que permite comprobarlos.<br>
-      Pega un token o genera un ejemplo. Fíjate en qué puedes leer directamente y qué necesita el secreto para verificarse.</p>
-    <h3>Estas son las tres partes del token</h3>
-    <pre class="out" id="j-view"></pre>
-    <p><span class="jwt-head">CABECERA</span> - indica cómo se firma. <code>alg</code><span class="tip" tabindex="0" data-tip="Campo que declara el método de firma. El servidor decide qué métodos admite.">i</span><br>
-      <span class="jwt-data">PAYLOAD</span> - contiene los datos. Se lee sin clave.<br>
-      <span class="jwt-sign">FIRMA</span> - permite detectar cambios y rechazar falsificaciones si la clave se mantiene protegida.</p>
+    <p class="dim">Un JWT lleva datos que cualquiera puede leer y una firma que solo se comprueba con el secreto.</p>
     <label>TOKEN JWT <textarea id="j-tok" spellcheck="false"></textarea></label>
-    <div class="grid2">
-      <label>SECRETO PARA VERIFICAR LA FIRMA <input type="text" id="j-sec" value="clave-demo" spellcheck="false"></label>
-      <div><label><input type="checkbox" id="j-est" checked> SERVIDOR ESTRICTO (rechaza alg=none)</label>
-        <span class="tip" tabindex="0" data-tip="Alg=none declara que el token carece de firma. Un servicio que exige autenticación debe rechazarlo.">i</span></div>
-    </div>
     <div class="row"><button id="j-new">[ NUEVO TOKEN DE EJEMPLO ]</button></div>
-    <h3>Resultado de la verificación</h3>
-    <p class="dim">HS256 usa un secreto compartido. <span class="tip" tabindex="0" data-tip="El mismo secreto sirve para emitir tokens y para comprobar su firma.">i</span></p>
-    <div id="j-ver" style="margin:8px 0"></div>
-    <div class="grid2">
-      <div><h3>Cabecera (se lee sin clave)</h3><pre class="out pre" id="j-cab"></pre></div>
-      <div><h3>Payload (se lee sin clave)</h3><pre class="out pre" id="j-pay"></pre></div>
+    <p id="j-msg" role="status"></p>
+    <div id="j-ok">
+      <details><summary>Ver el código del token</summary>
+        <pre class="out" id="j-view"></pre>
+        <p class="dim">Colores: <span class="jwt-head">cabecera</span> . <span class="jwt-data">payload</span> . <span class="jwt-sign">firma</span></p>
+      </details>
+      <h3>Esto lo lee cualquiera, sin clave</h3>
+      <div class="grid2">
+        <div><h3>Cabecera <span class="tip" tabindex="0" data-tip="Indica cómo se firma. El campo alg declara el método; el servidor decide qué métodos admite.">i</span></h3><pre class="out pre" id="j-cab"></pre></div>
+        <div><h3>Payload</h3><pre class="out pre" id="j-pay"></pre></div>
+      </div>
+      <h3>Estos son los datos que declara el token</h3>
+      <p class="dim">Cada fila muestra el nombre del campo, su valor y su significado habitual. Las fechas incluyen su lectura en UTC.</p>
+      <table class="kv" id="j-cl"></table>
+      <div id="j-al"></div>
+      <h3>Esto necesita el secreto</h3>
+      <div class="grid2">
+        <label>SECRETO PARA VERIFICAR LA FIRMA <input type="text" id="j-sec" value="clave-demo" spellcheck="false"></label>
+        <div><label><input type="checkbox" id="j-est"> SERVIDOR VULNERABLE (acepta alg=none)</label>
+          <span class="tip" tabindex="0" data-tip="Alg=none declara que el token carece de firma. Un servidor vulnerable (librería antigua) lo acepta; uno bien configurado lo rechaza.">i</span></div>
+      </div>
+      <p class="dim">Firma (HS256, con secreto compartido): <span class="tip" tabindex="0" data-tip="El mismo secreto sirve para emitir tokens y para comprobar su firma.">i</span></p>
+      <div class="out" id="j-fir"></div>
+      <div id="j-ver" style="margin:8px 0" aria-live="polite"></div>
     </div>
-    <h3>Firma</h3><div class="out" id="j-fir"></div>
-    <h3>Estos son los datos que declara el token</h3>
-    <p class="dim">Cada fila muestra el nombre del campo, su valor y su significado habitual. Las fechas incluyen su lectura en UTC.</p>
-    <table class="kv" id="j-cl"></table>
-    <div id="j-al"></div>
   </div>
 
   <div class="pane box" id="atk" hidden>
-    <p class="dim">Un servidor simulado emite tokens con un secreto que tú no conoces. Tu objetivo: conseguir que te trate como administrador.<br>
-      Primero emite un token de usuario normal. Luego prueba cada ataque (A-D) y mira en el registro por qué el servidor lo acepta o lo rechaza.</p>
-    <div class="row"><button id="k-new">[ 0 - EMITIR TOKEN DE USUARIO ]</button>
-      <label style="margin:0"><input type="checkbox" id="k-vul"> SERVIDOR VULNERABLE (librería antigua) <span class="tip" tabindex="0" data-tip="Estricto: exige HS256 y una firma válida. Vulnerable: además acepta tokens que dicen alg=none (sin firma), un fallo real de librerías antiguas.">i</span></label></div>
+    <p class="dim">Un servidor simulado emite tokens con un secreto que tú no conoces.</p>
+    <div class="row"><button id="k-new">[ EMPEZAR: EMITIR TOKEN DE USUARIO ]</button>
+      <label style="margin:0"><input type="checkbox" id="k-vul"> SERVIDOR VULNERABLE (acepta alg=none) <span class="tip" tabindex="0" data-tip="Estricto: exige HS256 y una firma válida. Vulnerable: además acepta tokens que dicen alg=none (sin firma), un fallo real de librerías antiguas.">i</span></label></div>
+    <div id="k-ini" role="status"></div>
     <label>ROL QUE QUIERES <input type="text" id="k-rol" value="admin" style="width:14ch"></label>
-    <div class="out" id="k-tok">(emite un token para empezar)</div>
+    <details><summary>Ver código del token</summary><div class="out" id="k-tok">(emite un token para empezar)</div></details>
     <div class="row">
-      <button id="k-a" disabled>[ A - CAMBIAR EL PAYLOAD ]</button>
-      <button id="k-b" disabled>[ B - ALG=NONE ]</button>
-      <button id="k-c" disabled>[ C - ROMPER EL SECRETO ]</button>
-      <button id="k-d" disabled>[ D - FIRMAR COMO ADMIN ]</button>
+      <button id="k-a" disabled title="Cambia el rol y deja la firma vieja. Falla: la firma ya no coincide.">[ A - CAMBIAR EL PAYLOAD ]</button>
+      <button id="k-b" disabled title="Declara que el token no lleva firma. Solo cuela en el servidor vulnerable.">[ B - ALG=NONE ]</button>
+      <button id="k-c" disabled title="Prueba secretos comunes contra la firma, sin molestar al servidor.">[ C - ROMPER EL SECRETO ]</button>
+      <button id="k-d" disabled title="Con el secreto roto, firma tú mismo un token de administrador. Se activa tras C.">[ D - FIRMAR COMO ADMIN ]</button>
     </div>
-    <p class="dim">A: cambia el rol y deja la firma vieja (falla: la firma ya no coincide). B: declara que el token no lleva firma (solo cuela en el servidor vulnerable). C: prueba secretos comunes contra la firma, sin molestar al servidor. D: con el secreto roto, firma tú mismo un token de administrador (D se activa tras C).</p>
+    <p class="dim" id="k-desc" aria-live="polite"></p>
     <h3>Registro del servidor</h3>
-    <pre class="out pre" id="k-log" style="height:16em;overflow:auto"></pre>
+    <pre class="out pre" id="k-log" style="height:16em;overflow:auto"><span class="dim">Aquí verás qué decide el servidor y por qué</span></pre>
   </div>
 </section>
 </div>
@@ -104,15 +121,17 @@ tabs();
 const lin = (etq, html, cls = "") => `<span class="l">${etq}</span><b class="${cls}">${html}</b>`;
 const marca = (id, v) => `<span data-marca="${id}">${esc(v)}</span>`;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-let secuencia = [], paso = -1, turno = 0;
+let secuencia = [], paso = -1, turno = 0, b64 = "";
 function codifica() {
   const r = call("pasos", $("#b-in").value);
   ++turno;
   secuencia = r.secuencia;
   paso = -1;
+  b64 = r.base64;
   $("#b-step").textContent = secuencia.length ? "La secuencia sigue el primer bloque." : "Escribe texto para ver sus bytes.";
   $("#b-animate").disabled = !secuencia.length || reduce.matches;
   $("#b-next").disabled = !secuencia.length;
+  $("#b-rec").disabled = !b64;
   $("#b-grp").innerHTML = r.grupos.map((g) => `<div class="grp">
     ${lin("bytes", g.bytes.map((b, i) => marca("byte-" + (i + 1), b.car)).join("        "))}
     ${lin("bits", g.bytes.map((b, i) => marca("byte-" + (i + 1), b.bits)).join(" "))}
@@ -120,8 +139,8 @@ function codifica() {
     ${lin("índice", g.sextetos.map((s, i) => marca("car-" + (i + 1), s.n)).join("  "))}
     ${lin("base64", g.sextetos.map((s, i) => marca("car-" + (i + 1), s.car)).join("") + marca("relleno", g.relleno), "r")}</div>`).join("") +
     (r.truncado ? '<div class="dim">(solo se muestran los primeros 8 grupos)</div>' : "");
-  $("#b-out").textContent = r.base64 || "(sin datos)";
-  $("#b-inf").textContent = r.bytes ? `${r.bytes} bytes → ${r.largo} caracteres. Variante para URL sin relleno: ${r.url}` : "";
+  $("#b-out").textContent = b64 || "(sin datos)";
+  $("#b-inf").textContent = r.bytes ? `${r.bytes} bytes → ${r.largo} caracteres. Versión apta para enlaces: ${r.url}` : "";
 }
 function muestraPaso(i) {
   paso = i;
@@ -147,10 +166,10 @@ reduce.addEventListener("change", () => {
 });
 function descodifica() {
   const r = call("decodificar", $("#d-in").value);
-  $("#d-out").textContent = r.error || (r.bytes
-    ? (r.texto ?? "(bytes binarios, no es texto)") + `\n[hex] ${r.hex}`
-    : "(sin datos)");
+  $("#d-out").textContent = r.error || (r.bytes ? r.texto ?? "(bytes binarios, no es texto)" : "(sin datos)");
+  $("#d-hex").textContent = r.error ? "" : r.hex || "(sin datos)";
 }
+$("#b-rec").onclick = () => { $("#d-in").value = b64; descodifica(); };
 $("#b-in").addEventListener("input", codifica); $("#d-in").addEventListener("input", descodifica);
 codifica(); descodifica();
 
@@ -162,36 +181,47 @@ const claimTips = new Map([
   ["role", "Indica el rol declarado. El servidor decide qué permisos concede."],
   ["rol", "Indica el rol declarado. El servidor decide qué permisos concede."],
 ]);
+let ejemplo = "";
 function jwt() {
   const t = $("#j-tok").value, r = call("analizar", t);
+  $("#j-ok").hidden = !!r.error;
+  $("#j-msg").className = r.vacio ? "dim" : r.error ? "warn" : "";
+  $("#j-msg").textContent = r.error || "";
+  if (r.error) return;
   $("#j-view").innerHTML = call("segmentos", t).map((parte, i) =>
-    `<span class="${["jwt-head", "jwt-data", "jwt-sign"][i]}">${esc(parte)}</span>`).join(".") || "(sin token)";
-  if (r.error) { $("#j-ver").innerHTML = `<span class="ko">${esc(r.error)}</span>`; ["cab", "pay", "fir"].forEach((k) => ($("#j-" + k).textContent = "")); $("#j-cl").innerHTML = $("#j-al").innerHTML = ""; return; }
-  const v = call("verificar", t, $("#j-sec").value, $("#j-est").checked);
-  $("#j-ver").innerHTML = (v.acepta ? '<span class="ok">[ ACEPTADO ]</span> ' : '<span class="ko">[ RECHAZADO ]</span> ') + esc(v.motivo);
+    `<span class="${["jwt-head", "jwt-data", "jwt-sign"][i]}">${esc(parte)}</span>`).join(".");
+  const v = call("verificar", t, $("#j-sec").value, !$("#j-est").checked);
+  const propio = !v.acepta && t.trim() !== ejemplo
+    ? '<p class="dim">Si este token no salió de aquí, necesitas su secreto real: sin él no se puede comprobar la firma.</p>' : "";
+  $("#j-ver").innerHTML = (v.acepta ? '<span class="ok">[ ACEPTADO EN ESTA SIMULACIÓN ]</span> ' : '<span class="ko">[ RECHAZADO EN ESTA SIMULACIÓN ]</span> ') + esc(v.motivo) + propio;
   $("#j-cab").textContent = r.cabecera; $("#j-pay").textContent = r.payload; $("#j-fir").textContent = r.firma || "(vacía)";
-  $("#j-cl").innerHTML = `<thead><tr><th>CLAIM</th><th>VALOR</th><th>SIGNIFICA</th></tr></thead><tbody>${r.claims.map((c) =>
+  $("#j-cl").innerHTML = `<thead><tr><th>CAMPO</th><th>VALOR</th><th>SIGNIFICA</th></tr></thead><tbody>${r.claims.map((c) =>
     `<tr><td>${esc(c.clave)}${claimTips.has(c.clave) ? `<span class="tip" tabindex="0" data-tip="${claimTips.get(c.clave)}">i</span>` : ""}</td><td>${esc(c.valor)}${c.extra ? `<span class="small">${esc(c.extra)}</span>` : ""}</td><td>${esc(c.sentido)}</td></tr>`).join("")}</tbody>`;
   $("#j-al").innerHTML = r.alertas.map((a) => `<div class="warn">${esc(a)}</div>`).join("");
 }
-$("#j-new").onclick = () => { $("#j-tok").value = call("ejemplo", $("#j-sec").value); jwt(); };
+$("#j-new").onclick = () => { $("#j-tok").value = ejemplo = call("ejemplo", $("#j-sec").value); jwt(); };
 ["j-tok", "j-sec", "j-est"].forEach((id) => $("#" + id).addEventListener("input", jwt));
-$("#j-tok").value = call("ejemplo", "clave-demo"); jwt();
+$("#j-tok").value = ejemplo = call("ejemplo", "clave-demo"); jwt();
 
 /* ---- 3. atacar ---- */
 const k = (id) => $("#k-" + id);
 let token = null, secreto = null;
 const escribe = (html) => { k("log").insertAdjacentHTML("beforeend", html + "\n"); k("log").scrollTop = 1e9; };
 const botones = (a, b, c, d) => [["a", a], ["b", b], ["c", c], ["d", d]].forEach(([i, on]) => (k(i).disabled = !on));
+["a", "b", "c", "d"].forEach((i) => ["focus", "mouseenter", "click"].forEach((ev) =>
+  k(i).addEventListener(ev, () => (k("desc").textContent = k(i).textContent.replace(/[[\]]/g, "").trim() + ": " + k(i).title))));
 function enviar(titulo, tk) {
   const r = call("servidor", tk, k("vul").checked);
   escribe(`<span class="hi">&gt; ${esc(titulo)}</span>\n  token: ${esc(tk.length > 70 ? tk.slice(0, 70) + "…" : tk)}\n  servidor ${k("vul").checked ? "(vulnerable)" : "(estricto)"}: ` +
     (r.acepta ? `<span class="ok">ACEPTADO</span> ${esc(r.motivo)}${r.identidad ? `\n  <span class="inv"> ${esc(r.identidad)} </span>` : ""}` : `<span class="ko">RECHAZADO</span> ${esc(r.motivo)}`) + "\n");
   log(r.acepta ? "el servidor ha aceptado el token" : "el servidor ha rechazado el token", r.acepta ? "OK" : "LOG");
 }
+const NUEVO = k("new").textContent;
 k("new").onclick = () => {
   token = call("escenario").token; secreto = null;
   k("tok").textContent = token; k("log").innerHTML = "";
+  k("ini").innerHTML = '<p>Has iniciado la prueba como Ana, una usuaria sin permisos de administración.</p>' +
+    '<p class="hi">Objetivo: consigue que el registro diga rol admin. Pista: A y B fallan con servidor estricto; prueba C y luego D.</p>';
   escribe("Servidor: emitido token para <b>ana</b> con rol <b>user</b>. Secreto: ???\n");
   botones(true, true, true, false);
 };
@@ -199,6 +229,7 @@ k("a").onclick = () => enviar(`A - cambiar rol a '${k("rol").value}' y dejar la 
 k("b").onclick = () => enviar("B - alg=none, sin firma", call("ataque_none", token, k("rol").value).token);
 k("c").onclick = async () => {
   botones(false, false, false, false);
+  k("new").disabled = true; k("new").textContent = "[ PRUEBA EN CURSO… ]";
   escribe('<span class="hi">&gt; C - fuerza bruta OFFLINE del secreto (solo comparo firmas)</span>');
   const r = call("ataque_secreto", token), progreso = document.createTextNode("");
   k("log").append(progreso);
@@ -207,6 +238,7 @@ k("c").onclick = async () => {
     secreto = r.secreto; escribe(`\n  <span class="ok">SECRETO ENCONTRADO</span> '${esc(secreto)}' tras ${r.intentos.length} intentos\n`);
     botones(true, true, true, true); log("secreto débil roto", "OK");
   } else { escribe("\n  no está en el diccionario\n"); botones(true, true, true, false); }
+  k("new").disabled = false; k("new").textContent = NUEVO;
 };
 k("d").onclick = () => enviar(`D - firmar como '${k("rol").value}' con el secreto roto`, call("ataque_firmar", token, k("rol").value, secreto).token);
 

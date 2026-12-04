@@ -1,52 +1,80 @@
-# Qué es
+# Qué es y para qué sirve
 
-> Una contraseña es un **secreto** que protege tu cuenta y debe ser difícil de adivinar y exclusivo de ese servicio.
+> Una contraseña es la llave de una cuenta: protege si nadie puede adivinarla y si solo abre una puerta.
 
-Si alguien la conoce y es tu único **factor de autenticación**, puede iniciar sesión haciéndose pasar por ti. Aunque sea larga y aleatoria, si la reutilizas, una filtración puede comprometer varias cuentas.
+Cuando inicias sesión, el servicio comprueba que conoces un secreto. Si otra persona lo conoce, para el servicio esa persona eres tú.
 
-Cuida especialmente la contraseña del **correo**. Allí suelen llegar los enlaces para recuperar el acceso a otras cuentas.
+El peligro no es solo que la adivinen. Si usas la misma clave en diez webs y una sufre una **filtración** (alguien roba su base de datos), esa clave abre las otras nueve.
 
-También importa cómo guarda las contraseñas cada servicio. Si las almacena en texto plano, es decir, tal como las escribes, una filtración las deja directamente legibles.
+La cuenta más valiosa es el **correo**. Los enlaces de «he olvidado mi contraseña» de casi todo llegan ahí. Quien controla tu correo puede cambiar las claves del resto.
 
-# Cómo funciona
+# Cómo funciona, paso a paso
 
-> La **entropía** mide en bits cuántas opciones tiene una contraseña cuando se elige al azar y todas son igual de probables.
+> La fuerza de una clave al azar se mide contando combinaciones, y cada carácter extra las multiplica.
 
-Con 62 letras y dígitos, 16 caracteres elegidos al azar dan unos 95 bits. Cada carácter adicional multiplica las combinaciones por 62.
+Un teclado tiene 94 caracteres imprimibles sin contar el espacio: 26 minúsculas, 26 mayúsculas, 10 cifras y 32 símbolos.
 
-En Python, **secrets.choice** usa la fuente de azar del sistema diseñada para generar secretos. Si excluyes caracteres que se confunden al leerlos, puedes compensarlo con una clave más larga.
+- 1 carácter al azar → 94 opciones.
 
-Una **frase de contraseña** de seis palabras elegidas al azar e independientemente de una lista de 7.776 da unos 77,5 bits. Un separador fijo no añade entropía.
+- 2 caracteres → 94 × 94 = 8.836 opciones.
 
-Las claves inventadas a mano suelen seguir patrones, como años o secuencias de teclado. Por eso, su dificultad no se puede deducir solo de su longitud.
+- 8 caracteres → 94⁸ ≈ 6.100 billones de opciones.
 
-# Cómo lo explotan los atacantes
+Parece imposible de recorrer, pero no lo es. Si una web guardaba las contraseñas con un método rápido como MD5, una tarjeta gráfica moderna prueba unos 100.000 millones por segundo. Recorrer los 6.100 billones lleva unas 17 horas. De media acierta a mitad de camino: unas 8 horas y media.
 
-> Los atacantes aprovechan las **filtraciones**, la reutilización de contraseñas y los patrones que se repiten al elegirlas.
+Con 12 caracteres al azar son 94¹² combinaciones. Al mismo ritmo, la media sube a unos 75.000 años. Cuatro caracteres más convierten una noche en milenios.
 
-En 2009, la brecha de RockYou expuso correos y contraseñas legibles de unos 32 millones de cuentas. De filtraciones así salen listas de contraseñas, también llamadas diccionarios.
+A esa cuenta los expertos la llaman **entropía**. Se mide en bits y cada bit extra duplica las opciones.
 
-- **Credential stuffing**. Se prueban en otro servicio los datos de acceso ya filtrados.
+Ojo: la cuenta solo vale si la clave es **aleatoria de verdad**. «Summer2024!» tiene 11 caracteres, pero sigue un patrón (palabra + año + símbolo) que los atacantes prueban de los primeros. Su fuerza real es la de una lista de palabras, no la de 94¹¹.
 
-- **Password spraying**. Se prueban unas pocas claves comunes en muchas cuentas.
+Si necesitas memorizarla, usa una **frase de contraseña**: varias palabras elegidas al azar. Seis palabras sacadas con dados de una lista de 7.776 dan unos 77 bits. A 100.000 millones de pruebas por segundo, unos 35.000 años de media. La condición es que las elija el azar, no tú.
 
-- Ataque de diccionario. Se prueban claves de una lista y variantes previsibles. Hashcat y John the Ripper admiten reglas de mutación, que generan variantes, y máscaras, que describen formatos. La fuerza bruta recorre todas las combinaciones del espacio elegido.
+# Cómo la atacan: casos reales
 
-- Ataque **offline**. Se comprueban candidatos contra hashes robados, los resultados de transformar las contraseñas. Los límites de la web no frenan esas pruebas.
+> Los atacantes no prueban a ciegas: empiezan por las contraseñas que la gente ya ha usado.
 
-# Cómo defenderte
+**RockYou, 2009.** Esta empresa de juegos para redes sociales guardaba las contraseñas tal cual, sin transformarlas. Un atacante se llevó unos 32 millones y la lista acabó publicada. La más repetida era 123456. Hoy esa lista es el punto de partida de casi cualquier herramienta para adivinar claves.
 
-> Usa un **gestor** para crear claves únicas y activa la **autenticación multifactor (MFA)** para exigir una segunda prueba al iniciar sesión.
+En el día 3 verás otro caso, LinkedIn en 2012, donde las claves estaban transformadas pero de forma débil.
 
-- Si necesitas memorizar una clave, elige varias palabras al azar. Tras una filtración, cambia la clave afectada y todas las copias que hayas reutilizado.
+Tres técnicas que verás nombradas:
 
-- Si puedes, usa una llave de seguridad **FIDO2**, resistente al phishing. Revisa cómo recuperas el acceso a tu cuenta.
+- **Diccionario**: probar listas reales como la de RockYou y sus variantes previsibles (Verano2024, Verano2024!, V3r4n0…).
 
-- Si mantienes una aplicación, admite claves largas, permite pegarlas y bloquea las comunes o filtradas. Evita exigir símbolos o cambios periódicos sin indicios de compromiso.
+- **Credential stuffing** (relleno de credenciales): coger correos y claves filtrados de una web y probarlos en otras. Funciona porque la gente repite contraseñas.
 
-- Limita los intentos, aplica demoras progresivas y busca patrones de fallos entre cuentas.
+- **Password spraying** (rociado): probar unas pocas claves muy comunes, como 123456, en miles de cuentas a la vez para no activar los bloqueos.
 
-- Guarda las claves con **Argon2id** y una sal, un valor aleatorio distinto por contraseña que dificulta reutilizar cálculos entre cuentas. Excluye las claves de los registros.
+La velocidad depende de dónde ataquen. Contra la web, el atacante va despacio porque el servicio limita los intentos. Con una copia robada de la base de datos, el ataque es **offline**: prueba a la velocidad de su propio hardware y nadie le frena.
+
+# Qué hacer hoy
+
+> Un gestor de contraseñas y la verificación en dos pasos te protegen más que cualquier truco para inventar claves.
+
+- Instala un **gestor de contraseñas** (Bitwarden, 1Password o el de tu navegador o móvil). Deja que cree claves de 16 caracteres o más, distintas para cada sitio.
+
+- Activa la **verificación en dos pasos** (MFA), empezando por el correo y el banco. Además de la clave, te pedirá un código o una confirmación en el móvil.
+
+- Si el servicio lo permite, usa **llaves de acceso** (passkeys) o una llave física. No se pueden teclear en una web falsa, así que el phishing no las roba.
+
+- Para la clave maestra del gestor, usa una frase de cinco o seis palabras al azar.
+
+- Busca tu correo en Have I Been Pwned (haveibeenpwned.com). Si aparece en una filtración, cambia esa clave y cualquier otra en la que la repitieras.
+
+- Si desarrollas una web: no obligues a cambiar la clave cada 90 días ni a meter símbolos. Permite claves largas y bloquea las que ya están filtradas: es lo que recomienda el NIST. Guárdalas con sal y una función lenta como Argon2id (día 3), la opción preferida de OWASP.
+
+# Pruébalo
+
+> Crea una clave fuerte en la primera pestaña y desmonta una débil en la segunda.
+
+- **[1 GENERAR]**: deja «Caracteres aleatorios», mueve la longitud y pulsa [ GENERAR ]. Mira cómo se disparan las combinaciones con cada carácter. Con [ GENERAR 5 PARA ELEGIR ] te quedas con la que prefieras.
+
+- Cambia a «PIN numérico» de 6 dígitos: solo hay un millón de opciones. Luego prueba «Frase de palabras» y compárala con una clave aleatoria.
+
+- **[2 ANALIZAR]**: pulsa los ejemplos Summer2024!, P4ssw0rd y Kx9#mQ2$vL7!zR4p. Verás qué partes marca como patrón, si la clave está entre las 10.000 más comunes y cuánto tardaría en cada escenario: una web con límite de intentos, una sin límite, una copia robada guardada con bcrypt (lento) y otra con MD5 atacada con tarjeta gráfica.
+
+- No escribas tus contraseñas reales. Todo se calcula en tu navegador, pero es mejor costumbre probar con ejemplos parecidos.
 
 # Para ampliar
 

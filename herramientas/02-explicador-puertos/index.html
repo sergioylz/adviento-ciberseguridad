@@ -6,77 +6,98 @@
 #pk{height:18em;overflow:auto;margin:0;font-size:.85em}
 #tipbox{white-space:pre-line}
 .resultados{max-height:22em;overflow:auto}
+#tool details>summary{cursor:pointer;color:var(--dim);list-style:none;width:max-content;margin:8px 0}
+#tool details>summary::before{content:"[+] "}
+#tool details[open]>summary::before{content:"[-] "}
+#tool details>summary::-webkit-details-marker{display:none}
+#tool details>summary:hover,#tool details>summary:focus-visible{color:var(--hi)}
 </style></head>
 <body><div id="screen">
 <section id="tool">
-  <p class="dim">Explora cuatro máquinas de una red simulada. La práctica se ejecuta en tu navegador y no sondea ninguna red real.<br>
-    Web-01 ofrece web y acceso remoto. PC-oficina comparte archivos y ofrece escritorio remoto.<br>
-    Camara-ip transmite vídeo y ofrece acceso Telnet sin cifrar. DB-01 tiene un cortafuegos con una excepción para PostgreSQL.<br>
-    Elige una máquina, los puertos y el tipo de escaneo. Fíjate en qué responde y qué señales recibe el defensor.</p>
+  <div class="how"><b>CÓMO SE USA</b><ol>
+    <li>Elige una máquina de la red simulada (ninguna es real).</li>
+    <li>Pulsa <b>ESCANEAR</b> con los ajustes por defecto y mira qué puertos responden.</li>
+    <li>Cambia el tipo y la velocidad, y compara lo que ve quien escanea con lo que ve el defensor.</li>
+  </ol></div>
+  <p class="dim">Cuatro máquinas simuladas, ninguna real: <b>Web-01</b> (web y acceso remoto), <b>PC-oficina</b> (archivos y escritorio remoto), <b>Camara-ip</b> (vídeo y Telnet sin cifrar) y <b>DB-01</b> (base de datos tras un cortafuegos).</p>
   <div class="box">
-    <div class="grid2">
-      <div>
-        <label>OBJETIVO (red simulada) <select id="host"></select></label>
-        <div class="dim" id="hostdesc" style="min-height:2.4em"></div>
-        <label>PUERTOS <span class="tip" tabindex="0" data-tip="Escribe números separados por comas o rangos con guion, como 22,80,100-110.">i</span> <input type="text" id="ports" value="21,22,23,25,53,80,110,135,139,143,443,445,554,3306,3389,5432,5900,8080"></label>
-        <div class="row">
-          <button data-p="21,22,23,25,53,80,110,135,139,143,443,445,554,3306,3389,5432,5900,8080">[TOP 18]</button>
-          <button data-p="1-1024">[1-1024]</button>
-          <button data-p="1-1024,5432">[1-1024 + 5432]</button>
-          <button data-p="53,123,137,161,5353">[5 PUERTOS UDP]</button>
+    <label>OBJETIVO (red simulada) <select id="host"></select></label>
+    <div class="dim" id="hostdesc" style="min-height:2.4em"></div>
+    <div class="row"><button id="go">[ ESCANEAR ]</button><button id="stop" disabled>[ PARAR ]</button></div>
+    <details open>
+      <summary>Ajustes del escaneo</summary>
+      <div class="grid2">
+        <div>
+          <label for="ports">PUERTOS <span class="tip" tabindex="0" data-tip="Escribe números separados por comas o rangos con guion, como 22,80,100-110.">i</span></label>
+          <input type="text" id="ports" value="21,22,23,25,53,80,110,135,139,143,443,445,554,3306,3389,5432,5900,8080" aria-describedby="ports-err">
+          <p class="warn" id="ports-err" aria-live="polite" hidden></p>
+          <div class="row">
+            <button data-p="21,22,23,25,53,80,110,135,139,143,443,445,554,3306,3389,5432,5900,8080">[18 puertos habituales]</button>
+            <button data-p="1-1024">[1-1024]</button>
+            <button data-p="1-1024,5432">[1-1024 + 5432]</button>
+            <button data-p="53,123,137,161,5353" data-tipo="udp">[Probar 5 puertos UDP]</button>
+          </div>
+        </div>
+        <div>
+          <label for="tipo">TIPO DE ESCANEO <span class="tip" tabindex="0" data-tip="Nombre de cada tipo en Nmap:&#10;SYN = -sS&#10;CONNECT = -sT&#10;VERSIÓN = -sV&#10;UDP = -sU">i</span></label>
+          <select id="tipo" aria-describedby="tipodesc">
+            <option value="syn" data-desc="Llama y cuelga antes de saludar: rápido y discreto.">SYN</option>
+            <option value="connect" data-desc="Completa la llamada: queda registrada.">CONNECT</option>
+            <option value="version" data-desc="Además pregunta qué programa contesta.">VERSIÓN</option>
+            <option value="udp" data-desc="Para servicios sin conexión (DNS, hora). El silencio no aclara si está abierto.">UDP</option>
+          </select>
+          <p class="dim" id="tipodesc" aria-live="polite"></p>
+          <label for="vel">VELOCIDAD <span class="tip" tabindex="0" data-tip="En Nmap: lento = -T2, normal = -T3, rápido = -T5.">i</span></label>
+          <select id="vel" aria-describedby="veldesc">
+            <option value="lento" data-desc="Pocos paquetes con pausas: tarda más y llama menos la atención.">lento</option>
+            <option value="normal" selected data-desc="Ritmo intermedio: el detector solo avisa si barres muchos puertos.">normal</option>
+            <option value="rapido" data-desc="Muchos paquetes seguidos: termina enseguida, pero es fácil de detectar.">rápido</option>
+          </select>
+          <p class="dim" id="veldesc" aria-live="polite"></p>
         </div>
       </div>
-      <div>
-        <label for="tipo">TIPO DE ESCANEO <span class="tip" tabindex="0" data-tip="SYN: corta antes de completar la conexión.&#10;CONNECT: establece una conexión completa.&#10;VERSIÓN: identifica el programa que responde.&#10;UDP: envía un mensaje sin conexión previa.">i</span></label>
-        <select id="tipo" aria-describedby="tipodesc">
-          <option value="syn" data-desc="Envía SYN para iniciar una conexión TCP. Si recibe SYN/ACK, marca el puerto abierto y corta con RST antes de completar la conexión. Sirve para comprobar puertos TCP con menos intercambio y más rapidez que CONNECT. Un sensor de red puede reconocer el patrón.">SYN (conexión incompleta, -sS)</option>
-          <option value="connect" data-desc="Pide al sistema operativo completar el intercambio TCP de tres pasos. Sirve para comprobar puertos TCP sin privilegios especiales. Genera más tráfico y, según el servicio, puede quedar en los registros de la aplicación.">CONNECT (conexión completa, -sT)</option>
-          <option value="version" data-desc="Tras encontrar un puerto abierto, envía mensajes de prueba y compara las respuestas con patrones conocidos. Sirve para identificar el producto y, cuando hay datos suficientes, su versión. El intercambio adicional es más fácil de observar.">VERSIÓN (identifica el servicio, -sV)</option>
-          <option value="udp" data-desc="Sirve para comprobar servicios UDP, como la hora de red. Envía un mensaje sin conexión previa: una respuesta UDP confirma abierto, un ICMP de puerto inalcanzable indica cerrado y el silencio se muestra como abierto o filtrado. El sensor ve los mensajes enviados y las respuestas que pasan por él. Puede tardar más porque algunos equipos limitan los errores ICMP.">UDP (sin conexión previa, -sU)</option>
-        </select>
-        <p class="dim" id="tipodesc" aria-live="polite"></p>
-        <label for="vel">VELOCIDAD <span class="tip" tabindex="0" data-tip="Lento: pocos envíos con pausas.&#10;Normal: ritmo intermedio.&#10;Rápido: muchos envíos seguidos.">i</span></label>
-        <select id="vel" aria-describedby="veldesc">
-          <option value="lento" data-desc="Envía pocos paquetes con pausas. La simulación tarda más y su detector no genera una alerta por volumen. En una red, el tráfico espaciado puede parecerse más al habitual.">lento</option>
-          <option value="normal" selected data-desc="Equilibra la duración del barrido y la cantidad de tráfico en poco tiempo. El detector simulado alerta si el barrido abarca suficientes puertos.">normal</option>
-          <option value="rapido" data-desc="Envía muchos paquetes seguidos y termina enseguida. Al concentrarse los intentos, el barrido es más fácil de detectar.">rápido</option>
-        </select>
-        <p class="dim" id="veldesc" aria-live="polite"></p>
-        <div class="row"><button id="go">[ ESCANEAR ]</button><button id="stop" disabled>[ PARAR ]</button></div>
-      </div>
+    </details>
+  </div>
+
+  <div class="box" id="conclusion" aria-live="polite" hidden>
+    <h3>Resultado</h3>
+    <p id="cuenta"></p>
+    <div id="idsbox">
+      <h3>¿Detectó el escaneo el sistema de vigilancia? <span class="tip" tabindex="0" data-tip="El sistema de vigilancia es un IDS (detección de intrusiones): observa el tráfico y avisa cuando reconoce señales sospechosas.">i</span></h3>
+      <div id="ids"></div>
     </div>
   </div>
 
-  <div>
-    <div class="box"><h3>Qué respondió en cada puerto</h3>
-      <p class="dim">El puerto combina número y protocolo. El estado resume la respuesta. El servicio es una pista basada en el número. La versión solo aparece si activas VERSIÓN y el servicio aporta datos.</p>
-      <div class="meter" id="prog">[░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 0 %</div>
-      <div class="resultados" tabindex="0" role="region" aria-label="Tabla de resultados">
-        <table class="kv"><thead><tr><th scope="col">PUERTO</th><th scope="col">ESTADO</th><th scope="col">SERVICIO</th><th scope="col">VERSIÓN</th><th scope="col">RIESGO</th></tr></thead><tbody id="res"></tbody></table>
-      </div>
-      <p class="dim small">El riesgo orienta sobre las consecuencias de exponer un servicio abierto.</p>
+  <div class="box"><h3>Qué respondió en cada puerto</h3>
+    <p class="dim">Mira primero las filas ABIERTO: ahí escucha un programa. La columna RIESGO dice cuánto preocupa.</p>
+    <div class="meter" id="prog">[░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 0 %</div>
+    <div class="resultados" tabindex="0" role="region" aria-label="Tabla de resultados">
+      <table class="kv"><thead><tr><th scope="col">PUERTO</th><th scope="col">ESTADO</th><th scope="col">SERVICIO</th><th scope="col">VERSIÓN</th><th scope="col">RIESGO</th></tr></thead><tbody id="res"></tbody></table>
     </div>
-    <div class="box"><h3>Paquetes en vivo</h3>
+    <p class="dim small">El riesgo orienta sobre las consecuencias de exponer un servicio abierto.</p>
+    <details id="vivo" open>
+      <summary>Paquetes en vivo</summary>
       <p class="dim">Cada línea muestra un mensaje simulado por puerto. → indica envío, ← respuesta y el guion indica silencio.</p>
       <pre class="out pre" id="pk">Elige los puertos y pulsa ESCANEAR.</pre>
-    </div>
+    </details>
   </div>
 
   <div class="box" id="fin" hidden>
-    <h3>Alerta del IDS <span class="tip" tabindex="0" data-tip="Un IDS es un sistema de detección de intrusiones. Observa el tráfico y avisa cuando reconoce señales sospechosas.">i</span></h3>
-    <p class="dim">El detector simulado cuenta los puertos distintos sondeados y evalúa el ritmo elegido para decidir si avisa.</p>
-    <div id="ids"></div>
-    <div class="grid2">
-      <div><h3>Lo que ve quien escanea</h3><p class="dim">Este resumen imita la salida de Nmap. «Not shown» agrupa los puertos omitidos del listado.</p><pre class="out pre" id="nmap"></pre></div>
-      <div><h3>Lo que ve el defensor</h3><p class="dim">Estas son señales en el tráfico simulado que ayudan a reconocer el sondeo. Se muestra una selección de hasta 12 puertos.</p><pre class="out pre" id="def"></pre></div>
-    </div>
+    <h3>Lo que ve el defensor</h3>
+    <p class="dim">Señales en el tráfico simulado que delatan el sondeo (hasta 12 puertos).</p>
+    <pre class="out pre" id="def"></pre>
+    <details>
+      <summary>Lo que ve quien escanea (salida de Nmap, en inglés)</summary>
+      <p class="dim">«Not shown» agrupa los puertos omitidos del listado.</p>
+      <pre class="out pre" id="nmap"></pre>
+    </details>
     <h3>Qué corregir</h3><div id="cons"></div>
   </div>
 </section>
 </div>
 
 <script type="module">
-import { mountTool, $, esc, sleep, log } from "../../assets/shell.js";
+import { mountTool, $, $$, esc, sleep, log } from "../../assets/shell.js";
 
 const call = await mountTool({ day: 2, file: "escaner_puertos.py",
   sub: "Qué responde en un puerto y cómo lo ve el defensor." });
@@ -88,6 +109,7 @@ const ESTADOS = {
   filtered: "Filtrado. En este ejercicio un cortafuegos bloquea el sondeo TCP y no se puede saber si hay un servicio.",
   "open|filtered": "Abierto o filtrado. El silencio en UDP puede deberse al cortafuegos o a un servicio que ignora el mensaje.",
 };
+const NOMBRE_ESTADO = { open: "ABIERTO", closed: "CERRADO", filtered: "FILTRADO", "open|filtered": "¿ABIERTO O FILTRADO?" };
 const hosts = call("listar_hosts");
 $("#host").innerHTML = hosts.map((h) => `<option value="${h.id}">${esc(h.nombre)} - ${esc(h.ip)} - ${esc(h.os)}</option>`).join("");
 const desc = () => ($("#hostdesc").textContent = hosts.find((h) => h.id === $("#host").value).desc);
@@ -98,16 +120,27 @@ for (const id of ["tipo", "vel"]) {
   select.addEventListener("change", update);
   update();
 }
-document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => ($("#ports").value = b.dataset.p)));
+const errPuertos = (msg) => {
+  $("#ports-err").textContent = msg; $("#ports-err").hidden = !msg;
+  $("#ports").setAttribute("aria-invalid", msg ? "true" : "false");
+};
+$("#ports").addEventListener("input", () => errPuertos(""));
+document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
+  $("#ports").value = b.dataset.p; errPuertos("");
+  if (b.dataset.tipo) { $("#tipo").value = b.dataset.tipo; $("#tipo").dispatchEvent(new Event("change")); }
+}));
 
-let corriendo = false;
+let corriendo = false, primero = true;
 $("#stop").onclick = () => (corriendo = false);
 const DELAY = { lento: 140, normal: 22, rapido: 0 };
+// Cerrados al final: lo interesante (abierto, filtrado) queda arriba.
+const cerradosAlFinal = () => $$("#res tr.dim").forEach((tr) => $("#res").append(tr));
 
 async function escanear() {
   const r = call("escanear", $("#host").value, $("#ports").value, $("#tipo").value, $("#vel").value);
-  if (r.error) { log(r.error, "ERR"); $("#pk").textContent = "ERROR: " + r.error; return; }
-  corriendo = true; $("#go").disabled = true; $("#stop").disabled = false; $("#fin").hidden = true;
+  if (r.error) { log(r.error, "ERR"); errPuertos(r.error); $("#ports").focus(); return; }
+  errPuertos("");
+  corriendo = true; $("#go").disabled = true; $("#stop").disabled = false; $("#fin").hidden = true; $("#conclusion").hidden = true;
   $("#res").innerHTML = ""; const buf = [`# nmap ${r.host.nombre} (${r.host.ip})`];
   log(`escaneando ${r.host.nombre}: ${r.filas.length} puertos`);
   const delay = DELAY[$("#vel").value], total = r.filas.length;
@@ -117,8 +150,9 @@ async function escanear() {
     hechos++;
     buf.push(`:${f.puerto}/${f.proto}`, ...f.paquetes.map((p) => "  " + p));
     const tr = document.createElement("tr");
+    if (f.estado === "closed") tr.className = "dim";
     tr.innerHTML = `<td>${f.puerto}/${f.proto}</td>
-      <td><span class="st-${f.estado.replace("|", "-")}">${esc(f.estado)}</span><span class="tip" tabindex="0" data-tip="${ESTADOS[f.estado]}">i</span></td>
+      <td><span class="st-${f.estado.replace("|", "-")}">${NOMBRE_ESTADO[f.estado]}</span><span class="tip" tabindex="0" data-tip="${ESTADOS[f.estado]}">i</span></td>
       <td>${esc(f.servicio)}${f.motivo ? `<span class="small">${esc(f.motivo)}</span>` : ""}</td>
       <td>${esc(f.banner) || "—"}</td><td class="${RC[f.riesgo]}">${RIESGO[f.riesgo] || "—"}</td>`;
     $("#res").append(tr);
@@ -130,16 +164,25 @@ async function escanear() {
     }
   }
   $("#go").disabled = false; $("#stop").disabled = true;
-  if (!corriendo) { log("escaneo detenido"); return; }
+  cerradosAlFinal();
+  if (!corriendo) {
+    const msg = `Escaneo detenido. Se muestran ${hechos} de ${total} puertos.`;
+    $("#cuenta").textContent = msg; $("#idsbox").hidden = true; $("#conclusion").hidden = false;
+    log(msg); return;
+  }
   corriendo = false;
-  const c = r.cuenta;
+  const c = r.cuenta, dudosos = c["open|filtered"];
+  $("#cuenta").textContent = `${c.open} abiertos · ${c.closed} cerrados · ${c.filtered + dudosos} filtrados` +
+    (dudosos ? ` (${dudosos} de ellos quizá abiertos: UDP no contestó)` : "");
   $("#ids").innerHTML = r.ids.alerta
-    ? `<span class="ko">[ ALERTA IDS ]</span> ${esc(r.ids.motivo)}` : `<span class="ok">[ SIN ALERTA ]</span> ${esc(r.ids.motivo)}`;
+    ? `<span class="ko">[ SÍ, SALTÓ LA ALERTA ]</span> ${esc(r.ids.motivo)}` : `<span class="ok">[ NO, SIN ALERTA ]</span> ${esc(r.ids.motivo)}`;
+  $("#idsbox").hidden = false; $("#conclusion").hidden = false;
+  if (primero) { $("#vivo").open = false; primero = false; }  // tras el primer escaneo, la conclusión manda
   $("#nmap").textContent = r.nmap;
   $("#def").textContent = r.defensor.join("\n");
-  $("#cons").innerHTML = r.consejos.length ? r.consejos.map((x) => `<div class="warn">${esc(x)}</div>`).join("") : "La simulación no sugiere correcciones para estos puertos.";
+  $("#cons").innerHTML = r.consejos.length ? r.consejos.map((x) => `<div class="warn">${esc(x)}</div>`).join("") : "Nada grave en estos puertos. Prueba el escaneo VERSIÓN para ver si el software está anticuado, o elige camara-ip.";
   $("#fin").hidden = false;
-  log(`listo: ${c.open} abiertos, ${c.closed} cerrados, ${c.filtered} filtrados, ${c["open|filtered"]} abiertos o filtrados`, "OK");
+  log(`listo: ${c.open} abiertos, ${c.closed} cerrados, ${c.filtered} filtrados, ${dudosos} abiertos o filtrados`, "OK");
 }
 $("#go").onclick = escanear;
 </script></body></html>

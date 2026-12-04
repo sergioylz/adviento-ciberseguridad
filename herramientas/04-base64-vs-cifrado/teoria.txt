@@ -1,63 +1,81 @@
-# Qué es
+# Qué es y para qué sirve
 
-> **Base64** convierte bytes en texto sin usar una clave, mientras que el **cifrado** usa una clave para proteger la confidencialidad.
+> **Base64** es escribir un mensaje en otro alfabeto que cualquiera sabe leer; **cifrar** es meterlo en una caja fuerte que solo abre quien tiene la llave.
 
-Base64 usa 64 símbolos. Cada símbolo representa seis bits, así que tres bytes ocupan cuatro caracteres. En entradas grandes el tamaño crece alrededor de un 33 %.
+Los ordenadores guardan todo como **bytes**, grupos de 8 ceros y unos. Muchos canales, como el correo o las direcciones web, solo admiten texto sencillo. Base64 traduce cualquier byte a 64 caracteres seguros: A-Z, a-z, 0-9, + y /. Así viaja una foto adjunta en un correo.
 
-Si al final queda un byte, se añaden dos signos = de relleno. Si quedan dos bytes, se añade uno.
+No tiene clave y su tabla es pública. Decodificar es tan fácil como codificar. Por eso **Base64 no protege nada**: solo cambia la forma de escribir los mismos datos.
 
-El texto se convierte primero en bytes, por ejemplo con UTF-8. Al decodificar se recuperan esos bytes, sean de un texto o de una imagen.
+El **cifrado** (por ejemplo, AES) sí usa una clave secreta. Sin ella, el resultado es ruido.
 
-**Base64url** sustituye + y / por guion y guion bajo. Los formatos JOSE, que definen cómo proteger tokens, usan esta variante sin relleno.
+# Cómo funciona, paso a paso
 
-# Cómo funciona
+> «hola» en Base64 es aG9sYQ==, y puedes comprobarlo a mano.
 
-> Un **JWT** firmado permite leer sus datos y comprobar si alguien los ha alterado.
+- Cada letra es un byte: h = 01101000, o = 01101111, l = 01101100, a = 01100001.
 
-En el formato compacto **JWS**, el token tiene tres partes separadas por puntos. Son la cabecera, el contenido y la firma o etiqueta de autenticación.
+- Se toman de 3 en 3. Los 24 bits de «hol» se cortan en 4 trozos de 6: 011010 000110 111101 101100.
 
-La cabecera indica el algoritmo en alg. El contenido puede identificar al sujeto (sub), al emisor (iss) y al destinatario (aud). exp marca la caducidad y nbf indica desde cuándo se acepta el token.
+- Cada trozo es un número del 0 al 63: 26, 6, 61 y 44. En la tabla (A = 0 … Z = 25, a = 26 … z = 51, 0 = 52 … 9 = 61) son a, G, 9 y s → aG9s.
 
-Con HS256, un secreto compartido permite calcular y verificar el **HMAC**, una etiqueta que cubre las dos primeras partes y el punto que las separa. Si alguien cambia un rol de user a admin y deja la etiqueta original, la verificación falla.
+- Sobra la «a»: sus 8 bits dan 011000 y 01, que se completa con ceros hasta 010000. Son 24 y 16 → Y y Q.
 
-Si el contenido debe quedar oculto, **JWE** permite cifrarlo.
+- Faltan dos caracteres para cerrar el grupo de 4, así que se rellena con ==. Resultado: aG9sYQ==.
 
-# Cómo lo explotan los atacantes
+- Con «Hola» sale SG9sYQ==. La H mayúscula solo cambia el primer trozo.
 
-> Los fallos de verificación, los secretos débiles y el robo de tokens pueden dar acceso a quien carece de permisos.
+Como 3 bytes ocupan 4 caracteres, el texto crece un 33 %.
 
-- **alg=none** identifica un token sin firma ni etiqueta. Aceptarlo en un flujo autenticado permite que pasen datos inventados.
+Base64 aparece dentro de los **JWT**, los pases de sesión que usan muchas webs para recordar quién eres. Un JWT tiene tres partes separadas por puntos: cabecera.datos.firma. Las dos primeras son Base64 y se leen sin clave. La firma es un HMAC (día 3) calculado con un secreto que solo tiene el servidor. Si alguien cambia "rol":"user" por "rol":"admin", la firma deja de coincidir y el servidor lo rechaza. Firmado no es cifrado: un JWT no debe llevar datos secretos.
 
-- En la **confusión RS256/HS256**, el verificador trata una clave pública RSA como si fuera el secreto compartido que exige HS256.
+# Cómo lo atacan: casos reales
 
-- Con un **secreto débil**, se pueden probar candidatos sin enviar peticiones al servidor. Hashcat incluye el modo 16500 para JWT.
+> El error de fondo es siempre el mismo: tratar algo legible como si estuviera bajo llave.
 
-- Un **token robado** puede reutilizarse hasta que caduque o se revoque. Comprobar solo la firma también puede dejar pasar tokens destinados a otro servicio.
+- **HTTP Basic**: un método antiguo de inicio de sesión envía usuario:clave en Base64 en cada petición. admin:1234 viaja como YWRtaW46MTIzNA==. Sin HTTPS, cualquiera en la misma wifi lo lee al instante.
 
-En 2009, la filtración de RockYou expuso unos 32 millones de contraseñas.
+- **Kubernetes Secrets**: Kubernetes, la plataforma con la que muchas empresas gestionan sus aplicaciones, guarda sus «secretos» en Base64. Su propia documentación avisa de que, por defecto, se almacenan sin cifrar. Quien pueda leerlos obtiene, por ejemplo, la contraseña de la base de datos en un segundo.
 
-# Cómo defenderte
+- **alg=none, 2015**: el investigador Tim McLean publicó que varias librerías populares de JWT aceptaban tokens cuya cabecera decía alg: none, es decir, «sin firma». Bastaba con escribir rol admin, quitar la firma y el servidor lo daba por bueno.
 
-> **Verifica el token** antes de conceder permisos, protege las claves y limita cuánto tiempo puede usarse una copia robada.
+- **Secretos débiles**: si el servidor firma con «secret» o «123456», el atacante copia un token y prueba secretos en su propio ordenador, sin tocar el servidor, hasta que la firma coincide. Hashcat tiene un modo específico para JWT. Con el secreto en la mano, firma lo que quiera.
 
-- Usa una biblioteca JOSE mantenida. Configura los algoritmos y las claves por emisor y tipo de token. Rechaza alg=none en flujos autenticados y comprueba emisor, destinatario y vigencia.
+# Qué hacer hoy
 
-- Para HS256, genera un **secreto aleatorio** de al menos 256 bits y guárdalo en un gestor de secretos. Separa claves por entorno y uso.
+> Si algo se puede leer sin clave, trátalo como público.
 
-- Usa **tokens de vida corta**, revocación y HTTPS. Mantén los tokens fuera de URLs, registros y trazas. En cookies de sesión, aplica HttpOnly, Secure y SameSite, y protege frente a peticiones falsificadas (CSRF) cuando corresponda.
+- Si ves texto con pinta de Base64 (letras y números mezclados, a veces terminado en = o ==) en una configuración, un correo o una URL, asume que cualquiera puede leerlo. Pégalo en la pestaña 1 y compruébalo.
 
-- Guarda los datos sensibles en el servidor. Usa un identificador que sirva de referencia sin revelar esos datos.
+- No uses Base64 para «esconder» contraseñas o claves de API en el código. Guárdalas en un gestor de secretos o, como mínimo, fuera del repositorio.
+
+- Inicia sesión solo en webs con HTTPS, las del candado.
+
+- Si desarrollas con JWT: usa una librería mantenida, fija el algoritmo que esperas y rechaza none, firma con un secreto aleatorio de al menos 256 bits y pon caducidades cortas.
+
+- Si usas Kubernetes: activa el cifrado de los Secrets en reposo y limita quién puede leerlos.
+
+- **Uso ético**: practica estos ataques aquí o en tus propios sistemas. Usarlos contra servicios ajenos sin permiso es delito.
+
+# Pruébalo
+
+> Codifica a mano, lee un token sin clave y consigue ser administrador en un servidor simulado.
+
+- **[1 BASE64]**: con «Hola», pulsa [ SIGUIENTE PASO ] o [ ANIMAR ] y sigue el reparto: 3 bytes → 24 bits → 4 trozos de 6 → SG9s. Cambia a «hola» y comprueba que sale aG9sYQ==. Abajo, decodifica SG9sYSBTZXJnaW8= sin ninguna clave.
+
+- **[2 JWT]**: pulsa [ NUEVO TOKEN DE EJEMPLO ]. Cabecera y payload se leen sin el secreto. Cambia una letra del token o del secreto y la verificación fallará.
+
+- **[3 ATACAR UN JWT]**: pulsa [ 0 - EMITIR TOKEN DE USUARIO ] y sigue el orden. A cambia el rol y falla porque la firma no coincide. B usa alg=none y solo cuela si marcas SERVIDOR VULNERABLE. C rompe el secreto débil sin tocar el servidor. D firma un token de administrador. Mira el «Registro del servidor» en cada paso.
 
 # Para ampliar
 
 - RFC 4648, The Base16, Base32, and Base64 Data Encodings — IETF
 
-- RFC 7519, JSON Web Token (JWT) — IETF
+- RFC 7617, The 'Basic' HTTP Authentication Scheme — IETF
 
-- RFC 7518, JSON Web Algorithms (JWA) — IETF
+- RFC 7519, JSON Web Token (JWT) — IETF
 
 - RFC 8725, JSON Web Token Best Current Practices — IETF
 
-- Example hashes — hashcat Wiki
+- Good practices for Kubernetes Secrets — Kubernetes Documentation
 
-524 palabras
+- Example hashes — hashcat Wiki
