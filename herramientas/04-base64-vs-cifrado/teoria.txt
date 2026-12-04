@@ -1,11 +1,45 @@
-# BASE64 NO ES CIFRADO
-[PENDIENTE: escríbelo con tus palabras. Pistas: ¿para qué se inventó (mover bytes por canales de solo texto)? ¿por qué crece un 33 %? ¿qué hay de secreto en Base64? (spoiler: nada). Mira la pestaña BASE64 paso a paso.]
+# Qué es
 
-# ANATOMÍA DE UN JWT
-[PENDIENTE: cabecera, payload y firma. ¿Qué es cada parte? ¿Por qué el payload se puede leer sin clave? ¿qué garantiza exactamente la firma (integridad) y qué no (confidencialidad)?]
+Base64 permite transportar bytes en formatos que esperan texto. Su alfabeto tiene 64 símbolos, así que cada símbolo representa seis bits. Tres bytes aportan 24 bits y se representan con cuatro símbolos. Si el bloque final contiene un solo byte, se emiten dos símbolos de datos y dos signos =. Si contiene dos bytes, se emiten tres símbolos y un signo =. Se completan con ceros los bits que faltan del último grupo de seis. En Base64 con relleno, B bytes ocupan 4 × techo(B / 3) caracteres. El aumento se aproxima al 33 % para entradas grandes y puede ser mayor para las pequeñas.
 
-# ATAQUES CLÁSICOS
-[PENDIENTE: 1) modificar el payload, 2) alg=none, 3) secreto débil por fuerza bruta offline. ¿Por qué falla cada uno contra un servidor bien hecho? Pruébalos en la pestaña ATACAR.]
+Al partir de texto, primero se codifica en bytes, por ejemplo con UTF-8. Una letra acentuada puede ocupar más de un byte. Al decodificar Base64 se recuperan los bytes, que pueden ser texto válido o datos binarios como una imagen. Base64url usa guion y guion bajo en lugar de + y /, y los formatos JOSE lo emplean sin relleno. Las dos variantes siguen siendo reversibles sin información secreta.
 
-# BUENAS PRÁCTICAS
-[PENDIENTE: secretos largos y aleatorios, caducidad corta (exp), lista blanca de algoritmos, no meter datos sensibles en el payload, ¿HS256 o RS256?]
+Base64 no es cifrado. Un cifrado protege la confidencialidad con una clave, mientras que la codificación sigue una tabla pública. También conviene distinguir confidencialidad de autenticidad: una firma digital permite comprobar la procedencia según la clave usada, y un código de autenticación de mensajes cumple una tarea parecida entre partes que comparten un secreto. Ambos permiten detectar alteraciones del contenido protegido.
+
+# Cómo funciona
+
+Un JWT transporta declaraciones, llamadas claims, sobre un sujeto o contexto. En un JWT protegido mediante JWS compacto suelen verse tres segmentos separados por puntos: cabecera, contenido y firma o código de autenticación. La cabecera indica el algoritmo en alg. El contenido puede llevar sub para identificar al sujeto, iss para el emisor, aud para el destinatario, exp para la caducidad y nbf para el instante antes del cual se rechaza el token. Los tiempos se expresan como segundos desde el inicio de la época Unix. El perfil de la aplicación define qué campos son obligatorios y cómo se interpretan.
+
+Con HS256, la tercera parte representa un HMAC calculado sobre las dos primeras partes codificadas, incluido el punto que las separa. Quien tenga el secreto compartido puede verificar y emitir tokens. Si cambia un rol de user a admin y conserva la etiqueta original, el mensaje cubierto por el HMAC cambia y la verificación falla. Una aplicación puede leer el contenido al decodificarlo y solo debe confiar en esas declaraciones tras comprobar la protección criptográfica y todas las condiciones que exige su perfil. Si necesita que el contenido quede oculto a quien vea el token, existe el formato JWE para cifrarlo.
+
+# Cómo lo explotan los atacantes
+
+Alg=none es un valor definido para un JWT sin protección criptográfica propia. El fallo aparece cuando un servicio que espera autenticación acepta ese valor porque lo ha leído en una cabecera controlada por quien presenta el token. Un verificador que omite la comprobación puede tomar por válido un rol inventado. Un verificador que exige HS256 y una etiqueta válida descarta ese caso. La elección del algoritmo permitido debe venir de la política del servidor.
+
+En la confusión RS256/HS256 intervienen dos tipos de clave. RS256 firma con una clave privada RSA y permite verificar con su clave pública. HS256 comparte la misma clave secreta entre emisor y verificador. Algunas implementaciones vulnerables aceptaban que la cabecera eligiera el algoritmo y podían interpretar la clave pública RSA como secreto HMAC. En ese caso, una clave destinada a ser pública acababa permitiendo generar etiquetas que el servicio aceptaba. Vincular cada clave al algoritmo y al uso esperado impide esa interpretación.
+
+Con un secreto débil, incluso un verificador que exige HS256 puede aceptar una falsificación. Quien tenga un token válido dispone del mensaje y del HMAC correspondiente, y puede comprobar conjeturas sobre la clave fuera de línea. Hashcat incluye el modo 16500 para JWT y permite evaluar candidatos sin enviar intentos al servicio. En un escenario con 18 posibles secretos y una selección entre esos 18, un diccionario que los incluya a todos encontrará el valor.
+
+Los tokens de portador también se pueden reutilizar si se roban. Un token sin exp puede seguir siendo aceptado indefinidamente si el servicio tampoco aplica revocación, retirada de claves ni límites de sesión. Incluso con caducidad, una copia robada puede funcionar hasta que expire o se revoque. Un token válido para otro destinatario o para otro flujo supone otro riesgo si el servicio solo comprueba la firma.
+
+# Cómo defenderte
+
+- Usa una biblioteca JOSE mantenida y configura los algoritmos y las claves permitidos por emisor y tipo de token. Rechaza alg=none en los flujos autenticados. Valida el emisor, la audiencia, la expiración y los demás requisitos del perfil antes de conceder permisos.
+
+- Para HS256 genera un secreto criptográficamente aleatorio de al menos 256 bits y guárdalo en un gestor de secretos. Separa claves por entorno y por uso. Si varios servicios solo necesitan verificar, una firma asimétrica permite distribuir la clave pública y reservar la privada al emisor.
+
+- Emite tokens de acceso de vida corta y aplica un mecanismo de revocación acorde al riesgo. Usa HTTPS. Evita poner tokens en URLs, logs o trazas. En aplicaciones web con sesión por cookie, aplica HttpOnly, Secure y una política SameSite adecuada, con protección frente a CSRF cuando corresponda.
+
+- Mantén contraseñas, secretos de API, datos de tarjetas y documentos identificativos fuera de la cabecera y el contenido de los JWT firmados. Guarda los datos sensibles en el servidor y usa un identificador opaco para referenciarlos. Evita conservar tokens de sesión en localStorage cuando una sesión gestionada por el servidor reduzca su exposición a scripts.
+
+# Para ampliar
+
+RFC 4648, The Base16, Base32, and Base64 Data Encodings — IETF
+
+RFC 7519, JSON Web Token (JWT) — IETF
+
+RFC 7518, JSON Web Algorithms (JWA) — IETF
+
+RFC 8725, JSON Web Token Best Current Practices — IETF
+
+Example hashes — hashcat Wiki

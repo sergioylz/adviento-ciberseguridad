@@ -1,10 +1,10 @@
-# ADVIENTO.SYS · Calendario de adviento de ciberseguridad
+# ADVIENTO.SYS - Calendario de adviento de ciberseguridad
 
-24 días, 24 herramientas. Cada una es un **programa en Python que se ejecuta en el navegador** (con [Pyodide](https://pyodide.org), Python compilado a WebAssembly): sin servidor, sin instalar nada, y con el código visible debajo de cada herramienta. La estética es un terminal CRT ámbar en ASCII.
+24 días, 24 herramientas. Cada una es un **programa en Python que se ejecuta en el navegador** (con [Pyodide](https://pyodide.org), Python compilado a WebAssembly): sin servidor, sin instalar nada, y con su teoría debajo y el código en un desplegable al final. La estética es un terminal CRT ámbar en ASCII.
 
 | Día | Herramienta | Qué hace |
 |---|---|---|
-| 1 | Laboratorio de contraseñas | Genera contraseñas y frases, descompone una contraseña en piezas predecibles y la ataca en vivo (diccionario y fuerza bruta) |
+| 1 | Laboratorio de contraseñas | Generador (caracteres, frases, PIN) y analizador que compara tu contraseña con las 10.000 más usadas en filtraciones reales |
 | 2 | Escáner de puertos | Red simulada de 4 máquinas: escaneos SYN/CONNECT/versión/UDP, paquetes en vivo, IDS y vista del defensor |
 | 3 | Laboratorio de hashes | Seis algoritmos, efecto avalancha bit a bit, verificación de archivos, sal y crackeo, PBKDF2 |
 | 4 | Base64 y JWT | Base64 paso a paso, decodificador de JWT y ataques (payload, `alg=none`, secreto débil) a un servidor simulado |
@@ -19,7 +19,7 @@ assets/days.js                   lista de días publicados (añade una línea po
 herramientas/NN-nombre/
   index.html                     la interfaz (solo dibuja)
   tool.py                        TODA la lógica, en Python
-  teoria.txt                     la explicación teórica (la escribe el autor con sus palabras)
+  teoria.txt                     la teoría (cómo funciona y cómo lo explotan los atacantes)
 tests/test_tools.py              comprobaciones de la lógica Python
 ```
 

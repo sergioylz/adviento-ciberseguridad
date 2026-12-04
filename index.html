@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ADVIENTO.SYS · Calendario de adviento de ciberseguridad</title>
+<title>ADVIENTO.SYS - Calendario de adviento de ciberseguridad</title>
 <meta name="description" content="24 días, 24 herramientas de ciberseguridad escritas en Python que corren en tu navegador.">
 <link rel="stylesheet" href="assets/crt.css">
 <style>
 h1.big{font-size:2.9em;line-height:1;margin:6px 0 4px}
 @media (max-width:760px){h1.big{font-size:2.2em}}
 </style></head>
-<body><div id="screen">
+<body><noscript><style>#screen{opacity:1!important}</style></noscript><div id="screen">
   <div class="topbar"><span>ADVIENTO.SYS v1.24</span><span id="fecha"></span></div>
   <div class="hero">
     <div>
       <h1 class="big" id="ttl"></h1>
-      <p class="sub">CALENDARIO DE CIBERSEGURIDAD · 1-24 DICIEMBRE · UNA HERRAMIENTA AL DÍA</p>
+      <p class="sub">CALENDARIO DE CIBERSEGURIDAD - 1-24 DICIEMBRE - UNA HERRAMIENTA AL DÍA</p>
       <pre id="boot"></pre>
-      <p style="max-width:56ch">Cada herramienta es un programa en <span class="hi">Python</span> que se ejecuta dentro de tu navegador, sin servidor y sin instalar nada. Debajo de cada una está su código: léelo, es la mitad del aprendizaje.</p>
+      <p style="max-width:56ch">Cada herramienta es un programa en <span class="hi">Python</span> que se ejecuta dentro de tu navegador, sin servidor y sin instalar nada. Debajo de cada una está su teoría y, al final, el código en un desplegable: léelo, es la mitad del aprendizaje.</p>
     </div>
     <pre id="art" aria-hidden="true"></pre>
   </div>
@@ -22,35 +22,35 @@ h1.big{font-size:2.9em;line-height:1;margin:6px 0 4px}
   <h2>ls calendario/</h2>
   <noscript><p class="warn">Necesitas JavaScript: las herramientas son Python ejecutándose en tu navegador.</p></noscript>
   <div class="cal" id="cal"></div>
-  <p class="legend">[ ] DISPONIBLE &nbsp; [░] BLOQUEADO &nbsp; · &nbsp; <span class="dim">CÓDIGO: github.com/sergioylz/adviento-ciberseguridad</span></p>
+  <p class="legend">[ ] DISPONIBLE &nbsp; [░] BLOQUEADO &nbsp; - &nbsp; <span class="dim">CÓDIGO: github.com/sergioylz/adviento-ciberseguridad</span></p>
 </div>
 
 <script type="module">
-import { DAYS, TOTAL } from "./assets/days.js";
-import { esc, sleep, typeInto, initLog, log } from "./assets/shell.js";
+import { DAYS, TOTAL, palette } from "./assets/days.js";
+import { esc, sleep, typeInto, initLog, log, setFx } from "./assets/shell.js";
 
-const hoy = new Date(), esDic = hoy.getMonth() === 11 && hoy.getDate() <= TOTAL, dia = esDic ? hoy.getDate() : null;
+setFx();
+const hoy = new Date(), esDic = hoy.getMonth() === 11 && hoy.getDate() <= TOTAL, dia = esDic ? hoy.getDate() : null, fin = esDic && dia >= TOTAL;
 const pad = (n) => String(n).padStart(2, "0");
 document.getElementById("fecha").textContent = hoy.toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
 
 /* ---- calendario ---- */
 document.getElementById("cal").innerHTML = Array.from({ length: TOTAL }, (_, i) => {
   const n = i + 1, d = DAYS.find((x) => x.n === n), hoyCls = n === dia ? " today" : "", marca = n === dia ? ' <span class="hoy">&lt;&lt; HOY</span>' : "";
-  return d ? `<a class="cell${hoyCls}" href="herramientas/${d.slug}/"><span class="n">[${pad(n)}]${marca}</span><span class="t">${esc(d.title)}</span></a>`
-           : `<div class="cell lock${hoyCls}"><span class="n">[${pad(n)}]${marca}</span><span>░░░░ BLOQUEADO</span></div>`;
+  return d ? `<a class="cell${hoyCls}" style="${palette(n)}" href="herramientas/${d.slug}/"><span class="n">[${pad(n)}]${marca}</span><span class="t">${esc(d.title)}</span></a>`
+           : `<div class="cell lock${hoyCls}" style="${palette(n)}"><span class="n">[${pad(n)}]${marca}</span><span>░░░░ BLOQUEADO</span></div>`;
 }).join("");
 
 /* ---- arranque tipo BIOS: se teclea carácter a carácter ---- */
 const boot = document.getElementById("boot");
-const lineas = ["BIOS ADVIENTO v1.24 ............ OK", "MONTANDO /herramientas ......... OK", "PYTHON (PYODIDE) ......... A DEMANDA",
-  `HERRAMIENTAS ................. ${DAYS.length}/${TOTAL}`, esDic ? `HOY .......................... DÍA ${pad(dia)}` : "HOY .......................... FUERA DE ADVIENTO"];
+const lineas = ["BIOS ADVIENTO v1.24 ............ OK", "MONTANDO /herramientas ......... OK",   `HERRAMIENTAS ................. ${DAYS.length}/${TOTAL}`, fin ? "ESTADO ....................... COMPLETADO" : esDic ? `HOY .......................... DÍA ${pad(dia)}` : "HOY .......................... FUERA DE ADVIENTO"];
 (async () => {
   initLog();
   await typeInto(document.getElementById("ttl"), "ADVIENTO.SYS", 60);
   for (const l of lineas) {
     for (const ch of l + "\n") { boot.textContent += ch; await sleep(ch === "\n" ? 90 : 10); }
   }
-  log("sistema listo. elige un día del calendario", "OK");
+  log(fin ? "calendario completado. gracias por seguirlo" : "sistema listo. elige un día del calendario", "OK");
 })();
 
 /* ---- árbol ASCII con nieve: solo caracteres, que saltan de celda en celda ---- */

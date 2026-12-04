@@ -1,5 +1,5 @@
 // Núcleo común: tira LOG, tecleo, carga de Python (Pyodide) y montaje de cada herramienta.
-import { DAYS, TOTAL } from "./days.js";
+import { DAYS, TOTAL, palette } from "./days.js";
 
 const PY_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 export const $ = (s, r = document) => r.querySelector(s);
@@ -8,6 +8,39 @@ export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pad = (n) => String(n).padStart(2, "0");
+
+/* ---------- efectos de entrada/salida (6 variantes) y paleta del día ---------- */
+export function setFx(day) {
+  const fx = day ?? Math.floor(Math.random() * 6);
+  if (day) document.documentElement.style.cssText += palette(day);
+  document.documentElement.dataset.fx = fx % 6;
+  if (reduce) return;
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.origin !== location.origin) return;
+    e.preventDefault();
+    $("#screen").classList.add("out");
+    setTimeout(() => (location.href = a.href), 380);
+  });
+  addEventListener("pageshow", (e) => e.persisted && $("#screen").classList.remove("out"));
+}
+
+/* ---------- globos de ayuda: <span class="tip" tabindex="0" data-tip="texto">i</span> ---------- */
+function initTips() {
+  const box = document.createElement("div");
+  box.id = "tipbox"; box.hidden = true; document.body.append(box);
+  const open = (el) => {
+    box.textContent = el.dataset.tip; box.hidden = false;
+    const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+    box.style.top = (r.bottom + h + 12 > innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8) + "px";
+  };
+  const t = (e) => e.target.closest?.(".tip");
+  document.addEventListener("mouseover", (e) => t(e) && open(t(e)));
+  document.addEventListener("mouseout", (e) => t(e) && (box.hidden = true));
+  document.addEventListener("focusin", (e) => t(e) && open(t(e)));
+  document.addEventListener("focusout", () => (box.hidden = true));
+}
 
 /* ---------- tira LOG: los "subtítulos" son salida de terminal ---------- */
 let logEl, logTok = 0;
@@ -85,8 +118,13 @@ function renderTheory(txt) {
    Aviso: los enteros de Python > 2^53 llegan como BigInt; las funciones devuelven str para eso. */
 export async function mountTool({ day, file, sub }) {
   const screen = $("#screen"), i = DAYS.findIndex((d) => d.n === day);
+  setFx(day);
+  initTips();
+  const prev = DAYS[i - 1], next = DAYS[i + 1];
   screen.insertAdjacentHTML("afterbegin",
     `<div class="topbar"><a href="../../">◄ ADVIENTO.SYS</a><span>DÍA ${pad(day)}/${TOTAL}</span></div>
+     <div class="nav top"><span>${prev ? `<a href="../${prev.slug}/">◄ DÍA ${pad(prev.n)}</a>` : ""}</span>
+     <span>${next ? `<a href="../${next.slug}/">DÍA ${pad(next.n)} ►</a>` : ""}</span></div>
      <h1 id="ttl"></h1><p class="sub">${esc(sub)}</p>`);
   typeInto($("#ttl"), "> " + file, 26);
   document.body.classList.add("loading");
@@ -101,14 +139,11 @@ export async function mountTool({ day, file, sub }) {
     py.runPython(src);
   } catch (e) { log(String(e.message || e), "ERR"); throw e; }
 
-  const theory = await fetch("teoria.txt").then((r) => (r.ok ? r.text() : "")).catch(() => "");
-  const prev = DAYS[i - 1], next = DAYS[i + 1];
+  const theory = (await fetch("teoria.txt").then((r) => (r.ok ? r.text() : "")).catch(() => "")).trim();
   screen.insertAdjacentHTML("beforeend",
-    `<h2>cat tool.py</h2><p class="dim">Toda la lógica de esta herramienta es este Python. Léelo: es el aprendizaje.</p>
-     <pre class="src">${highlight(src)}</pre>
-     <h2>cat teoria.txt</h2><div class="theory">${renderTheory(theory || "# TEORÍA\n[PENDIENTE: escríbela con tus palabras en teoria.txt]")}</div>
-     <div class="nav"><span>${prev ? `<a href="../${prev.slug}/">◄ DÍA ${pad(prev.n)}</a>` : ""}</span>
-     <span>${next ? `<a href="../${next.slug}/">DÍA ${pad(next.n)} ►</a>` : ""}</span></div>`);
+    (theory ? `<h2>teoria</h2><div class="theory">${renderTheory(theory)}</div>` : "") +
+    `<details class="code"><summary>cat tool.py</summary>
+     <p class="dim">Toda la lógica de esta herramienta es este Python.</p><pre class="src">${highlight(src)}</pre></details>`);
   document.body.classList.remove("loading");
   log("herramienta cargada. todo se ejecuta en tu navegador", "OK");
 

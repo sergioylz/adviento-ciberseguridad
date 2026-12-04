@@ -1,4 +1,4 @@
-"""Día 4 · Base64 y JWT.
+"""Día 4 - Base64 y JWT.
 Base64 no es cifrado: es otro alfabeto. Y un JWT solo está FIRMADO, no oculto. Aquí lo desmontamos y lo atacamos
 (contra un servidor simulado: nada sale de tu navegador)."""
 import base64
@@ -36,11 +36,24 @@ def pasos(texto):
         bits += "0" * (-len(bits) % 6)  # se rellena con ceros hasta múltiplo de 6
         sextetos = [bits[j:j + 6] for j in range(0, len(bits), 6)]
         chars = "".join(ALFABETO[int(s, 2)] for s in sextetos)
-        grupos.append({"bytes": [{"car": chr(b) if 32 <= b < 127 else "·", "bits": f"{b:08b}"} for b in g],
+        grupos.append({"bytes": [{"car": chr(b) if 32 <= b < 127 else ".", "bits": f"{b:08b}"} for b in g],
                        "sextetos": [{"bits": s, "n": int(s, 2), "car": ALFABETO[int(s, 2)]} for s in sextetos],
                        "relleno": "=" * (4 - len(chars))})
     completo = base64.b64encode(datos).decode()
-    return {"grupos": grupos, "truncado": len(datos) > 24, "base64": completo,
+    secuencia = []
+    if grupos:
+        primero = grupos[0]
+        for i, b in enumerate(primero["bytes"], 1):
+            secuencia.append({"marca": f"byte-{i}", "texto": f"Paso 1: byte {i} → {b['bits']}. Cada byte aporta 8 bits."})
+        for i, s in enumerate(primero["sextetos"], 1):
+            division = ("Los 24 bits se cortan en 4 grupos de 6 bits."
+                        if len(primero["bytes"]) == 3 else
+                        "El bloque final es corto. Se añaden ceros si faltan bits para cerrar el último grupo.")
+            secuencia.append({"marca": f"bits-{i}", "texto": f"Paso 2: {division} Grupo {i} → {s['bits']}."})
+            secuencia.append({"marca": f"car-{i}", "texto": f"Paso 3: {s['bits']} → posición {s['n']} del alfabeto → {s['car']}."})
+        if primero["relleno"]:
+            secuencia.append({"marca": "relleno", "texto": f"Paso 4: {primero['relleno']} completa los cuatro caracteres del bloque."})
+    return {"grupos": grupos, "secuencia": secuencia, "truncado": len(datos) > 24, "base64": completo,
             "url": base64.urlsafe_b64encode(datos).decode().rstrip("="), "bytes": len(datos), "largo": len(completo)}
 
 
@@ -88,6 +101,11 @@ def ejemplo(secreto):
                   {"sub": "1234", "name": "Sergio", "rol": "admin", "iat": ahora, "exp": ahora + 3600}, secreto)
 
 
+def segmentos(token):
+    """Separa el texto para el visor, incluso durante la edición."""
+    return token.strip().split(".", 2)
+
+
 def analizar(token):
     try:
         cab, pay, p = _partes(token)
@@ -103,7 +121,10 @@ def analizar(token):
     for k, v in pay.items():
         extra = ""
         if k in ("exp", "nbf", "iat") and isinstance(v, (int, float)):
-            extra = _fecha(v) + (" · EXPIRADO" if k == "exp" and v < ahora else "")
+            try:
+                extra = _fecha(v) + (" - EXPIRADO" if k == "exp" and v < ahora else "")
+            except (OverflowError, OSError, ValueError):
+                extra = "Fecha fuera de rango"
         claims.append({"clave": k, "valor": json.dumps(v, ensure_ascii=False), "sentido": CLAIMS.get(k, ""), "extra": extra})
         if k.lower() in SENSIBLES:
             alertas.append(f"CRÍTICO: '{k}' en el payload. El payload NO está cifrado: lo lee cualquiera.")

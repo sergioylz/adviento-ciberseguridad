@@ -23,11 +23,13 @@ def test_dia1_contrasenas():
     assert t.analizar("P4ssw0rd")["reales"] < 15        # l33t sobre una contraseña típica
     assert t.analizar("Kx9#mQ2$vL7!zR4p")["nivel"] == 3
     assert t.analizar("")["vacio"]
-    t.iniciar_ataque("Sol2024!", "dicc")
-    while not (s := t.paso_ataque(5000))["encontrado"] and not s["agotado"]:
-        pass
-    assert s["encontrado"]
-    assert "error" in t.iniciar_ataque("hola12", "bruta")  # demasiado largo para verlo en vivo
+    lista = Path(RAIZ / "01-generador-contrasenas" / "comunes.txt").read_text(encoding="utf-8")
+    t.cargar_comunes(lista)
+    assert len(t.pin(6)["texto"]) == 6 and t.pin(6)["texto"].isdigit()
+    assert t.pronunciable(4)["texto"]
+    assert str(t.analizar("password")["comunes"]["exacta"]["puesto"]) == "1"
+    assert t.analizar("Kx9#mQ2$vL7!zR4p")["comunes"]["exacta"] is None
+    assert t.analizar("Summer2024!")["comunes"]["variante"] or t.analizar("Summer2024!")["comunes"]["normalizada"]
 
 
 def test_dia2_puertos():

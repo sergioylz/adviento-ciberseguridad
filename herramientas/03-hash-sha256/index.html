@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Día 3 · Laboratorio de hashes</title>
+<title>Día 3 - Laboratorio de hashes</title>
 <link rel="stylesheet" href="../../assets/crt.css">
 </head>
 <body><div id="screen">
@@ -12,40 +12,81 @@
   </div>
 
   <div class="pane box" id="has">
-    <h3>Texto</h3>
+    <p class="dim">Un hash o huella es un resumen digital de longitud fija.<br>
+      Escribe un texto y verás su huella SHA-256. Cambia una letra y fíjate en cuánto cambia.</p>
+    <label for="h-in">Texto que quieres hashear</label>
     <textarea id="h-in" spellcheck="false">hola</textarea>
+    <h3>Estas son las huellas de tu texto</h3>
+    <p class="dim">En ambas tablas, ALGORITMO indica el método de cálculo. ESTADO indica si se conocen colisiones prácticas.
+      BITS indica la longitud de la huella y HUELLA muestra el resultado con dígitos del 0 al 9 y letras de la a a la f (hexadecimal).</p>
     <table class="kv" id="h-t"></table>
-    <h3>Archivo (se procesa en tu navegador, no se sube)</h3>
+    <label for="h-file">Archivo que quieres comprobar (se procesa en tu navegador)</label>
     <input type="file" id="h-file">
-    <div class="dim" id="h-fname"></div>
-    <table class="kv" id="h-ft"></table>
-    <h3>Verificar integridad</h3>
-    <input type="text" id="h-exp" placeholder="pega aquí el hash publicado (MD5, SHA-1, SHA-256 o SHA-512)" spellcheck="false">
-    <div id="h-chk" style="margin-top:8px"></div>
+    <div id="h-file-results" hidden>
+      <h3>Estas son las huellas de tu archivo</h3>
+      <div class="dim" id="h-fname"></div>
+      <table class="kv" id="h-ft"></table>
+    </div>
+    <h3>¿Coincide con la huella publicada?</h3>
+    <p class="dim">Verificar una descarga es comparar la huella publicada con la que calculas a partir del archivo.
+      Usa SHA-256 y una referencia de confianza. Si coinciden, puedes confiar en que el contenido es el esperado.
+      Si no seleccionas un archivo, la comparación usa el texto de arriba.</p>
+    <label for="h-exp">Huella publicada (MD5, SHA-1, SHA-256 o SHA-512)
+      <span class="tip" tabindex="0" data-tip="La herramienta elige entre estos cuatro métodos según la longitud de la huella. Comprueba que el método coincide con el que indica la fuente.">i</span></label>
+    <input type="text" id="h-exp" spellcheck="false">
+    <div id="h-chk" role="status" style="margin-top:8px"></div>
   </div>
 
   <div class="pane box" id="ava" hidden>
+    <p class="dim">Una huella o hash es un resumen digital de longitud fija.<br>
+      Escribe un texto y elige qué bit (un 0 o un 1) cambiar. Fíjate en cuántas posiciones cambian entre las dos huellas.</p>
     <div class="grid2">
       <label>TEXTO <input type="text" id="v-in" value="hola" spellcheck="false"></label>
       <label>ALGORITMO <select id="v-alg"><option value="sha256">SHA-256</option><option value="md5">MD5</option><option value="sha1">SHA-1</option><option value="sha512">SHA-512</option></select></label>
     </div>
-    <label>BIT A INVERTIR: <b id="v-bv">0</b> <input type="range" id="v-bit" min="0" max="31" value="0"></label>
+    <label for="v-bit">BIT A INVERTIR <b id="v-bv">0</b>
+      <span class="tip" tabindex="0" data-tip="La posición 0 es el bit de menor valor del primer byte. Invertirlo cambia un 0 por un 1 o un 1 por un 0.">i</span></label>
+    <input type="range" id="v-bit" min="0" max="31" value="0">
     <div class="row"><button id="v-rnd">[ BIT AL AZAR ]</button></div>
-    <div class="dim">ENTRADA (hex): <span id="v-e1"></span><br>MODIFICADA (hex): <span id="v-e2"></span></div>
-    <h3>Huella A (original)</h3><div class="out" id="v-ha"></div><div id="v-ca"></div>
-    <h3>Huella B (un bit distinto) · los bits que cambian aparecen en inverso</h3><div class="out" id="v-hb"></div><div id="v-cb"></div>
-    <div class="meter" id="v-res" style="margin-top:12px"></div>
+    <div id="v-results">
+      <h3>Los bytes antes y después del cambio
+        <span class="tip" tabindex="0" data-tip="Cada pareja de caracteres hexadecimales representa un byte, es decir, ocho bits del texto codificado.">i</span></h3>
+      <div class="dim">Entrada original → <span id="v-e1"></span><br>Entrada modificada → <span id="v-e2"></span></div>
+      <p class="dim">Las dos cuadrículas muestran las huellas como series de 0 y 1. Compara las celdas que ocupan la misma posición.</p>
+      <h3>Huella A del texto original</h3><div class="out" id="v-ha"></div><div id="v-ca"></div>
+      <h3>Huella B tras cambiar un bit de la entrada</h3><div class="out" id="v-hb"></div><div id="v-cb"></div>
+      <h3>Las celdas con fondo brillante son los bits que cambiaron</h3>
+      <p class="dim">El recuento indica en cuántas posiciones difieren las dos huellas, de un total de 256 con SHA-256.
+        Se espera cerca del 50 %.
+        <span class="tip" tabindex="0" data-tip="Tras cambiar un bit de la entrada, cada bit de una buena huella tiene aproximadamente la misma probabilidad de cambiar que de quedarse igual. Por eso se espera que cambie cerca de la mitad, aunque la cifra varía.">i</span></p>
+    </div>
+    <div class="meter" id="v-res" role="status"></div>
   </div>
 
   <div class="pane box" id="sal" hidden>
-    <div class="row"><label style="margin:0">CÓMO GUARDA LAS CONTRASEÑAS LA WEB:</label>
-      <select id="s-modo" style="width:auto"><option value="plano">SHA-256 a pelo</option><option value="sal">SHA-256 con sal</option><option value="pbkdf2">PBKDF2 (lento a propósito)</option></select></div>
-    <p class="dim">Imagina que alguien ha robado esta tabla. Su trabajo ahora: averiguar las contraseñas a partir de los hashes.</p>
-    <table class="kv"><thead><tr><th>USUARIO</th><th>SAL</th><th>HASH</th><th>CONTRASEÑA</th></tr></thead><tbody id="s-rows"></tbody></table>
+    <p class="dim">Un hash es una huella calculada a partir de la contraseña. Aquí verás cómo podría quedar expuesta en una filtración ficticia.<br>
+      Elige cómo se guardan las contraseñas, prueba el diccionario y compara los resultados al cambiar de método.</p>
+    <label for="s-modo">Cómo guarda las contraseñas la web
+      <span class="tip" tabindex="0" data-tip="PBKDF2 usa la contraseña y la sal para calcular un valor de comprobación. Repite el cálculo interno muchas veces para encarecer cada intento.">i</span></label>
+    <select id="s-modo"><option value="plano">SHA-256 sin sal</option><option value="sal">SHA-256 con sal</option><option value="pbkdf2">PBKDF2 (lento a propósito)</option></select>
+    <h3>Esto es lo que ve un atacante en la filtración simulada</h3>
+    <p class="dim">Cada fila contiene un usuario ficticio y el comienzo de la huella que la web guarda para comprobar su contraseña.
+      La sal es un valor aleatorio que se guarda junto a la huella. Dos cuentas del mismo grupo tienen una huella idéntica.
+      La última columna pertenece a la simulación y muestra si el diccionario encontró la contraseña.</p>
+    <table class="kv"><thead><tr><th scope="col">USUARIO</th>
+      <th scope="col">SAL <span class="tip" tabindex="0" data-tip="La sal es un valor público que interviene en el cálculo. Con sales distintas, una misma contraseña produce huellas distintas.">i</span></th>
+      <th scope="col">HUELLA</th><th scope="col">GRUPO</th><th scope="col">CONTRASEÑA ENCONTRADA</th></tr></thead><tbody id="s-rows"></tbody></table>
+    <p class="dim">Crackear con diccionario prueba una lista de contraseñas de ejemplo y busca cuáles producen las huellas de esta tabla.</p>
     <div class="row"><button id="s-go">[ CRACKEAR CON DICCIONARIO ]</button><button id="s-bench">[ MEDIR VELOCIDAD DE ESTE NAVEGADOR ]</button></div>
-    <div id="s-res"></div>
-    <table class="kv" id="s-bt"></table>
-    <div id="s-bn" class="dim"></div>
+    <div id="s-res" role="status"></div>
+    <div id="s-speed" hidden>
+      <h3>Esta es la velocidad de cada método en tu navegador</h3>
+      <p class="dim">La tabla estima cuántos cálculos completos hace cada método en un segundo.
+        PBKDF2 tarda más a propósito. Sus iteraciones multiplican el trabajo que requiere cada intento de adivinar una contraseña.
+        <span class="tip" tabindex="0" data-tip="Las iteraciones son las vueltas del cálculo interno. La demo usa 2.000 para que puedas apreciar el efecto en el navegador.">i</span></p>
+      <table class="kv" id="s-bt"></table>
+      <div id="s-bn" class="dim"></div>
+    </div>
   </div>
 </section>
 </div>
@@ -58,9 +99,13 @@ const call = await mountTool({ day: 3, file: "laboratorio_hashes.py",
 tabs();
 
 /* ---- 1. hashear y verificar ---- */
-const tabla = (r) => `<thead><tr><th>ALGORITMO</th><th>ESTADO</th><th>HUELLA</th></tr></thead><tbody>${r.filas.map((f) =>
-  `<tr><td>${f.nombre}<span class="small">${f.bits} bits</span></td><td><span class="${f.estado === "ROTO" ? "ko" : "ok"}">${f.estado}</span></td>
-   <td style="word-break:break-all">${f.hex}<span class="small">${esc(f.nota)}</span></td></tr>`).join("")}</tbody>`;
+const tabla = (r) => `<thead><tr>
+  <th scope="col">ALGORITMO <span class="tip" tabindex="0" data-tip="Es el método que convierte una entrada en una huella. Cada método produce siempre la misma huella para los mismos bytes.">i</span></th>
+  <th scope="col">ESTADO <span class="tip" tabindex="0" data-tip="Roto significa que se conocen formas prácticas de generar dos entradas diferentes con la misma huella. Seguro significa que no se conoce ninguna colisión práctica.">i</span></th>
+  <th scope="col">BITS <span class="tip" tabindex="0" data-tip="Indica cuántos ceros y unos forman la huella. Cada carácter hexadecimal representa cuatro bits.">i</span></th>
+  <th scope="col">HUELLA</th></tr></thead><tbody>${r.filas.map((f) =>
+  `<tr><td>${f.nombre}</td><td><span class="${f.estado === "ROTO" ? "ko" : "ok"}">${f.estado}</span></td>
+   <td>${f.bits}</td><td style="word-break:break-all">${f.hex}<span class="small">${esc(f.nota)}</span></td></tr>`).join("")}</tbody>`;
 let archivo = null;
 function textoHash() { $("#h-t").innerHTML = tabla(call("hashes", $("#h-in").value)); verifica(); }
 function verifica() {
@@ -68,9 +113,8 @@ function verifica() {
   if (!exp) { el.textContent = ""; return; }
   const r = call("verificar", exp, archivo ?? $("#h-in").value);
   el.innerHTML = r.error ? `<span class="warn">${esc(r.error)}</span>`
-    : (r.coincide ? `<span class="ok">[ OK ]</span> coincide (${r.algoritmo}): ${archivo ? "el archivo es el original" : "el texto es el esperado"}`
-                  : `<span class="ko">[ FAIL ]</span> no coincide: ${archivo ? "el archivo ha cambiado o no es el esperado" : "el texto no es el esperado"}`) +
-    (r.real ? `<span class="small">calculado: ${r.real}</span>` : "");
+    : `<span class="${r.coincide ? "ok" : "ko"}">${r.coincide ? "COINCIDE" : "NO COINCIDE"}</span>
+       <span class="small">Huella calculada (${r.algoritmo}) → ${r.real}</span>`;
 }
 $("#h-in").addEventListener("input", textoHash);
 $("#h-exp").addEventListener("input", verifica);
@@ -80,6 +124,7 @@ $("#h-file").addEventListener("change", async (e) => {
   archivo = new Uint8Array(await f.arrayBuffer());
   $("#h-fname").textContent = `${f.name} (${f.size.toLocaleString("es-ES")} bytes)`;
   $("#h-ft").innerHTML = tabla(call("hashes", archivo));
+  $("#h-file-results").hidden = false;
   verifica(); log("huellas del archivo listas", "OK");
 });
 textoHash();
@@ -89,13 +134,14 @@ const celdas = (bits, dif, marcar) => `<div class="cells">${[...bits].map((b, i)
   `<span class="${b === "1" ? "on" : ""} ${marcar && dif[i] === "1" ? "diff" : ""}">${b}</span>`).join("")}</div>`;
 function avalancha() {
   const r = call("avalancha", $("#v-in").value, $("#v-bit").value, $("#v-alg").value);
+  $("#v-results").hidden = $("#v-bit").disabled = $("#v-rnd").disabled = Boolean(r.error);
   if (r.error) { $("#v-res").textContent = r.error; return; }
   $("#v-bit").max = r.max_bit; $("#v-bv").textContent = r.bit;
   $("#v-e1").textContent = r.entrada_hex; $("#v-e2").textContent = r.modificado_hex;
   $("#v-ha").textContent = r.hex_a; $("#v-hb").textContent = r.hex_b;
   $("#v-ca").innerHTML = celdas(r.bits_a, r.dif, false); $("#v-cb").innerHTML = celdas(r.bits_b, r.dif, true);
   const pct = ((r.n_dif / r.total) * 100).toFixed(1), n = Math.round((r.n_dif / r.total) * 32);
-  $("#v-res").textContent = `1 bit de entrada → ${r.n_dif} de ${r.total} bits de salida cambian (${pct} %)\n[${"█".repeat(n)}${"░".repeat(32 - n)}] lo ideal: ~50 %`;
+  $("#v-res").textContent = `1 bit de entrada → ${r.n_dif} bits distintos de ${r.total} (${pct} %)\n[${"█".repeat(n)}${"░".repeat(32 - n)}]`;
 }
 ["v-in", "v-bit", "v-alg"].forEach((id) => $("#" + id).addEventListener("input", avalancha));
 $("#v-rnd").onclick = () => { $("#v-bit").value = Math.floor(Math.random() * (+$("#v-bit").max + 1)); avalancha(); };
@@ -103,14 +149,15 @@ avalancha();
 
 /* ---- 3. sal y crackeo ---- */
 const NOTAS = {
-  plano: "SIN sal una sola tabla de hashes sirve para TODOS los usuarios, y quien repite contraseña repite hash (marcados ≡).",
-  sal: "CON sal el mismo password da hashes distintos y hay que calcular por usuario. Pero SHA-256 sigue siendo rapidísimo.",
-  pbkdf2: "PBKDF2 repite el hash miles de veces: guardar/verificar sigue siendo barato para ti, pero cada intento del atacante cuesta MUCHO.",
+  plano: "Sin sal, las cuentas con la misma contraseña comparten grupo.",
+  sal: "Con sal, las cuentas con la misma contraseña ya no comparten grupo. SHA-256 sigue siendo rápido.",
+  pbkdf2: "PBKDF2 combina la sal con un cálculo repetido para que cada prueba lleve más tiempo.",
 };
 const LETRAS = "ABCDEFGH";
 function filas(r, reveladas = new Set()) {
   $("#s-rows").innerHTML = r.filas.map((f, i) => `<tr><td>${esc(f.usuario)}</td><td>${f.sal || "—"}</td>
-    <td style="word-break:break-all">${f.hash.slice(0, 28)}…${f.grupo !== null ? ` <span class="inv">≡${LETRAS[f.grupo]}</span>` : ""}</td>
+    <td style="word-break:break-all">${f.hash.slice(0, 28)}…</td>
+    <td>${f.grupo !== null ? `<span class="inv">${LETRAS[f.grupo]}</span>` : "—"}</td>
     <td>${reveladas.has(i) ? (f.clave ? `<span class="ok">${esc(f.clave)}</span>` : '<span class="dim">no está en el diccionario</span>') : "?"}</td></tr>`).join("");
 }
 function nueva() {
@@ -123,16 +170,19 @@ $("#s-go").onclick = async () => {
   await sleep(60); // deja pintar el log antes de bloquear con el cálculo
   const r = call("crackear"), vistas = new Set();
   for (let i = 0; i < r.filas.length; i++) { vistas.add(i); filas(r, vistas); await sleep(r.filas[i].clave ? 260 : 80); }
-  $("#s-res").innerHTML = `<b class="hi">${r.encontradas} de ${r.total}</b> contraseñas crackeadas · ${r.calculos} hashes calculados en ${r.segundos} s<br><span class="dim">${NOTAS[$("#s-modo").value]}</span>`;
+  $("#s-res").innerHTML = `<h3>Esto es lo que encontró el diccionario</h3>
+    <b class="hi">${r.encontradas} de ${r.total}</b> contraseñas encontradas - ${r.calculos} cálculos de huellas en ${r.segundos.toLocaleString("es-ES")} s<br>
+    <span class="dim">${NOTAS[$("#s-modo").value]}</span>`;
   log(`${r.encontradas}/${r.total} contraseñas recuperadas`, r.encontradas ? "OK" : "LOG");
   $("#s-go").disabled = false;
 };
 $("#s-bench").onclick = async () => {
   $("#s-bench").disabled = true; log("midiendo velocidad (0,6 s)..."); await sleep(60);
   const r = call("benchmark", 0.2);
-  $("#s-bt").innerHTML = `<thead><tr><th>ALGORITMO</th><th>HASHES POR SEGUNDO (aquí)</th></tr></thead><tbody>${
+  $("#s-bt").innerHTML = `<thead><tr><th scope="col">MÉTODO</th><th scope="col">CÁLCULOS POR SEGUNDO</th></tr></thead><tbody>${
     r.map((x) => `<tr><td>${esc(x.nombre)}</td><td>${x.por_segundo.toLocaleString("es-ES")}</td></tr>`).join("")}</tbody>`;
-  $("#s-bn").textContent = `Aquí SHA-256 sale ~${Math.round(r[1].por_segundo / r[2].por_segundo).toLocaleString("es-ES")} veces más rápido que PBKDF2. Teóricamente PBKDF2 hace 2.000 vueltas de HMAC por intento (2.000 × más trabajo; sale más porque va en Python puro). Con las 600.000 vueltas que se recomiendan hoy, cada intento del atacante cuesta 600.000 × más.`;
-  $("#s-bench").disabled = false; log("benchmark listo", "OK");
+  $("#s-bn").textContent = "Las cifras dependen del dispositivo y de la implementación. En esta demo, el bucle de PBKDF2 está escrito en Python.";
+  $("#s-speed").hidden = false;
+  $("#s-bench").disabled = false; log("medición lista", "OK");
 };
 </script></body></html>

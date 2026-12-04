@@ -1,12 +1,11 @@
-"""Día 1 · Laboratorio de contraseñas.
+"""Día 1 - Laboratorio de contraseñas.
 Este archivo se ejecuta tal cual en tu navegador (Pyodide = Python compilado a WebAssembly).
 La página solo dibuja: todo el cálculo está aquí."""
-import itertools
 import math
 import re
 import secrets
 import string
-import time
+from functools import lru_cache
 
 # ---------------------------------------------------------------- datos
 SIMBOLOS = "!@#$%^&*()-_=+[]{};:,.?"
@@ -20,7 +19,7 @@ PALABRAS = (
     "piedra pino plata playa pluma polen pozo prado puente puerto queso rama raton rayo remo rio roble "
     "roca rosa sal selva sierra sol tigre tinta torre trigo trueno valle vela viento volcan zorro"
 ).split()
-# Contraseñas que cualquier atacante prueba primero (mini-lista; las reales tienen millones).
+# Lista breve para detectar patrones incluso cuando el archivo local no está disponible.
 COMUNES = (
     "123456 password 123456789 12345678 12345 qwerty abc123 111111 123123 iloveyou admin welcome monkey "
     "dragon letmein football contrasena password1 qwerty123 1q2w3e4r sunshine princess master hola1234 "
@@ -29,86 +28,182 @@ COMUNES = (
     "david javier daniel pablo laura sofia lucas ana juan verano invierno futbol"
 ).split()
 SECUENCIAS = ["abcdefghijklmnopqrstuvwxyz", "0123456789", "qwertyuiop", "asdfghjkl", "zxcvbnm", "qazwsxedc"]
-LEET = {"a": "4", "e": "3", "i": "1", "o": "0", "s": "5"}
-LEET_TAB = str.maketrans(LEET)  # texto -> l33t
 LEET_INV = str.maketrans({"4": "a", "@": "a", "3": "e", "1": "i", "0": "o", "5": "s", "$": "s", "7": "t"})
 VOCABULARIO = 20_000  # cuántas palabras asumimos en un diccionario real
 SEGUNDOS_ANIO = 31_536_000
 
-# Atacantes: intentos por segundo (órdenes de magnitud, no cifras exactas)
+LIMITE_COMUNES = 10_000
+_comunes = {}
+SUFIJO = re.compile(r"(?:[0-9]{1,6}[^\w\s]*|[^\w\s]+)$")
+RITMO_RAPIDO = 100_000_000_000
 ATACANTES = [
     ("Web con límite de intentos", 10),
-    ("Web sin límite", 1_000),
-    ("Offline · hash lento (bcrypt)", 20_000),
-    ("Offline · GPU · hash rápido (MD5)", 100_000_000_000),
+    ("Web sin límite de intentos", 1_000),
+    ("Offline - hash lento (bcrypt)", 20_000),
+    ("Offline - hash rápido (MD5) en GPU", RITMO_RAPIDO),
 ]
 
 
-# ---------------------------------------------------------------- utilidades
+def _entero(numero):
+    return f"{numero:,}".replace(",", ".")
+
+
 def humano(segundos):
     """Convierte segundos en una frase legible."""
     if segundos < 1:
         return "menos de 1 segundo"
-    for nombre, d in (("años", SEGUNDOS_ANIO), ("días", 86_400), ("horas", 3_600), ("minutos", 60), ("segundos", 1)):
-        if segundos >= d:
-            v = segundos / d
-            if nombre == "años" and v >= 1e9:
-                return f"{v:.1e} años"
-            return (f"{v:,.1f}" if v < 10 else f"{v:,.0f}").replace(",", ".") + f" {nombre}"
-
-
-def barra(bits, ancho=32):
-    lleno = min(ancho, round(bits / 128 * ancho))
-    return "█" * lleno + "░" * (ancho - lleno)
+    for nombre, unidad in (("año", SEGUNDOS_ANIO), ("día", 86_400), ("hora", 3_600),
+                           ("minuto", 60), ("segundo", 1)):
+        if segundos >= unidad:
+            valor = segundos / unidad
+            if valor >= 1e9:
+                mantisa, exponente = f"{valor:.1e}".split("e")
+                return f"{mantisa.replace('.', ',')} × 10^{int(exponente)} años"
+            cifra = round(valor, 1) if valor < 10 else round(valor)
+            cantidad = _entero(int(cifra)) if cifra == int(cifra) else str(cifra).replace(".", ",")
+            plural = nombre + ("s" if cifra != 1 else "")
+            return f"{cantidad} {plural}"
 
 
 def nivel(bits):
-    """0 muy débil · 1 débil · 2 aceptable · 3 fuerte"""
+    """0 muy débil - 1 débil - 2 aceptable - 3 fuerte."""
     return 0 if bits < 36 else 1 if bits < 60 else 2 if bits < 80 else 3
 
 
-def _fila(nombre, velocidad, segundos):
-    return {"nombre": nombre, "vel": f"{velocidad:,}/s".replace(",", "."), "tiempo": humano(segundos)}
-
-
 def tiempos(bits):
-    """Tiempo MEDIO de romperla (la mitad del espacio) para cada tipo de atacante."""
-    medio = 2.0 ** min(bits, 1000) / 2
-    return [_fila(n, v, medio / v) for n, v in ATACANTES]
+    """Calcula el tiempo medio de probar un espacio de 2^bits candidatos."""
+    medio = (2.0 ** bits + 1) / 2
+    return [{"nombre": nombre, "vel": f"{_entero(ritmo)}/s", "tiempo": humano(medio / ritmo)}
+            for nombre, ritmo in ATACANTES]
 
 
-# ---------------------------------------------------------------- 1. generar
-def generar(longitud, simbolos, sin_parecidos):
-    """Contraseña aleatoria. secrets usa el generador criptográfico del sistema; `random` NO sirve aquí."""
-    alfabeto = string.ascii_letters + string.digits + (SIMBOLOS if simbolos else "")
-    if sin_parecidos:
-        alfabeto = "".join(c for c in alfabeto if c not in PARECIDOS)
-    clave = "".join(secrets.choice(alfabeto) for _ in range(longitud))
-    combinaciones = len(alfabeto) ** longitud  # entero exacto: Python no desborda
-    bits = longitud * math.log2(len(alfabeto))
+def _resumen(combinaciones):
+    bits = math.log2(combinaciones)
     return {
-        "texto": clave, "alfabeto": len(alfabeto), "bits": bits, "barra": barra(bits), "nivel": nivel(bits),
-        "combinaciones": f"{float(combinaciones):.2e}", "cifras": len(str(combinaciones)), "tiempos": tiempos(bits),
+        "nivel": nivel(bits), "bits": round(bits, 1), "combinaciones": _entero(combinaciones),
+        "tiempo": humano((combinaciones + 1) / (2 * RITMO_RAPIDO)),
     }
 
 
+def generar(longitud, simbolos, sin_parecidos, minusculas=True, mayusculas=True,
+            digitos=True, excluir="", garantizar=False):
+    """Elige uniformemente entre las claves que cumplen las opciones."""
+    if type(longitud) is not int or not 1 <= longitud <= 128:
+        return {"error": "Elige una longitud de 1 a 128 caracteres."}
+    opciones = ((minusculas, string.ascii_lowercase), (mayusculas, string.ascii_uppercase),
+                (digitos, string.digits), (simbolos, SIMBOLOS))
+    vetados = set(excluir + (PARECIDOS if sin_parecidos else ""))
+    clases = ["".join(c for c in grupo if c not in vetados) for activa, grupo in opciones if activa]
+    if not any(clases):
+        return {"error": "Deja disponible al menos un carácter."}
+    if garantizar and (not all(clases) or longitud < len(clases)):
+        return {"error": "Cada clase marcada necesita un carácter disponible y una posición."}
+    alfabeto = "".join(clases)
+    if not garantizar:
+        clave = "".join(secrets.choice(alfabeto) for _ in range(longitud))
+        return {"texto": clave, **_resumen(len(alfabeto) ** longitud)}
+
+    # Cada rama se pesa por sus terminaciones válidas para elegir sin sesgo.
+    @lru_cache(maxsize=None)
+    def contar(restantes, faltan):
+        if not faltan:
+            return len(alfabeto) ** restantes
+        if not restantes:
+            return 0
+        return sum(len(clase) * contar(restantes - 1, faltan & ~(1 << i))
+                   for i, clase in enumerate(clases))
+
+    faltan = (1 << len(clases)) - 1
+    combinaciones = contar(longitud, faltan)
+    indice = secrets.randbelow(combinaciones)
+    clave = []
+    for restantes in range(longitud - 1, -1, -1):
+        for i, clase in enumerate(clases):
+            nuevas_faltantes = faltan & ~(1 << i)
+            por_caracter = contar(restantes, nuevas_faltantes)
+            bloque = len(clase) * por_caracter
+            if indice < bloque:
+                posicion, indice = divmod(indice, por_caracter)
+                clave.append(clase[posicion])
+                faltan = nuevas_faltantes
+                break
+            indice -= bloque
+    return {"texto": "".join(clave), **_resumen(combinaciones)}
+
+
 def frase(palabras, separador, mayusculas, numero):
-    """Passphrase: palabras elegidas al azar. Cada palabra aporta log2(tamaño de la lista) bits."""
-    elegidas = [secrets.choice(PALABRAS) for _ in range(palabras)]
+    """Elige palabras con reemplazo y, opcionalmente, un número de dos cifras."""
+    if type(palabras) is not int or not 3 <= palabras <= 16:
+        return {"error": "Elige de 3 a 16 palabras."}
+    if not re.fullmatch(r"[^a-zA-Z0-9]{0,3}", separador):
+        return {"error": "Usa hasta tres espacios o símbolos como separador."}
+    # Sin separador, esta lista permite recuperar cada palabra sin ambigüedad.
+    lista = PALABRAS if separador else [
+        p for p in PALABRAS if not any(q != p and p.startswith(q) for q in PALABRAS)
+    ]
+    elegidas = [secrets.choice(lista) for _ in range(palabras)]
     if mayusculas:
         elegidas = [p.capitalize() for p in elegidas]
     texto = separador.join(elegidas)
-    bits = palabras * math.log2(len(PALABRAS))
+    combinaciones = len(lista) ** palabras
     if numero:
-        texto += separador + str(secrets.randbelow(100))
-        bits += math.log2(100)
-    return {"texto": texto, "alfabeto": len(PALABRAS), "bits": bits, "barra": barra(bits), "nivel": nivel(bits),
-            "combinaciones": f"{2.0 ** bits:.2e}", "cifras": int(bits * 0.30103) + 1, "tiempos": tiempos(bits),
-            "nota": f"Lista de solo {len(PALABRAS)} palabras ({math.log2(len(PALABRAS)):.1f} bits/palabra). "
-                    "Con una lista real de 7.776 (Diceware) serían 12,9 bits/palabra."}
+        texto += separador + f"{secrets.randbelow(100):02d}"
+        combinaciones *= 100
+    return {"texto": texto, **_resumen(combinaciones),
+            "nota": f"Cada palabra se elige al azar de una lista de {len(lista)} palabras."}
 
 
-# ---------------------------------------------------------------- 2. analizar
+def pin(longitud):
+    """Genera un PIN uniforme, incluidos los que empiezan por cero."""
+    if type(longitud) is not int or not 4 <= longitud <= 12:
+        return {"error": "Elige un PIN de 4 a 12 dígitos."}
+    espacio = 10 ** longitud
+    return {"texto": str(secrets.randbelow(espacio)).zfill(longitud), **_resumen(espacio)}
+
+
+def pronunciable(silabas):
+    """Alterna consonante y vocal para poder leer la clave en voz alta."""
+    if type(silabas) is not int or not 4 <= silabas <= 16:
+        return {"error": "Elige de 4 a 16 sílabas."}
+    consonantes, vocales = "bdfjlmnprst", "aeiou"
+    texto = "".join(secrets.choice(consonantes) + secrets.choice(vocales) for _ in range(silabas))
+    return {"texto": texto, **_resumen((len(consonantes) * len(vocales)) ** silabas)}
+
+
+def cargar_comunes(texto):
+    """Conserva la posición de la primera aparición de cada entrada."""
+    _comunes.clear()
+    entradas = [linea for linea in texto.splitlines() if linea.strip()]
+    if len(entradas) < LIMITE_COMUNES:
+        return False
+    for puesto, entrada in enumerate(entradas[:LIMITE_COMUNES], 1):
+        _comunes.setdefault(entrada, puesto)
+    return True
+
+
+def _coincidencia(texto, normalizar=False):
+    candidatos = (texto.lower(), texto.lower().translate(LEET_INV)) if normalizar else (texto,)
+    for entrada in candidatos:
+        if entrada in _comunes and (not normalizar or entrada != texto):
+            return {"texto": texto, "entrada": entrada, "puesto": _entero(_comunes[entrada])}
+    return None
+
+
+def _comparar_comunes(pw):
+    if not _comunes:
+        return None
+    exacta = _coincidencia(pw)
+    normalizada = _coincidencia(pw, normalizar=True)
+    variante = None
+    sufijo = SUFIJO.search(pw)
+    if sufijo and sufijo.start() >= 3:
+        base = pw[:sufijo.start()]
+        variante = _coincidencia(base) or _coincidencia(base, normalizar=True)
+        if variante:
+            variante["sufijo"] = sufijo.group()
+    return {"exacta": exacta, "normalizada": normalizada, "variante": variante}
+
+
 def _tamano_alfabeto(pw):
     t = 0
     t += 26 if re.search("[a-z]", pw) else 0
@@ -132,7 +227,7 @@ def _mejor_trozo(pw, i, bits_car):
             if bajo.startswith(w):
                 cands.append((n, tipo, bits + (1 if resto[:n] != bajo[:n] else 0)))  # +1: ¿mayúscula?
             elif norm.startswith(w):
-                cands.append((n, tipo + " con sustituciones (l33t)", bits + 2))
+                cands.append((n, tipo + " con letras sustituidas", bits + 2))
     if re.match(r"(19|20)\d\d", resto):
         cands.append((4, "año", math.log2(130)))
     for s in SECUENCIAS:
@@ -150,7 +245,7 @@ def _mejor_trozo(pw, i, bits_car):
 
 
 def analizar(pw):
-    """Descompone la contraseña en piezas y estima su fuerza REAL (no la teórica)."""
+    """Estima la dificultad a partir de patrones y de la lista local."""
     pw = pw[:128]
     if not pw:
         return {"vacio": True}
@@ -167,81 +262,25 @@ def analizar(pw):
             i += 1
     reales = sum(p["bits"] for p in piezas)
     teoricos = len(pw) * bits_car
+    comunes = _comparar_comunes(pw)
+    if comunes:
+        # Los multiplicadores son heurísticos y no representan un orden real de prueba.
+        for clave, factor in (("exacta", 1), ("normalizada", 16), ("variante", 256)):
+            coincidencia = comunes[clave]
+            if coincidencia:
+                puesto = _comunes[coincidencia["entrada"]]
+                reales = min(reales, math.log2(puesto * factor))
+    reales = min(reales, teoricos)
     consejos = []
     if len(pw) < 14:
         consejos.append("Alarga: apunta a 14 caracteres o más. Cada carácter extra multiplica el trabajo.")
-    if any(p["tipo"] != "carácter" for p in piezas):
+    if any(p["tipo"] != "carácter" for p in piezas) or (comunes and any(comunes.values())):
         consejos.append("Evita palabras, años y secuencias: el atacante las prueba antes que nada.")
     if tam < 62:
         consejos.append("Mezcla mayúsculas, minúsculas y números (o mejor: una frase de varias palabras al azar).")
     consejos.append("Lo ideal: un gestor de contraseñas y una distinta para cada sitio.")
-    return {"vacio": False, "longitud": len(pw), "alfabeto": tam, "teoricos": round(teoricos, 1),
-            "reales": round(reales, 1), "nivel": nivel(reales), "barra": barra(reales), "piezas": piezas,
-            "tiempos": tiempos(reales), "consejos": consejos}
-
-
-# ---------------------------------------------------------------- 3. atacar
-_ALFA_BF = string.ascii_lowercase + string.digits
-_SUFIJOS = ["", "1", "12", "123", "1234", "!", "1!", "*", "#"] + [str(a) for a in range(2015, 2027)] \
-    + [f"{a}!" for a in range(2020, 2027)]
-_ataque = {}
-
-
-def _mutaciones(base):
-    """Lo que hace un atacante listo con cada palabra: mayúscula, l33t y un sufijo típico."""
-    for v in sorted({base, base.capitalize(), base.upper(), base.translate(LEET_TAB), base.capitalize().translate(LEET_TAB)}):
-        for s in _SUFIJOS:
-            yield v + s
-
-
-def _diccionario():
-    for base in COMUNES + PALABRAS:
-        yield from _mutaciones(base)
-
-
-def _fuerza_bruta():
-    for largo in range(1, 5):
-        for t in itertools.product(_ALFA_BF, repeat=largo):
-            yield "".join(t)
-
-
-def iniciar_ataque(objetivo, modo):
-    if not objetivo:
-        return {"error": "Escribe una contraseña objetivo."}
-    if modo == "bruta":
-        if len(objetivo) > 4 or any(c not in _ALFA_BF for c in objetivo):
-            return {"error": "En vivo: máximo 4 caracteres, solo a-z y 0-9. Más largo tardaría demasiado: mira el análisis."}
-        gen, espacio = _fuerza_bruta(), sum(36 ** k for k in range(1, 5))
-    else:
-        gen, espacio = _diccionario(), sum(1 for _ in _diccionario())
-    _ataque.clear()
-    _ataque.update(gen=gen, objetivo=objetivo, probados=0, cpu=0.0, espacio=espacio)
-    return {"espacio": espacio}
-
-
-def paso_ataque(n):
-    """Prueba hasta n candidatos y devuelve el estado. La página lo llama en bucle para animar.
-    El ritmo se mide solo con el tiempo de cálculo (no con las pausas entre fotogramas)."""
-    a, ultimo, encontrado, agotado = _ataque, "", False, False
-    t0 = time.perf_counter()
-    for _ in range(n):
-        try:
-            ultimo = next(a["gen"])
-        except StopIteration:
-            agotado = True
-            break
-        a["probados"] += 1
-        if ultimo == a["objetivo"]:
-            encontrado = True
-            break
-    a["cpu"] += time.perf_counter() - t0
-    t = max(a["cpu"], 1e-9)
-    return {"probados": a["probados"], "espacio": a["espacio"], "ultimo": ultimo, "encontrado": encontrado,
-            "agotado": agotado, "segundos": round(t, 2), "ritmo": round(a["probados"] / t)}
-
-
-def estimar(espacio, ritmo):
-    """¿Cuánto tardaría el mismo espacio con otros atacantes? (tiempo medio)"""
-    medio = espacio / 2
-    filas = [_fila("Tu navegador ahora (Python)", ritmo, medio / max(ritmo, 1))]
-    return filas + [_fila(n, v, medio / v) for n, v in ATACANTES[2:]]
+    resumen = _resumen(round(2 ** reales))
+    resumen["bits"] = round(reales, 1)
+    resumen["nivel"] = nivel(reales)
+    return {"vacio": False, "teoricos": round(teoricos, 1), "reales": resumen["bits"],
+            **resumen, "piezas": piezas, "comunes": comunes, "tiempos": tiempos(reales), "consejos": consejos}

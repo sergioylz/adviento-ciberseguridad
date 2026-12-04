@@ -32,7 +32,32 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:51;
 @keyframes flick{0%,100%{opacity:1}47%{opacity:.96}48%{opacity:1}91%{opacity:.97}}
 
 /* --- encendido: punto -> línea -> pantalla --- */
-#screen{max-width:1100px;margin:0 auto;animation:power .9s ease-out both}
+#screen{max-width:1100px;margin:0 auto}
+html:not([data-fx]) #screen{opacity:0}
+html[data-fx="0"] #screen{animation:power .9s ease-out both}
+html[data-fx="1"] #screen{animation:inB .8s ease-out both}
+html[data-fx="2"] #screen{animation:inC .9s steps(14) both}
+html[data-fx="3"] #screen{animation:inD .8s steps(1) both}
+html[data-fx="4"] #screen{animation:inE .9s steps(1) both}
+html[data-fx="5"] #screen{animation:inF .8s ease-out both}
+#screen.out{animation-duration:.38s!important;animation-timing-function:ease-in!important;animation-fill-mode:forwards!important}
+html[data-fx="0"] #screen.out{animation-name:outA}
+html[data-fx="1"] #screen.out{animation-name:outB}
+html[data-fx="2"] #screen.out{animation-name:outC}
+html[data-fx="3"] #screen.out{animation-name:outD}
+html[data-fx="4"] #screen.out{animation-name:outE}
+html[data-fx="5"] #screen.out{animation-name:outF}
+@keyframes inB{from{transform:translateX(-60px);filter:blur(10px);opacity:0}to{transform:none;filter:none;opacity:1}}
+@keyframes inC{from{clip-path:inset(0 0 100% 0);filter:brightness(3)}to{clip-path:inset(0);filter:none}}
+@keyframes inD{0%{opacity:0}15%{opacity:1;transform:translateX(-14px);filter:brightness(3)}30%{transform:translateX(10px)}45%{transform:translateX(-6px);opacity:.4}60%{transform:translateX(4px);opacity:1}100%{transform:none;filter:none}}
+@keyframes inE{0%,20%,40%{opacity:0}10%,30%{opacity:1;filter:brightness(2.5)}50%{opacity:.3}60%,100%{opacity:1;filter:none}}
+@keyframes inF{from{transform:scale(1.2);filter:blur(8px) brightness(3);opacity:0}to{transform:none;filter:none;opacity:1}}
+@keyframes outA{to{transform:scale(1,.004);filter:brightness(6)}}
+@keyframes outB{to{transform:translateX(60px);filter:blur(10px);opacity:0}}
+@keyframes outC{to{clip-path:inset(100% 0 0 0)}}
+@keyframes outD{0%{transform:translateX(12px)}50%{transform:translateX(-14px);filter:brightness(3)}to{opacity:0}}
+@keyframes outE{0%{opacity:1}30%{opacity:.2}60%{opacity:.9}to{opacity:0}}
+@keyframes outF{to{transform:scale(.85);filter:blur(8px);opacity:0}}
 @keyframes power{
   0%{transform:scale(0,.004);filter:brightness(6)}
   35%{transform:scale(1,.004);filter:brightness(6)}
@@ -114,8 +139,22 @@ table.kv{width:100%;border-collapse:collapse;margin-top:12px}
 pre.src{margin:0;overflow:auto;max-height:560px;font:inherit;font-size:.82em;line-height:1.25;
   color:var(--ph);border:1px dashed var(--faint);padding:12px;background:#0d0700}
 .src .c{color:var(--dim)} .src .k{color:var(--hi)} .src .s{color:var(--hi);opacity:.75}
-.theory p{margin:0 0 12px;max-width:72ch} .theory .pend{color:var(--dim)}
-.nav{display:flex;justify-content:space-between;margin-top:34px;gap:12px}
+.theory p{margin:0 0 12px;max-width:72ch}
+.nav{display:flex;justify-content:space-between;gap:12px}
+.nav.top{margin:-8px 0 14px}
+details.code{margin:34px 0 10px;border-top:1px dashed var(--faint);padding-top:10px}
+details.code summary{cursor:pointer;color:var(--hi);list-style:none}
+details.code summary::before{content:"[+] "}
+details.code[open] summary::before{content:"[-] "}
+details.code summary::-webkit-details-marker{display:none}
+
+/* --- globo de ayuda (i) --- */
+.tip{display:inline-block;width:1.15em;height:1.15em;line-height:1.05em;text-align:center;border:1px solid var(--dim);
+  border-radius:50%;color:var(--dim);font-size:.75em;margin-left:.5em;cursor:help;vertical-align:middle;text-transform:none}
+.tip:hover,.tip:focus-visible{background:var(--ph);color:var(--bg);text-shadow:none;outline:none}
+#tipbox{white-space:pre-line;position:fixed;z-index:60;max-width:min(42ch,calc(100vw - 16px));background:#150b00;border:1px solid var(--ph);
+  padding:8px 10px;font-size:.85em;line-height:1.15;color:var(--hi);text-transform:none;pointer-events:none;box-shadow:0 0 14px #000}
+.tip[hidden]{display:none}
 
 /* --- tira LOG (subtítulos = salida de terminal, fuera de la rejilla) --- */
 #log{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);
@@ -131,14 +170,14 @@ body.loading #tool{opacity:.35;pointer-events:none}
 #art{margin:0;font:inherit;line-height:1;color:var(--ph);white-space:pre;text-align:center}
 #boot{margin:10px 0 0;font:inherit;min-height:7.2em;color:var(--dim);white-space:pre-wrap}
 .cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:22px}
-.cell{border:1px solid var(--dim);padding:8px 10px;min-height:92px;display:flex;flex-direction:column;
+.cell{border:1px solid var(--ph);padding:8px 10px;min-height:92px;display:flex;flex-direction:column;
   justify-content:space-between;line-height:1.05}
 .cell .n{color:var(--dim)} .cell .t{color:var(--hi);text-transform:uppercase;font-size:.9em}
 a.cell:hover,a.cell:focus-visible{background:var(--ph);color:var(--bg)}
 a.cell:hover .n,a.cell:hover .t,a.cell:focus-visible .n,a.cell:focus-visible .t{color:var(--bg)}
 .cell.lock{border-style:dashed;border-color:var(--faint);color:var(--faint);text-shadow:none}
 .cell.lock .n{color:var(--faint)}
-.cell.today{border-color:var(--ice)}
+.cell.today{outline:1px solid var(--ice);outline-offset:3px}
 .cell .hoy{color:var(--ice);text-shadow:0 0 8px #bfeaff88}
 .legend{color:var(--dim);margin-top:14px}
 

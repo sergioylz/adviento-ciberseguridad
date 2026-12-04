@@ -6,3 +6,11 @@ export const DAYS = [
   { n: 4, slug: "04-base64-vs-cifrado", title: "Base64 y JWT", sub: "Se lee sin clave. Y se puede falsificar." },
 ];
 export const TOTAL = 24;
+
+// 12 tonos que se repiten (día 13 = día 1...). Cada día pinta su página y su casilla con su fósforo.
+const HUES = [41, 355, 22, 54, 92, 135, 165, 188, 215, 265, 300, 330];
+export const palette = (n) => {
+  const h = HUES[(n - 1) % 12];
+  return `--ph:hsl(${h} 100% 56%);--dim:hsl(${h} 90% 38%);--faint:hsl(${h} 80% 18%);--hi:hsl(${h} 100% 84%);` +
+    `--glow:0 0 6px hsl(${h} 100% 56%/.4),0 0 18px hsl(${h} 100% 50%/.2)`;
+};

@@ -1,4 +1,4 @@
-"""Día 3 · Laboratorio de hashes.
+"""Día 3 - Laboratorio de hashes.
 Todo el cálculo es hashlib de Python, ejecutado en tu navegador (los archivos no se suben a ningún sitio)."""
 import hashlib
 import hmac
@@ -7,12 +7,12 @@ import time
 
 # id de hashlib, nombre, bits, estado, nota
 ALGORITMOS = [
-    ("md5", "MD5", 128, "ROTO", "Se fabrican colisiones desde 2004. Solo para checksums sin riesgo."),
-    ("sha1", "SHA-1", 160, "ROTO", "Colisión real demostrada en 2017 (SHAttered). Evítalo."),
-    ("sha256", "SHA-256", 256, "SEGURO", "Estándar actual (familia SHA-2)."),
-    ("sha512", "SHA-512", 512, "SEGURO", "SHA-2 con huella larga."),
-    ("sha3_256", "SHA3-256", 256, "SEGURO", "SHA-3: construcción distinta (esponja), plan B si SHA-2 cae."),
-    ("blake2b", "BLAKE2b", 512, "SEGURO", "Muy rápido; usado en software moderno."),
+    ("md5", "MD5", 128, "ROTO", "Desde 2004 se pueden crear entradas distintas con la misma huella."),
+    ("sha1", "SHA-1", 160, "ROTO", "En 2017 se demostró que dos PDF distintos podían tener la misma huella."),
+    ("sha256", "SHA-256", 256, "SEGURO", "Método de la familia SHA-2 usado para comprobar descargas."),
+    ("sha512", "SHA-512", 512, "SEGURO", "Otro método de la familia SHA-2, con una huella el doble de larga que la de SHA-256."),
+    ("sha3_256", "SHA3-256", 256, "SEGURO", "Genera huellas de la misma longitud que SHA-256 con un método distinto."),
+    ("blake2b", "BLAKE2b", 512, "SEGURO", "Diseñado para calcular huellas con rapidez."),
 ]
 LONGITUD_HEX = {32: "md5", 40: "sha1", 64: "sha256", 128: "sha512"}
 ITERACIONES = 2_000  # PBKDF2: cuanto más alto, más lento adivinar (y más lento verificar tú).

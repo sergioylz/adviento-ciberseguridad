@@ -1,4 +1,4 @@
-"""Día 2 · Escáner de puertos sobre una red SIMULADA.
+"""Día 2 - Escáner de puertos sobre una red SIMULADA.
 Nada de esto toca una red real: los 'hosts' son diccionarios de Python.
 La página solo anima lo que devuelve escanear()."""
 
@@ -87,21 +87,30 @@ def _paquetes(estado, tipo):
     if tipo == "udp":
         return {"open": ["→ UDP datagrama", "← UDP respuesta"],
                 "closed": ["→ UDP datagrama", "← ICMP puerto inalcanzable"]}.get(
-            estado, ["→ UDP datagrama", "· silencio (¿abierto o filtrado?)"])
+            estado, ["→ UDP datagrama", "- silencio (¿abierto o filtrado?)"])
     if estado == "open":
         if tipo == "connect":
             return ["→ SYN", "← SYN/ACK", "→ ACK (conexión completa)", "→ FIN (cierro)"]
+        if tipo == "version":
+            return ["→ SYN", "← SYN/ACK", "→ RST (fin del sondeo inicial)",
+                    "→ conexión TCP para identificar el servicio",
+                    "→ mensaje de prueba", "← respuesta del servicio", "→ FIN (cierro)"]
         return ["→ SYN", "← SYN/ACK", "→ RST (me voy sin completar)"]
     if estado == "closed":
         return ["→ SYN", "← RST/ACK (aquí no escucha nadie)"]
-    return ["→ SYN", "· sin respuesta", "→ SYN (reintento)", "· sin respuesta (cortafuegos descarta)"]
+    return ["→ SYN", "- sin respuesta", "→ SYN (reintento)", "- sin respuesta (cortafuegos descarta)"]
 
 
 def _linea_defensor(p, estado, tipo):
+    if tipo == "udp":
+        respuesta = {"open": "respuesta UDP", "closed": "ICMP puerto inalcanzable"}.get(estado, "sin respuesta")
+        return f":{p}/udp recibió un mensaje de prueba → {respuesta}"
     if estado != "open":
         return f":{p} sondeado, {'RST enviado' if estado == 'closed' else 'paquete descartado'}"
     if tipo == "connect":
-        return f":{p} conexión ACEPTADA y cerrada sin autenticarse (queda en los logs de la aplicación)"
+        return f":{p} conexión aceptada y cerrada sin autenticarse (puede quedar en el registro de la aplicación)"
+    if tipo == "version":
+        return f":{p} sondeo inicial seguido de una conexión con mensajes de prueba al servicio"
     return f":{p} SYN, SYN/ACK, y el cliente corta con RST: conexión a medias (firma típica de escaneo)"
 
 
@@ -111,7 +120,7 @@ def _ids(n, velocidad):
         return {"alerta": True, "motivo": f"{n} puertos distintos en menos de 1 s: ráfaga típica de escáner."}
     if velocidad == "normal" and n >= 300:
         return {"alerta": True, "motivo": f"{n} puertos distintos en pocos minutos: barrido sistemático."}
-    return {"alerta": False, "motivo": "Ritmo bajo el umbral del IDS. Tarda más, pero pasa desapercibido."}
+    return {"alerta": False, "motivo": "El sondeo quedó por debajo del umbral de este detector simulado."}
 
 
 def _nmap(h, filas, tipo, velocidad):
@@ -122,7 +131,8 @@ def _nmap(h, filas, tipo, velocidad):
         if f["oculto"]:
             por_estado[f["estado"]] = por_estado.get(f["estado"], 0) + 1
     visibles = [f for f in filas if not f["oculto"]]
-    out = [f"Starting Nmap (SIMULADO) -s{'U' if proto == 'udp' else 'S'} -T{plantilla}",
+    opcion = {"syn": "-sS", "connect": "-sT", "version": "-sS -sV", "udp": "-sU"}[tipo]
+    out = [f"Starting Nmap (SIMULADO) {opcion} -T{plantilla}",
            f"Nmap scan report for {h['nombre']} ({h['ip']})", "Host is up."]
     if por_estado:
         out.append("Not shown: " + ", ".join(f"{n} {e} {proto} ports" for e, n in por_estado.items()))
@@ -160,7 +170,8 @@ def escanear(host, texto, tipo, velocidad):
     return {
         "host": {k: h[k] for k in ("nombre", "ip", "os", "desc")}, "tipo": tipo, "filas": filas, "cuenta": cuenta,
         "ids": _ids(len(puertos), velocidad), "nmap": _nmap(h, filas, tipo, velocidad), "consejos": consejos,
-        "defensor": [_linea_defensor(f["puerto"], f["estado"], tipo) for f in filas if f["estado"] == "open"][:12],
+        "defensor": [_linea_defensor(f["puerto"], f["estado"], tipo)
+                     for f in (abiertos + [f for f in filas if f["estado"] != "open"])[:12]],
         "sigilo": {"syn": "MEDIO: no completa la conexión, pero los IDS lo reconocen.",
                    "connect": "BAJO: completa conexiones reales y deja rastro en cada aplicación.",
                    "version": "BAJO: además de conectar, pide el banner de cada servicio.",
