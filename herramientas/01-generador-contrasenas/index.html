@@ -1,69 +1,154 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Generador de contraseñas</title>
+<title>Día 1 · Laboratorio de contraseñas</title>
+<link rel="stylesheet" href="../../assets/crt.css">
 <style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;display:flex;justify-content:center}
-.card{max-width:560px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
-h1{font-size:1.4rem;margin:0 0 8px}
-p.sub{color:#94a3b8;margin:0 0 20px;font-size:.95rem}
-.pass{font-family:monospace;font-size:1.2rem;background:#0f172a;padding:14px;border-radius:10px;word-break:break-all;min-height:28px}
-.bar{height:10px;border-radius:6px;background:#334155;margin:14px 0 6px;overflow:hidden}
-.bar div{height:100%;width:0;transition:width .3s}
-label{display:block;margin:14px 0 6px;font-size:.95rem}
-button{background:#38bdf8;color:#0f172a;border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer;width:100%;margin-top:14px}
-.panel{background:#0f172a;border-radius:10px;padding:14px;margin-top:16px;font-size:.92rem;line-height:1.6}
-.panel td{padding:3px 8px 3px 0}
-.tip{background:#0f172a;border-left:4px solid #38bdf8;padding:12px;border-radius:8px;margin-top:18px;font-size:.92rem;line-height:1.45}
-</style></head><body>
-<div class="card">
-<h1>🔐 Generador de contraseñas</h1>
-<p class="sub">Día 1 · Crea contraseñas aleatorias y calcula cuánto tardaría en romperlas un atacante.</p>
-<div class="pass" id="out">—</div>
-<div class="bar"><div id="bar"></div></div>
-<label>Longitud: <b id="lenv">16</b></label>
-<input type="range" id="len" min="8" max="40" value="16" style="width:100%">
-<label><input type="checkbox" id="sym" checked> Incluir símbolos</label>
-<button id="gen">Generar otra</button>
-<div class="panel">
-<table>
-<tr><td>Alfabeto</td><td id="alf"></td></tr>
-<tr><td>Combinaciones posibles</td><td id="comb"></td></tr>
-<tr><td>Entropía</td><td id="ent"></td></tr>
-<tr><td>Atacante en línea (1.000 intentos/s)</td><td id="t1"></td></tr>
-<tr><td>Atacante offline con GPU (10.000.000.000 intentos/s)</td><td id="t2"></td></tr>
-</table>
+.pz{display:inline-block;text-align:center;margin:0 3px 10px;vertical-align:top}
+.pz small{display:block;color:var(--dim);font-size:.7em;line-height:1}
+</style></head>
+<body><div id="screen">
+<section id="tool">
+  <div class="tabs">
+    <button class="tab" data-pane="gen">[1 GENERAR]</button>
+    <button class="tab" data-pane="ana">[2 ANALIZAR]</button>
+    <button class="tab" data-pane="atk">[3 ATACAR]</button>
+  </div>
+
+  <div class="pane box" id="gen">
+    <div class="row"><span class="dim">TIPO</span>
+      <select id="g-tipo" style="width:auto"><option value="car">caracteres aleatorios</option><option value="frase">frase de palabras</option></select></div>
+    <div id="g-car">
+      <label>LONGITUD: <b id="g-lenv">20</b> <input type="range" id="g-len" min="8" max="48" value="20"></label>
+      <label><input type="checkbox" id="g-sym" checked> SÍMBOLOS</label>
+      <label><input type="checkbox" id="g-par" checked> EVITAR PARECIDOS (l I 1 O 0)</label>
+    </div>
+    <div id="g-fra" hidden>
+      <label>PALABRAS: <b id="g-nv">5</b> <input type="range" id="g-n" min="3" max="9" value="5"></label>
+      <label>SEPARADOR <input type="text" id="g-sep" value="-" maxlength="3" style="width:6ch"></label>
+      <label><input type="checkbox" id="g-may" checked> MAYÚSCULA INICIAL</label>
+      <label><input type="checkbox" id="g-num" checked> AÑADIR NÚMERO</label>
+    </div>
+    <div class="row"><button id="g-go">[ GENERAR OTRA ]</button><button id="g-copy">[ COPIAR ]</button></div>
+    <div class="out big" id="g-out">—</div>
+    <div class="meter" id="g-bar"></div>
+    <div class="dim" id="g-info"></div>
+    <table class="kv" id="g-t"></table>
+    <p class="dim" id="g-nota"></p>
+  </div>
+
+  <div class="pane box" id="ana" hidden>
+    <p class="warn">No escribas tu contraseña real. Aquí no sale de tu navegador, pero acostúmbrate a no teclearla en sitios de prueba.</p>
+    <input type="text" id="a-in" maxlength="128" value="Summer2024!" autocomplete="off" spellcheck="false" placeholder="escribe una contraseña de prueba">
+    <h3>Descomposición: lo que ve un atacante listo</h3>
+    <div class="out" id="a-piezas"></div>
+    <div class="meter" id="a-bar"></div>
+    <div id="a-res"></div>
+    <table class="kv" id="a-t"></table>
+    <h3>Consejos</h3>
+    <div id="a-tips"></div>
+    <p class="dim">Limitación: el analizador solo conoce una mini-lista de palabras y contraseñas típicas. Uno real (zxcvbn) conoce decenas de miles.</p>
+  </div>
+
+  <div class="pane box" id="atk" hidden>
+    <div class="grid2">
+      <label>CONTRASEÑA OBJETIVO <input type="text" id="k-in" value="Sol2024!" maxlength="16" autocomplete="off" spellcheck="false"></label>
+      <label>MÉTODO <select id="k-modo"><option value="dicc">diccionario + mutaciones</option><option value="bruta">fuerza bruta (≤4 · a-z 0-9)</option></select></label>
+    </div>
+    <div class="row"><button id="k-go">[ ATACAR ]</button><button id="k-stop" disabled>[ PARAR ]</button></div>
+    <div class="out big" id="k-last">—</div>
+    <div class="meter" id="k-bar"></div>
+    <table class="kv" id="k-stats"></table>
+    <div id="k-res" style="margin-top:10px"></div>
+    <table class="kv" id="k-est"></table>
+  </div>
+</section>
 </div>
-<div class="tip"><b>La idea clave:</b> cada carácter extra multiplica el número de combinaciones. Un atacante offline que tiene el hash robado prueba miles de millones de intentos por segundo, por eso la longitud y la aleatoriedad lo son todo.</div>
-</div>
-<script>
-const L="abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", S="!@#$%^&*()-_=+[]{};:,.?";
-const len=document.getElementById('len'), sym=document.getElementById('sym');
-function human(s){
-  if(!isFinite(s)) return "demasiado para calcularlo";
-  const u=[["años",31536000],["días",86400],["horas",3600],["minutos",60],["segundos",1]];
-  if(s<1) return "menos de 1 segundo";
-  const y=s/31536000;
-  if(y>1e9) return y.toExponential(1).replace('e+',' × 10^')+" años";
-  for(const [n,d] of u){ if(s>=d) return (s/d).toLocaleString('es-ES',{maximumFractionDigits:1})+" "+n; }
+
+<script type="module">
+import { mountTool, tabs, $, esc, log } from "../../assets/shell.js";
+
+const call = await mountTool({ day: 1, file: "generador_contrasenas.py",
+  sub: "Genera, analiza y ataca contraseñas. Todo el cálculo es Python." });
+tabs();
+
+const LV = ["MUY DÉBIL", "DÉBIL", "ACEPTABLE", "FUERTE"], LC = ["lvl-0", "lvl-0", "lvl-1", "lvl-2"];
+const tabla = (rows) => `<thead><tr><th>ATACANTE</th><th>VELOCIDAD</th><th>TIEMPO MEDIO</th></tr></thead><tbody>${
+  rows.map((r) => `<tr><td>${esc(r.nombre)}</td><td>${esc(r.vel)}</td><td>${esc(r.tiempo)}</td></tr>`).join("")}</tbody>`;
+const medidor = (r) => `[${r.barra}] <span class="${LC[r.nivel]}">${LV[r.nivel]}</span>`;
+
+/* ---- 1. generar ---- */
+const g = (id) => $("#g-" + id);
+function gen() {
+  const frase = g("tipo").value === "frase";
+  g("car").hidden = frase; g("fra").hidden = !frase;
+  g("lenv").textContent = g("len").value; g("nv").textContent = g("n").value;
+  const r = frase ? call("frase", +g("n").value, g("sep").value, g("may").checked, g("num").checked)
+                  : call("generar", +g("len").value, g("sym").checked, g("par").checked);
+  g("out").textContent = r.texto;
+  g("bar").innerHTML = medidor(r);
+  g("info").textContent = `${r.bits.toFixed(1)} bits de entropía · alfabeto de ${r.alfabeto} · ${r.combinaciones} combinaciones (${r.cifras} cifras)`;
+  g("t").innerHTML = tabla(r.tiempos);
+  g("nota").textContent = r.nota || "";
 }
-function gen(){
-  const set = L + (sym.checked ? S : "");
-  const n = Number(len.value);
-  const arr = new Uint32Array(n);
-  crypto.getRandomValues(arr);
-  let p = ""; for (let i = 0; i < n; i++) p += set[arr[i] % set.length];
-  document.getElementById('out').textContent = p;
-  const bits = n * Math.log2(set.length);
-  const bar = document.getElementById('bar');
-  bar.style.width = Math.min(100, bits / 128 * 100) + '%';
-  bar.style.background = bits < 60 ? '#ef4444' : bits < 90 ? '#f59e0b' : '#22c55e';
-  const combos = Math.pow(2, bits);
-  document.getElementById('lenv').textContent = n;
-  document.getElementById('alf').textContent = `${set.length} caracteres posibles por posición`;
-  document.getElementById('comb').textContent = combos.toExponential(2);
-  document.getElementById('ent').textContent = bits.toFixed(0) + " bits (fórmula: longitud × log₂(alfabeto))";
-  document.getElementById('t1').textContent = human(combos/1000);
-  document.getElementById('t2').textContent = human(combos/1e10);
+["tipo", "len", "sym", "par", "n", "sep", "may", "num"].forEach((k) => g(k).addEventListener("input", gen));
+g("go").onclick = gen;
+g("copy").onclick = () => navigator.clipboard.writeText(g("out").textContent)
+  .then(() => log("copiada al portapapeles", "OK")).catch(() => log("no se pudo copiar", "ERR"));
+gen();
+
+/* ---- 2. analizar ---- */
+const a = (id) => $("#a-" + id);
+function analiza() {
+  const r = call("analizar", a("in").value);
+  if (r.vacio) { ["piezas", "bar", "res", "t", "tips"].forEach((k) => (a(k).innerHTML = "")); return; }
+  a("piezas").innerHTML = r.piezas.map((p) => {
+    const pat = p.tipo !== "carácter";
+    return `<span class="pz"><span class="${pat ? "inv" : "hi"}">${esc(p.texto)}</span><small>${p.bits}b</small>${pat ? `<small>${esc(p.tipo)}</small>` : ""}</span>`;
+  }).join("");
+  a("bar").innerHTML = medidor(r);
+  const ahorro = r.teoricos - r.reales;
+  a("res").innerHTML = `ENTROPÍA TEÓRICA: ${r.teoricos} bits · <b class="hi">REAL: ${r.reales} bits</b> ` +
+    (ahorro > 8 ? `<span class="warn">el atacante se ahorra ${ahorro.toFixed(0)} bits</span>` : "");
+  a("t").innerHTML = tabla(r.tiempos);
+  a("tips").innerHTML = r.consejos.map((c) => `<div>- ${esc(c)}</div>`).join("");
 }
-len.oninput = gen; sym.onchange = gen; document.getElementById('gen').onclick = gen; gen();
+a("in").addEventListener("input", analiza);
+analiza();
+
+/* ---- 3. atacar ---- */
+const k = (id) => $("#k-" + id);
+let corriendo = false;
+k("modo").onchange = () => (k("in").value = k("modo").value === "bruta" ? "zq7" : "Sol2024!");
+k("stop").onclick = () => (corriendo = false);
+
+function pinta(s) {
+  const pct = Math.min(1, s.probados / s.espacio), n = Math.round(pct * 32);
+  k("last").textContent = s.ultimo || "—";
+  k("bar").textContent = `[${"█".repeat(n)}${"░".repeat(32 - n)}] ${(pct * 100).toFixed(1)} %`;
+  k("stats").innerHTML = `<tr><td>PROBADOS</td><td>${s.probados.toLocaleString("es-ES")} de ${s.espacio.toLocaleString("es-ES")}</td></tr>
+    <tr><td>RITMO</td><td>${s.ritmo.toLocaleString("es-ES")} intentos/s</td></tr><tr><td>TIEMPO DE CÁLCULO</td><td>${s.segundos} s</td></tr>`;
+}
+k("go").onclick = async () => {
+  const modo = k("modo").value, ini = call("iniciar_ataque", k("in").value, modo);
+  if (ini.error) { k("res").innerHTML = `<span class="ko">${esc(ini.error)}</span>`; log(ini.error, "ERR"); return; }
+  corriendo = true; k("go").disabled = true; k("stop").disabled = false; k("res").textContent = ""; k("est").innerHTML = "";
+  log(`atacando con ${modo === "bruta" ? "fuerza bruta" : "diccionario y mutaciones"}`);
+  let s;
+  while (corriendo) {
+    s = call("paso_ataque", modo === "bruta" ? 20000 : 400);
+    pinta(s);
+    if (s.encontrado || s.agotado) break;
+    await new Promise(requestAnimationFrame); // deja respirar a la página entre lotes
+  }
+  k("go").disabled = false; k("stop").disabled = true;
+  if (s.encontrado) {
+    k("res").innerHTML = `<span class="ok">[ CRACKEADA ]</span> en ${s.probados.toLocaleString("es-ES")} intentos`;
+    log("contraseña encontrada", "OK");
+  } else if (s.agotado) {
+    k("res").innerHTML = `<span class="ko">NO ENCONTRADA</span> tras probar todo el espacio: no estaba en este diccionario`;
+    log("espacio agotado sin éxito");
+  } else { k("res").textContent = "Ataque detenido."; corriendo = false; return; }
+  corriendo = false;
+  k("est").innerHTML = tabla(call("estimar", s.espacio, Math.max(s.ritmo, 1)));
+};
 </script></body></html>

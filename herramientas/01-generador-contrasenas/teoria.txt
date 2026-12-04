@@ -1,0 +1,11 @@
+# QUÉ ES LA ENTROPÍA DE UNA CONTRASEÑA
+[PENDIENTE: escríbelo con tus palabras. Pistas: ¿qué mide un "bit"? ¿qué significa que una contraseña tenga 80 bits? ¿cómo se relaciona con el número de combinaciones? (fórmula: longitud × log2 del tamaño del alfabeto)]
+
+# POR QUÉ LA ENTROPÍA REAL ES MENOR QUE LA TEÓRICA
+[PENDIENTE: ¿por qué "P4ssw0rd" parece fuerte pero no lo es? ¿qué prueba antes un atacante: todas las combinaciones o las humanas? Mira la pestaña ANALIZAR.]
+
+# ATAQUE ONLINE VS OFFLINE
+[PENDIENTE: ¿qué cambia cuando el atacante tiene el hash robado? ¿por qué bcrypt y MD5 dan tiempos tan distintos? Mira la tabla de atacantes.]
+
+# QUÉ HACER
+[PENDIENTE: tus recomendaciones: longitud, frases de palabras al azar, gestor de contraseñas, 2FA.]

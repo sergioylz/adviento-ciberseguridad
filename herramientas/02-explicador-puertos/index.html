@@ -1,38 +1,113 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulador de escaneo de puertos</title>
+<title>Día 2 · Escáner de puertos</title>
+<link rel="stylesheet" href="../../assets/crt.css">
 <style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;display:flex;justify-content:center}
-.card{max-width:560px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
-h1{font-size:1.4rem;margin:0 0 8px}
-p.sub{color:#94a3b8;margin:0 0 16px;font-size:.95rem}
-input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:1rem}
-button{background:#38bdf8;color:#0f172a;border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer;width:100%;margin-top:10px}
-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
-td,th{padding:8px;border-bottom:1px solid #334155;text-align:left}
-.open{color:#22c55e;font-weight:700}.closed{color:#94a3b8;font-weight:700}.filtered{color:#f59e0b;font-weight:700}
-.note{font-size:.85rem;color:#94a3b8;margin-top:10px}
-.tip{background:#0f172a;border-left:4px solid #38bdf8;padding:12px;border-radius:8px;margin-top:18px;font-size:.92rem;line-height:1.45}
-</style></head><body>
-<div class="card">
-<h1>🚪 Simulador de escaneo de puertos</h1>
-<p class="sub">Día 2 · Escanea un servidor ficticio y mira qué responde cada puerto. No toca ninguna red real.</p>
-<input id="ports" value="21,22,80,443,3306,3389,8080" placeholder="Puertos separados por comas">
-<button id="scan">Escanear servidor-demo</button>
-<table><thead><tr><th>Puerto</th><th>Servicio típico</th><th>Estado</th></tr></thead><tbody id="rows"></tbody></table>
-<p class="note">Servidor-demo: tiene abiertos los puertos 22, 80 y 443, y un cortafuegos que filtra el 3306.</p>
-<div class="tip"><b>La idea clave:</b> <b>open</b> = hay un servicio escuchando y responde. <b>closed</b> = el equipo responde, pero nadie escucha. <b>filtered</b> = algo (un cortafuegos) bloquea la petición y no sabemos qué hay detrás. Nmap usa exactamente estos tres estados.</div>
+#pk{height:15em;overflow:auto;margin:0;font-size:.85em}
+.small{font-size:.8em;color:var(--dim);display:block;line-height:1}
+</style></head>
+<body><div id="screen">
+<section id="tool">
+  <div class="box">
+    <div class="grid2">
+      <div>
+        <label>OBJETIVO (red simulada) <select id="host"></select></label>
+        <div class="dim" id="hostdesc" style="min-height:2.4em"></div>
+        <label>PUERTOS <input type="text" id="ports" value="21,22,23,25,53,80,110,135,139,143,443,445,554,3306,3389,5432,5900,8080"></label>
+        <div class="row">
+          <button data-p="21,22,23,25,53,80,110,135,139,143,443,445,554,3306,3389,5432,5900,8080">[TOP 18]</button>
+          <button data-p="1-1024">[1-1024]</button>
+          <button data-p="1-1024,5432">[1-1024 + 5432]</button>
+        </div>
+      </div>
+      <div>
+        <label>TIPO DE ESCANEO <select id="tipo">
+          <option value="syn">SYN · semiabierto (-sS)</option>
+          <option value="connect">CONNECT · conexión completa (-sT)</option>
+          <option value="version">VERSIÓN · lee banners (-sV)</option>
+          <option value="udp">UDP (-sU)</option></select></label>
+        <label>VELOCIDAD <select id="vel">
+          <option value="lento">lento · sigiloso</option>
+          <option value="normal" selected>normal</option>
+          <option value="rapido">rápido · ruidoso</option></select></label>
+        <div class="row"><button id="go">[ ESCANEAR ]</button><button id="stop" disabled>[ PARAR ]</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="box"><h3>Puertos encontrados</h3>
+      <div class="meter" id="prog">[░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 0 %</div>
+      <table class="kv"><thead><tr><th>PUERTO</th><th>ESTADO</th><th>SERVICIO</th><th>RIESGO</th></tr></thead><tbody id="res"></tbody></table>
+    </div>
+    <div class="box"><h3>Paquetes en vivo</h3><pre class="out pre" id="pk">esperando escaneo...</pre></div>
+  </div>
+
+  <div class="box" id="fin" hidden>
+    <div id="ids"></div>
+    <div class="grid2">
+      <div><h3>Salida tipo nmap</h3><pre class="out pre" id="nmap"></pre></div>
+      <div><h3>Lo que ve el defensor</h3><div id="sigilo" class="dim"></div><pre class="out pre" id="def"></pre></div>
+    </div>
+    <h3>Qué corregir</h3><div id="cons"></div>
+  </div>
+</section>
 </div>
-<script>
-const SERV={21:"FTP",22:"SSH",23:"Telnet",25:"SMTP",53:"DNS",80:"HTTP",110:"POP3",143:"IMAP",443:"HTTPS",445:"SMB",3306:"MySQL",3389:"RDP",8080:"HTTP alternativo"};
-const OPEN=[22,80,443], FILTERED=[3306];
-function scan(){
-  const list=document.getElementById('ports').value.split(',').map(x=>parseInt(x.trim(),10)).filter(x=>x>0&&x<65536);
-  const rows=[...new Set(list)].sort((a,b)=>a-b).map(p=>{
-    const st=OPEN.includes(p)?'open':FILTERED.includes(p)?'filtered':'closed';
-    return `<tr><td>${p}</td><td>${SERV[p]||'desconocido'}</td><td class="${st}">${st}</td></tr>`;
-  });
-  document.getElementById('rows').innerHTML=rows.join('')||'<tr><td colspan="3">Introduce al menos un puerto válido.</td></tr>';
+
+<script type="module">
+import { mountTool, $, esc, sleep, log } from "../../assets/shell.js";
+
+const call = await mountTool({ day: 2, file: "escaner_puertos.py",
+  sub: "Una red simulada, cuatro máquinas, cuatro tipos de escaneo. No toca ninguna red real." });
+
+const RIESGO = ["", "BAJO", "MEDIO", "ALTO"], RC = ["lvl-0", "lvl-0", "lvl-1", "lvl-2"];
+const hosts = call("listar_hosts");
+$("#host").innerHTML = hosts.map((h) => `<option value="${h.id}">${esc(h.nombre)} · ${esc(h.ip)} · ${esc(h.os)}</option>`).join("");
+const desc = () => ($("#hostdesc").textContent = hosts.find((h) => h.id === $("#host").value).desc);
+$("#host").onchange = desc; desc();
+document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => ($("#ports").value = b.dataset.p)));
+
+let corriendo = false;
+$("#stop").onclick = () => (corriendo = false);
+const DELAY = { lento: 140, normal: 22, rapido: 0 };
+
+async function escanear() {
+  const r = call("escanear", $("#host").value, $("#ports").value, $("#tipo").value, $("#vel").value);
+  if (r.error) { log(r.error, "ERR"); $("#pk").textContent = "ERROR: " + r.error; return; }
+  corriendo = true; $("#go").disabled = true; $("#stop").disabled = false; $("#fin").hidden = true;
+  $("#res").innerHTML = ""; const buf = [`# nmap ${r.host.nombre} (${r.host.ip})`];
+  log(`escaneando ${r.host.nombre}: ${r.filas.length} puertos`);
+  const delay = DELAY[$("#vel").value], total = r.filas.length;
+  let hechos = 0;
+  for (const f of r.filas) {
+    if (!corriendo) break;
+    hechos++;
+    buf.push(`:${f.puerto}/${f.proto}`, ...f.paquetes.map((p) => "  " + p));
+    if (!f.oculto) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${f.puerto}/${f.proto}</td><td class="st-${f.estado.replace("|", "-")}">${esc(f.estado)}</td>
+        <td>${esc(f.servicio)}${f.banner ? `<span class="small">${esc(f.banner)}</span>` : ""}${f.motivo ? `<span class="small">${esc(f.motivo)}</span>` : ""}</td>
+        <td class="${RC[f.riesgo]}">${RIESGO[f.riesgo]}</td>`;
+      $("#res").append(tr);
+    }
+    if (hechos % (delay ? 1 : 25) === 0 || hechos === total) {
+      const n = Math.round((hechos / total) * 32);
+      $("#prog").textContent = `[${"█".repeat(n)}${"░".repeat(32 - n)}] ${Math.round((hechos / total) * 100)} %`;
+      $("#pk").textContent = buf.slice(-60).join("\n"); $("#pk").scrollTop = 1e9;
+      await sleep(delay);
+    }
+  }
+  $("#go").disabled = false; $("#stop").disabled = true;
+  if (!corriendo) { log("escaneo detenido"); return; }
+  corriendo = false;
+  const c = r.cuenta;
+  $("#ids").innerHTML = r.ids.alerta
+    ? `<span class="ko">[ ALERTA IDS ]</span> ${esc(r.ids.motivo)}` : `<span class="ok">[ SIN ALERTA ]</span> ${esc(r.ids.motivo)}`;
+  $("#nmap").textContent = r.nmap; $("#sigilo").textContent = "SIGILO: " + r.sigilo;
+  $("#def").textContent = r.defensor.length ? r.defensor.join("\n") : "(nada abierto: solo se ven sondeos rechazados)";
+  $("#cons").innerHTML = r.consejos.length ? r.consejos.map((x) => `<div class="warn">${esc(x)}</div>`).join("") : "Nada grave expuesto en lo que has escaneado. ¿Has mirado TODOS los puertos?";
+  $("#fin").hidden = false;
+  log(`listo: ${c.open} abiertos, ${c.closed} cerrados, ${c.filtered} filtrados`, "OK");
 }
-document.getElementById('scan').onclick=scan; scan();
+$("#go").onclick = escanear;
 </script></body></html>

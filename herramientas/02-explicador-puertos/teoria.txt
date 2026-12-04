@@ -1,0 +1,11 @@
+# QUÉ ES UN PUERTO Y QUÉ SIGNIFICAN open / closed / filtered
+[PENDIENTE: escríbelo con tus palabras. Pistas: ¿qué es un puerto? ¿qué responde un puerto cerrado (RST) y qué uno filtrado (nada)? ¿por qué "filtered" no te dice qué hay detrás?]
+
+# EL APRETÓN DE MANOS TCP Y POR QUÉ EXISTEN VARIOS TIPOS DE ESCANEO
+[PENDIENTE: SYN, SYN/ACK, ACK. ¿En qué se diferencia un escaneo SYN de uno CONNECT? Mira la pestaña de paquetes en vivo y la vista del defensor.]
+
+# RUIDO, VELOCIDAD Y DETECCIÓN
+[PENDIENTE: ¿por qué escanear rápido hace saltar el IDS? ¿qué compromiso hay entre velocidad y sigilo?]
+
+# DEFENSA
+[PENDIENTE: ¿qué puertos no deberían estar expuestos nunca? ¿qué es el principio de mínima exposición?]

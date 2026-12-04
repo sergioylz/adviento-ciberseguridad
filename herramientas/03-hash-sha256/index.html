@@ -1,57 +1,138 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hash SHA-256 y verificación de archivos</title>
-<style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;display:flex;justify-content:center}
-.card{max-width:560px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
-h1{font-size:1.4rem;margin:0 0 8px}
-p.sub{color:#94a3b8;margin:0 0 16px;font-size:.95rem}
-textarea,input[type=text]{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:1rem}
-textarea{min-height:70px;resize:vertical}
-.hash{font-family:monospace;font-size:.85rem;background:#0f172a;padding:14px;border-radius:10px;margin-top:10px;word-break:break-all;color:#38bdf8}
-h2{font-size:1.05rem;margin:22px 0 6px}
-.drop{border:2px dashed #334155;border-radius:10px;padding:18px;text-align:center;color:#94a3b8;margin-top:8px}
-.res{margin-top:10px;font-weight:700}
-.ok{color:#22c55e}.ko{color:#ef4444}
-.tip{background:#0f172a;border-left:4px solid #38bdf8;padding:12px;border-radius:8px;margin-top:18px;font-size:.92rem;line-height:1.45}
-</style></head><body>
-<div class="card">
-<h1>#️⃣ Hash SHA-256 y verificación</h1>
-<p class="sub">Día 3 · Calcula la huella de un texto o de un archivo y compruébala contra la que te den.</p>
-<h2>1. Texto</h2>
-<textarea id="in">hola</textarea>
-<div class="hash" id="out"></div>
-<h2>2. Archivo</h2>
-<div class="drop"><input type="file" id="file"><div id="fname" style="margin-top:6px">Elige cualquier archivo; se calcula en tu navegador, no se sube a ningún sitio.</div></div>
-<div class="hash" id="fhash"></div>
-<h2>3. Verificar integridad</h2>
-<input type="text" id="expected" placeholder="Pega aquí el hash que te han dado (SHA-256)">
-<div class="res" id="check"></div>
-<div class="tip"><b>La idea clave:</b> un hash es una huella digital de los datos. Cambiar un solo bit del archivo cambia la huella por completo. Por eso los hash sirven para comprobar que una descarga no ha sido manipulada. Y no se puede volver atrás: de la huella no se recupera el original.</div>
+<title>Día 3 · Laboratorio de hashes</title>
+<link rel="stylesheet" href="../../assets/crt.css">
+</head>
+<body><div id="screen">
+<section id="tool">
+  <div class="tabs">
+    <button class="tab" data-pane="has">[1 HASHEAR]</button>
+    <button class="tab" data-pane="ava">[2 AVALANCHA]</button>
+    <button class="tab" data-pane="sal">[3 SAL Y CRACKEO]</button>
+  </div>
+
+  <div class="pane box" id="has">
+    <h3>Texto</h3>
+    <textarea id="h-in" spellcheck="false">hola</textarea>
+    <table class="kv" id="h-t"></table>
+    <h3>Archivo (se procesa en tu navegador, no se sube)</h3>
+    <input type="file" id="h-file">
+    <div class="dim" id="h-fname"></div>
+    <table class="kv" id="h-ft"></table>
+    <h3>Verificar integridad</h3>
+    <input type="text" id="h-exp" placeholder="pega aquí el hash publicado (MD5, SHA-1, SHA-256 o SHA-512)" spellcheck="false">
+    <div id="h-chk" style="margin-top:8px"></div>
+  </div>
+
+  <div class="pane box" id="ava" hidden>
+    <div class="grid2">
+      <label>TEXTO <input type="text" id="v-in" value="hola" spellcheck="false"></label>
+      <label>ALGORITMO <select id="v-alg"><option value="sha256">SHA-256</option><option value="md5">MD5</option><option value="sha1">SHA-1</option><option value="sha512">SHA-512</option></select></label>
+    </div>
+    <label>BIT A INVERTIR: <b id="v-bv">0</b> <input type="range" id="v-bit" min="0" max="31" value="0"></label>
+    <div class="row"><button id="v-rnd">[ BIT AL AZAR ]</button></div>
+    <div class="dim">ENTRADA (hex): <span id="v-e1"></span><br>MODIFICADA (hex): <span id="v-e2"></span></div>
+    <h3>Huella A (original)</h3><div class="out" id="v-ha"></div><div id="v-ca"></div>
+    <h3>Huella B (un bit distinto) · los bits que cambian aparecen en inverso</h3><div class="out" id="v-hb"></div><div id="v-cb"></div>
+    <div class="meter" id="v-res" style="margin-top:12px"></div>
+  </div>
+
+  <div class="pane box" id="sal" hidden>
+    <div class="row"><label style="margin:0">CÓMO GUARDA LAS CONTRASEÑAS LA WEB:</label>
+      <select id="s-modo" style="width:auto"><option value="plano">SHA-256 a pelo</option><option value="sal">SHA-256 con sal</option><option value="pbkdf2">PBKDF2 (lento a propósito)</option></select></div>
+    <p class="dim">Imagina que alguien ha robado esta tabla. Su trabajo ahora: averiguar las contraseñas a partir de los hashes.</p>
+    <table class="kv"><thead><tr><th>USUARIO</th><th>SAL</th><th>HASH</th><th>CONTRASEÑA</th></tr></thead><tbody id="s-rows"></tbody></table>
+    <div class="row"><button id="s-go">[ CRACKEAR CON DICCIONARIO ]</button><button id="s-bench">[ MEDIR VELOCIDAD DE ESTE NAVEGADOR ]</button></div>
+    <div id="s-res"></div>
+    <table class="kv" id="s-bt"></table>
+    <div id="s-bn" class="dim"></div>
+  </div>
+</section>
 </div>
-<script>
-async function sha(buf){
-  const d=await crypto.subtle.digest('SHA-256',buf);
-  return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+<script type="module">
+import { mountTool, tabs, $, esc, sleep, log } from "../../assets/shell.js";
+
+const call = await mountTool({ day: 3, file: "laboratorio_hashes.py",
+  sub: "Huellas, efecto avalancha, sal y por qué SHA-256 a pelo no sirve para contraseñas." });
+tabs();
+
+/* ---- 1. hashear y verificar ---- */
+const tabla = (r) => `<thead><tr><th>ALGORITMO</th><th>ESTADO</th><th>HUELLA</th></tr></thead><tbody>${r.filas.map((f) =>
+  `<tr><td>${f.nombre}<span class="small">${f.bits} bits</span></td><td><span class="${f.estado === "ROTO" ? "ko" : "ok"}">${f.estado}</span></td>
+   <td style="word-break:break-all">${f.hex}<span class="small">${esc(f.nota)}</span></td></tr>`).join("")}</tbody>`;
+let archivo = null;
+function textoHash() { $("#h-t").innerHTML = tabla(call("hashes", $("#h-in").value)); verifica(); }
+function verifica() {
+  const exp = $("#h-exp").value.trim(), el = $("#h-chk");
+  if (!exp) { el.textContent = ""; return; }
+  const r = call("verificar", exp, archivo ?? $("#h-in").value);
+  el.innerHTML = r.error ? `<span class="warn">${esc(r.error)}</span>`
+    : (r.coincide ? `<span class="ok">[ OK ]</span> coincide (${r.algoritmo}): ${archivo ? "el archivo es el original" : "el texto es el esperado"}`
+                  : `<span class="ko">[ FAIL ]</span> no coincide: ${archivo ? "el archivo ha cambiado o no es el esperado" : "el texto no es el esperado"}`) +
+    (r.real ? `<span class="small">calculado: ${r.real}</span>` : "");
 }
-let fileHash="";
-async function textHash(){
-  document.getElementById('out').textContent=await sha(new TextEncoder().encode(document.getElementById('in').value));
-}
-document.getElementById('in').addEventListener('input',textHash);
-document.getElementById('file').addEventListener('change',async e=>{
-  const f=e.target.files[0]; if(!f) return;
-  document.getElementById('fname').textContent=`${f.name} (${f.size} bytes)`;
-  fileHash=await sha(await f.arrayBuffer());
-  document.getElementById('fhash').textContent=fileHash;
-  checkHash();
+$("#h-in").addEventListener("input", textoHash);
+$("#h-exp").addEventListener("input", verifica);
+$("#h-file").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  log(`calculando huellas de ${f.name}...`);
+  archivo = new Uint8Array(await f.arrayBuffer());
+  $("#h-fname").textContent = `${f.name} (${f.size.toLocaleString("es-ES")} bytes)`;
+  $("#h-ft").innerHTML = tabla(call("hashes", archivo));
+  verifica(); log("huellas del archivo listas", "OK");
 });
-function checkHash(){
-  const exp=document.getElementById('expected').value.trim().toLowerCase();
-  const el=document.getElementById('check');
-  if(!exp||!fileHash){ el.textContent=''; return; }
-  el.innerHTML = exp===fileHash ? '<span class="ok">✔ Coinciden: el archivo es el original.</span>' : '<span class="ko">✘ No coinciden: el archivo ha cambiado o no es el esperado.</span>';
+textoHash();
+
+/* ---- 2. avalancha ---- */
+const celdas = (bits, dif, marcar) => `<div class="cells">${[...bits].map((b, i) =>
+  `<span class="${b === "1" ? "on" : ""} ${marcar && dif[i] === "1" ? "diff" : ""}">${b}</span>`).join("")}</div>`;
+function avalancha() {
+  const r = call("avalancha", $("#v-in").value, $("#v-bit").value, $("#v-alg").value);
+  if (r.error) { $("#v-res").textContent = r.error; return; }
+  $("#v-bit").max = r.max_bit; $("#v-bv").textContent = r.bit;
+  $("#v-e1").textContent = r.entrada_hex; $("#v-e2").textContent = r.modificado_hex;
+  $("#v-ha").textContent = r.hex_a; $("#v-hb").textContent = r.hex_b;
+  $("#v-ca").innerHTML = celdas(r.bits_a, r.dif, false); $("#v-cb").innerHTML = celdas(r.bits_b, r.dif, true);
+  const pct = ((r.n_dif / r.total) * 100).toFixed(1), n = Math.round((r.n_dif / r.total) * 32);
+  $("#v-res").textContent = `1 bit de entrada → ${r.n_dif} de ${r.total} bits de salida cambian (${pct} %)\n[${"█".repeat(n)}${"░".repeat(32 - n)}] lo ideal: ~50 %`;
 }
-document.getElementById('expected').addEventListener('input',checkHash);
-textHash();
+["v-in", "v-bit", "v-alg"].forEach((id) => $("#" + id).addEventListener("input", avalancha));
+$("#v-rnd").onclick = () => { $("#v-bit").value = Math.floor(Math.random() * (+$("#v-bit").max + 1)); avalancha(); };
+avalancha();
+
+/* ---- 3. sal y crackeo ---- */
+const NOTAS = {
+  plano: "SIN sal una sola tabla de hashes sirve para TODOS los usuarios, y quien repite contraseña repite hash (marcados ≡).",
+  sal: "CON sal el mismo password da hashes distintos y hay que calcular por usuario. Pero SHA-256 sigue siendo rapidísimo.",
+  pbkdf2: "PBKDF2 repite el hash miles de veces: guardar/verificar sigue siendo barato para ti, pero cada intento del atacante cuesta MUCHO.",
+};
+const LETRAS = "ABCDEFGH";
+function filas(r, reveladas = new Set()) {
+  $("#s-rows").innerHTML = r.filas.map((f, i) => `<tr><td>${esc(f.usuario)}</td><td>${f.sal || "—"}</td>
+    <td style="word-break:break-all">${f.hash.slice(0, 28)}…${f.grupo !== null ? ` <span class="inv">≡${LETRAS[f.grupo]}</span>` : ""}</td>
+    <td>${reveladas.has(i) ? (f.clave ? `<span class="ok">${esc(f.clave)}</span>` : '<span class="dim">no está en el diccionario</span>') : "?"}</td></tr>`).join("");
+}
+function nueva() {
+  const r = call("base_datos", $("#s-modo").value);
+  filas(r); $("#s-res").innerHTML = `<span class="dim">${NOTAS[$("#s-modo").value]}</span>`;
+}
+$("#s-modo").onchange = nueva; nueva();
+$("#s-go").onclick = async () => {
+  $("#s-go").disabled = true; log("crackeando con diccionario...");
+  await sleep(60); // deja pintar el log antes de bloquear con el cálculo
+  const r = call("crackear"), vistas = new Set();
+  for (let i = 0; i < r.filas.length; i++) { vistas.add(i); filas(r, vistas); await sleep(r.filas[i].clave ? 260 : 80); }
+  $("#s-res").innerHTML = `<b class="hi">${r.encontradas} de ${r.total}</b> contraseñas crackeadas · ${r.calculos} hashes calculados en ${r.segundos} s<br><span class="dim">${NOTAS[$("#s-modo").value]}</span>`;
+  log(`${r.encontradas}/${r.total} contraseñas recuperadas`, r.encontradas ? "OK" : "LOG");
+  $("#s-go").disabled = false;
+};
+$("#s-bench").onclick = async () => {
+  $("#s-bench").disabled = true; log("midiendo velocidad (0,6 s)..."); await sleep(60);
+  const r = call("benchmark", 0.2);
+  $("#s-bt").innerHTML = `<thead><tr><th>ALGORITMO</th><th>HASHES POR SEGUNDO (aquí)</th></tr></thead><tbody>${
+    r.map((x) => `<tr><td>${esc(x.nombre)}</td><td>${x.por_segundo.toLocaleString("es-ES")}</td></tr>`).join("")}</tbody>`;
+  $("#s-bn").textContent = `Aquí SHA-256 sale ~${Math.round(r[1].por_segundo / r[2].por_segundo).toLocaleString("es-ES")} veces más rápido que PBKDF2. Teóricamente PBKDF2 hace 2.000 vueltas de HMAC por intento (2.000 × más trabajo; sale más porque va en Python puro). Con las 600.000 vueltas que se recomiendan hoy, cada intento del atacante cuesta 600.000 × más.`;
+  $("#s-bench").disabled = false; log("benchmark listo", "OK");
+};
 </script></body></html>

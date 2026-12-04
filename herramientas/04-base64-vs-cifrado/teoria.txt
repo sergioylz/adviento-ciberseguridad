@@ -1,0 +1,11 @@
+# BASE64 NO ES CIFRADO
+[PENDIENTE: escríbelo con tus palabras. Pistas: ¿para qué se inventó (mover bytes por canales de solo texto)? ¿por qué crece un 33 %? ¿qué hay de secreto en Base64? (spoiler: nada). Mira la pestaña BASE64 paso a paso.]
+
+# ANATOMÍA DE UN JWT
+[PENDIENTE: cabecera, payload y firma. ¿Qué es cada parte? ¿Por qué el payload se puede leer sin clave? ¿qué garantiza exactamente la firma (integridad) y qué no (confidencialidad)?]
+
+# ATAQUES CLÁSICOS
+[PENDIENTE: 1) modificar el payload, 2) alg=none, 3) secreto débil por fuerza bruta offline. ¿Por qué falla cada uno contra un servidor bien hecho? Pruébalos en la pestaña ATACAR.]
+
+# BUENAS PRÁCTICAS
+[PENDIENTE: secretos largos y aleatorios, caducidad corta (exp), lista blanca de algoritmos, no meter datos sensibles en el payload, ¿HS256 o RS256?]

@@ -1,50 +1,137 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Base64 y JWT: no es cifrado</title>
+<title>Día 4 · Base64 y JWT</title>
+<link rel="stylesheet" href="../../assets/crt.css">
 <style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;display:flex;justify-content:center}
-.card{max-width:560px;width:100%;background:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px #0006}
-h1{font-size:1.4rem;margin:0 0 8px}
-p.sub{color:#94a3b8;margin:0 0 16px;font-size:.95rem}
-textarea{width:100%;box-sizing:border-box;min-height:80px;padding:12px;border-radius:10px;border:0;background:#0f172a;color:#e2e8f0;font-size:.95rem;resize:vertical;font-family:monospace}
-.row{display:flex;gap:8px;margin:10px 0}
-button{flex:1;background:#38bdf8;color:#0f172a;border:0;padding:10px;border-radius:10px;font-weight:700;cursor:pointer}
-.out{font-family:monospace;background:#0f172a;padding:14px;border-radius:10px;word-break:break-all;white-space:pre-wrap;min-height:40px;color:#38bdf8;font-size:.9rem}
-.badge{display:inline-block;background:#f59e0b22;color:#f59e0b;padding:4px 10px;border-radius:999px;font-size:.85rem;margin-bottom:8px}
-.tip{background:#0f172a;border-left:4px solid #f59e0b;padding:12px;border-radius:8px;margin-top:18px;font-size:.92rem;line-height:1.45}
-</style></head><body>
-<div class="card">
-<h1>🧩 Base64 y JWT: no es cifrado</h1>
-<p class="sub">Día 4 · Pega un texto, Base64 o un token JWT. La herramienta detecta qué es y lo decodifica.</p>
-<textarea id="in" placeholder="Pega aquí un texto, Base64 o un JWT...">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0Iiwicm9sIjoiYWRtaW4iLCJuYW1lIjoiU2VyZ2lvIn0.firma-de-ejemplo</textarea>
-<div class="row"><button id="enc">Codificar en Base64</button><button id="dec">Decodificar</button></div>
-<div id="badge"></div>
-<div class="out" id="out"></div>
-<div class="tip"><b>La idea clave:</b> Base64 es solo un cambio de formato, como escribir en otro alfabeto. Cualquiera lo deshace sin clave. Un JWT lleva su contenido (usuario, rol, caducidad) en Base64: el payload se lee sin ningún secreto. Lo único que protege un JWT es la firma, y la firma no oculta nada. Por eso nunca metas datos sensibles en un token.</div>
+.grp{overflow-x:auto;border:1px dashed var(--faint);padding:8px 12px;margin:8px 0;display:grid;grid-template-columns:7ch 1fr;gap:2px 10px}
+.grp span.l{color:var(--dim)} .grp b{font-weight:400;color:var(--hi);letter-spacing:.08em;white-space:pre}
+.grp .r{color:var(--ph)}
+#j-tok,#k-tok{min-height:5em}
+</style></head>
+<body><div id="screen">
+<section id="tool">
+  <div class="tabs">
+    <button class="tab" data-pane="b64">[1 BASE64]</button>
+    <button class="tab" data-pane="jwt">[2 JWT]</button>
+    <button class="tab" data-pane="atk">[3 ATACAR UN JWT]</button>
+  </div>
+
+  <div class="pane box" id="b64">
+    <label>TEXTO A CODIFICAR <input type="text" id="b-in" value="Hola" spellcheck="false"></label>
+    <h3>Paso a paso: 3 bytes → 24 bits → 4 trozos de 6 bits → 4 caracteres</h3>
+    <div id="b-grp"></div>
+    <div class="out" id="b-out"></div>
+    <div class="dim" id="b-inf"></div>
+    <h3>Al revés: decodificar</h3>
+    <input type="text" id="d-in" value="SG9sYSBTZXJnaW8=" spellcheck="false">
+    <div class="out" id="d-out" style="margin-top:8px"></div>
+    <p class="warn">Base64 no tiene clave ni secreto: es solo otra forma de escribir los mismos bytes.</p>
+  </div>
+
+  <div class="pane box" id="jwt" hidden>
+    <label>TOKEN JWT <textarea id="j-tok" spellcheck="false"></textarea></label>
+    <div class="grid2">
+      <label>SECRETO PARA VERIFICAR LA FIRMA <input type="text" id="j-sec" value="clave-demo" spellcheck="false"></label>
+      <label><input type="checkbox" id="j-est" checked> SERVIDOR ESTRICTO (rechaza alg=none)</label>
+    </div>
+    <div class="row"><button id="j-new">[ NUEVO TOKEN DE EJEMPLO ]</button></div>
+    <div id="j-ver" style="margin:8px 0"></div>
+    <div class="grid2">
+      <div><h3>Cabecera (se lee sin clave)</h3><pre class="out pre" id="j-cab"></pre></div>
+      <div><h3>Payload (se lee sin clave)</h3><pre class="out pre" id="j-pay"></pre></div>
+    </div>
+    <h3>Firma</h3><div class="out" id="j-fir"></div>
+    <table class="kv" id="j-cl"></table>
+    <div id="j-al"></div>
+  </div>
+
+  <div class="pane box" id="atk" hidden>
+    <p class="dim">Un servidor simulado emite tokens con un secreto que tú no conoces. Objetivo: conseguir que te trate como administrador.</p>
+    <div class="row"><button id="k-new">[ 0 · EMITIR TOKEN DE USUARIO ]</button>
+      <label style="margin:0"><input type="checkbox" id="k-vul"> SERVIDOR VULNERABLE (librería antigua)</label></div>
+    <label>ROL QUE QUIERES <input type="text" id="k-rol" value="admin" style="width:14ch"></label>
+    <div class="out" id="k-tok">(emite un token para empezar)</div>
+    <div class="row">
+      <button id="k-a" disabled>[ A · CAMBIAR EL PAYLOAD ]</button>
+      <button id="k-b" disabled>[ B · ALG=NONE ]</button>
+      <button id="k-c" disabled>[ C · ROMPER EL SECRETO ]</button>
+      <button id="k-d" disabled>[ D · FIRMAR COMO ADMIN ]</button>
+    </div>
+    <pre class="out pre" id="k-log" style="height:16em;overflow:auto"></pre>
+  </div>
+</section>
 </div>
-<script>
-const inp=document.getElementById('in'), out=document.getElementById('out'), badge=document.getElementById('badge');
-const b64url=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return atob(s);};
-function decodeB64(s){ return new TextDecoder().decode(Uint8Array.from(b64url(s),c=>c.charCodeAt(0))); }
-function encode(){
-  badge.innerHTML='';
-  out.textContent=btoa(String.fromCharCode(...new TextEncoder().encode(inp.value)));
+
+<script type="module">
+import { mountTool, tabs, $, esc, sleep, log } from "../../assets/shell.js";
+
+const call = await mountTool({ day: 4, file: "base64_jwt.py",
+  sub: "Base64 bit a bit, un JWT desmontado y tres ataques contra un servidor simulado." });
+tabs();
+
+/* ---- 1. base64 ---- */
+const lin = (etq, v, cls = "") => `<span class="l">${etq}</span><b class="${cls}">${esc(v)}</b>`;
+function codifica() {
+  const r = call("pasos", $("#b-in").value);
+  $("#b-grp").innerHTML = r.grupos.map((g) => `<div class="grp">
+    ${lin("texto", g.bytes.map((b) => b.car).join("        "))}${lin("bits", g.bytes.map((b) => b.bits).join(" "))}
+    ${lin("6 bits", g.sextetos.map((s) => s.bits).join(" "))}${lin("índice", g.sextetos.map((s) => s.n).join("  "))}
+    ${lin("base64", g.sextetos.map((s) => s.car).join("") + g.relleno, "r")}</div>`).join("") +
+    (r.truncado ? '<div class="dim">(solo se muestran los primeros 8 grupos)</div>' : "");
+  $("#b-out").textContent = r.base64 || " ";
+  $("#b-inf").textContent = r.bytes ? `${r.bytes} bytes → ${r.largo} caracteres (+${Math.round((r.largo / r.bytes - 1) * 100)} %) · variante URL-safe: ${r.url}` : "";
 }
-function decode(){
-  const v=inp.value.trim();
-  const parts=v.split('.');
-  try{
-    if(parts.length===3 && parts[0].startsWith('ey')){
-      const h=JSON.parse(decodeB64(parts[0])), p=JSON.parse(decodeB64(parts[1]));
-      badge.innerHTML='<span class="badge">Detectado: JWT (token)</span>';
-      out.textContent='CABECERA (algoritmo):\n'+JSON.stringify(h,null,2)+'\n\nPAYLOAD (datos, legibles sin clave):\n'+JSON.stringify(p,null,2)+'\n\nFIRMA: '+parts[2]+'\n(la firma solo garantiza que nadie ha modificado el token)';
-      return;
-    }
-    badge.innerHTML='<span class="badge">Detectado: Base64</span>';
-    out.textContent=decodeB64(v);
-  }catch(e){ badge.innerHTML=''; out.textContent="No es Base64 ni JWT válido."; }
+function descodifica() {
+  const r = call("decodificar", $("#d-in").value);
+  $("#d-out").textContent = r.error ? r.error : (r.texto ?? "(bytes binarios, no es texto)") + `\n[hex] ${r.hex}`;
 }
-document.getElementById('enc').onclick=encode;
-document.getElementById('dec').onclick=decode;
-decode();
+$("#b-in").addEventListener("input", codifica); $("#d-in").addEventListener("input", descodifica);
+codifica(); descodifica();
+
+/* ---- 2. jwt ---- */
+function jwt() {
+  const t = $("#j-tok").value, r = call("analizar", t);
+  if (r.error) { $("#j-ver").innerHTML = `<span class="ko">${esc(r.error)}</span>`; ["cab", "pay", "fir"].forEach((k) => ($("#j-" + k).textContent = "")); $("#j-cl").innerHTML = $("#j-al").innerHTML = ""; return; }
+  const v = call("verificar", t, $("#j-sec").value, $("#j-est").checked);
+  $("#j-ver").innerHTML = (v.acepta ? '<span class="ok">[ ACEPTADO ]</span> ' : '<span class="ko">[ RECHAZADO ]</span> ') + esc(v.motivo);
+  $("#j-cab").textContent = r.cabecera; $("#j-pay").textContent = r.payload; $("#j-fir").textContent = r.firma || "(vacía)";
+  $("#j-cl").innerHTML = `<thead><tr><th>CLAIM</th><th>VALOR</th><th>SIGNIFICA</th></tr></thead><tbody>${r.claims.map((c) =>
+    `<tr><td>${esc(c.clave)}</td><td>${esc(c.valor)}${c.extra ? `<span class="small">${esc(c.extra)}</span>` : ""}</td><td>${esc(c.sentido)}</td></tr>`).join("")}</tbody>`;
+  $("#j-al").innerHTML = r.alertas.map((a) => `<div class="warn">${esc(a)}</div>`).join("");
+}
+$("#j-new").onclick = () => { $("#j-tok").value = call("ejemplo", $("#j-sec").value); jwt(); };
+["j-tok", "j-sec", "j-est"].forEach((id) => $("#" + id).addEventListener("input", jwt));
+$("#j-tok").value = call("ejemplo", "clave-demo"); jwt();
+
+/* ---- 3. atacar ---- */
+const k = (id) => $("#k-" + id);
+let token = null, secreto = null;
+const escribe = (html) => { k("log").insertAdjacentHTML("beforeend", html + "\n"); k("log").scrollTop = 1e9; };
+const botones = (a, b, c, d) => [["a", a], ["b", b], ["c", c], ["d", d]].forEach(([i, on]) => (k(i).disabled = !on));
+function enviar(titulo, tk) {
+  const r = call("servidor", tk, k("vul").checked);
+  escribe(`<span class="hi">&gt; ${esc(titulo)}</span>\n  token: ${esc(tk.length > 70 ? tk.slice(0, 70) + "…" : tk)}\n  servidor ${k("vul").checked ? "(vulnerable)" : "(estricto)"}: ` +
+    (r.acepta ? `<span class="ok">ACEPTADO</span> ${esc(r.motivo)}${r.identidad ? `\n  <span class="inv"> ${esc(r.identidad)} </span>` : ""}` : `<span class="ko">RECHAZADO</span> ${esc(r.motivo)}`) + "\n");
+  log(r.acepta ? "el servidor ha aceptado el token" : "el servidor ha rechazado el token", r.acepta ? "OK" : "LOG");
+}
+k("new").onclick = () => {
+  token = call("escenario").token; secreto = null;
+  k("tok").textContent = token; k("log").innerHTML = "";
+  escribe("Servidor: emitido token para <b>ana</b> con rol <b>user</b>. Secreto: ???\n");
+  botones(true, true, true, false);
+};
+k("a").onclick = () => enviar(`A · cambiar rol a '${k("rol").value}' y dejar la firma vieja`, call("ataque_modificar", token, k("rol").value).token);
+k("b").onclick = () => enviar("B · alg=none, sin firma", call("ataque_none", token, k("rol").value).token);
+k("c").onclick = async () => {
+  botones(false, false, false, false);
+  escribe('<span class="hi">&gt; C · fuerza bruta OFFLINE del secreto (solo comparo firmas)</span>');
+  const r = call("ataque_secreto", token), progreso = document.createTextNode("");
+  k("log").append(progreso);
+  for (const s of r.intentos) { progreso.textContent = "  probando: " + s; await sleep(70); }
+  if (r.secreto) {
+    secreto = r.secreto; escribe(`\n  <span class="ok">SECRETO ENCONTRADO</span> '${esc(secreto)}' tras ${r.intentos.length} intentos\n`);
+    botones(true, true, true, true); log("secreto débil roto", "OK");
+  } else { escribe("\n  no está en el diccionario\n"); botones(true, true, true, false); }
+};
+k("d").onclick = () => enviar(`D · firmar como '${k("rol").value}' con el secreto roto`, call("ataque_firmar", token, k("rol").value, secreto).token);
 </script></body></html>

@@ -1,0 +1,155 @@
+/* Tema "CRT ASCII Terminal" (basado en el estilo ascii-crt de Lemo-Opuscar).
+   Reglas del estilo: un solo fósforo (ámbar P3), brillo como única herramienta
+   (tenue / normal / negrita / vídeo inverso), scanlines + curvatura + glow,
+   SIN rejilla RGB, y como mucho UN color secundario (--ice) para una sola cosa. */
+@import url("https://fonts.googleapis.com/css2?family=VT323&display=swap");
+
+:root{
+  --bg:#0a0500;      /* cristal apagado, negro cálido */
+  --ph:#ffb000;      /* fósforo P3 */
+  --dim:#a86f00;     /* tenue */
+  --faint:#4a3000;   /* casi apagado */
+  --hi:#ffe2a0;      /* sobreexpuesto */
+  --ice:#bfeaff;     /* segundo color: SOLO el marcador HOY */
+  --glow:0 0 6px #ff9a0066,0 0 18px #ff7a0033;
+}
+*{box-sizing:border-box}
+html{background:#000}
+body{
+  margin:0;min-height:100vh;padding:20px 20px 96px;
+  background:radial-gradient(ellipse at center,#1c0f00 0%,var(--bg) 68%,#000 100%);
+  color:var(--ph);font:24px/1.2 "VT323",ui-monospace,Consolas,monospace;
+  text-shadow:var(--glow);
+}
+::selection{background:var(--ph);color:var(--bg);text-shadow:none} /* vídeo inverso */
+
+/* --- cristal: scanlines, viñeta/curvatura y parpadeo (encima de todo) --- */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.30) 0 1px,transparent 1px 3px);
+  animation:flick 4s steps(1) infinite}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:51;
+  border-radius:34px/28px;box-shadow:inset 0 0 140px 34px rgba(0,0,0,.8),inset 0 0 0 3px #000}
+@keyframes flick{0%,100%{opacity:1}47%{opacity:.96}48%{opacity:1}91%{opacity:.97}}
+
+/* --- encendido: punto -> línea -> pantalla --- */
+#screen{max-width:1100px;margin:0 auto;animation:power .9s ease-out both}
+@keyframes power{
+  0%{transform:scale(0,.004);filter:brightness(6)}
+  35%{transform:scale(1,.004);filter:brightness(6)}
+  100%{transform:scale(1,1);filter:brightness(1)}}
+
+/* --- tipografía: todo es texto sobre rejilla --- */
+h1,h2,h3{font-weight:400;margin:0;text-transform:uppercase}
+h1{font-size:1.9em;letter-spacing:.04em;color:var(--hi);overflow-wrap:anywhere}
+h2{font-size:1.15em;color:var(--hi);margin:30px 0 8px}
+h2::before{content:"$ ";color:var(--dim)}
+h3{font-size:1em;color:var(--dim);margin:16px 0 6px}
+a{color:var(--ph);text-decoration:none}
+a:hover,a:focus-visible{background:var(--ph);color:var(--bg);text-shadow:none;outline:none}
+.dim{color:var(--dim)} .hi{color:var(--hi)} .faint{color:var(--faint)}
+.sub{color:var(--dim);margin:4px 0 18px}
+.cur::after{content:"█";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.topbar{display:flex;justify-content:space-between;gap:12px;color:var(--dim);
+  border-bottom:1px dashed var(--faint);padding-bottom:6px;margin-bottom:18px}
+
+/* --- paneles, controles --- */
+.box{border:3px double var(--dim);padding:16px 18px;margin:14px 0;overflow-x:auto;min-width:0}
+.out{background:#150b00;border:1px dashed var(--dim);padding:10px 12px;word-break:break-all;
+  white-space:pre-wrap;min-height:2.6em;color:var(--hi)}
+.out.big{font-size:1.35em}
+.pre{white-space:pre;overflow:auto;word-break:normal}
+label{display:block;margin:12px 0 4px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--ph)}
+input[type=range]{width:100%}
+input[type=text],textarea,input[type=file],select{width:100%;background:#150b00;color:var(--ph);
+  border:1px dashed var(--dim);padding:8px 10px;font:inherit;text-shadow:inherit;caret-color:var(--ph);
+  border-radius:0}
+select option{background:#150b00;color:var(--ph)}
+input[type=file]::file-selector-button{font:inherit;background:transparent;color:var(--ph);
+  border:1px solid var(--ph);margin-right:10px;cursor:pointer}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:1px solid var(--ph);outline-offset:2px}
+button{font:inherit;text-shadow:inherit;background:transparent;color:var(--ph);border:0;
+  padding:4px 6px;cursor:pointer;text-transform:uppercase}
+button:hover,button:focus-visible{background:var(--ph);color:var(--bg);text-shadow:none;outline:none}
+button:disabled{color:var(--faint);cursor:default;background:transparent}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* pestañas = modos del laboratorio */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px dashed var(--faint);margin-bottom:14px}
+.tab{color:var(--dim)}
+.tab.on{background:var(--ph);color:var(--bg);text-shadow:none}
+.pane[hidden]{display:none}
+
+table.kv{width:100%;border-collapse:collapse;margin-top:12px}
+.kv td,.kv th{padding:3px 12px 3px 0;vertical-align:top;text-align:left;font-weight:400}
+.kv td:first-child,.kv th{color:var(--dim)}
+.kv thead th{border-bottom:1px dashed var(--faint);padding-bottom:6px}
+.meter{letter-spacing:.02em;margin:10px 0 2px;white-space:pre-wrap;word-break:break-all}
+
+/* estados por BRILLO (nada de colores extra) */
+.lvl-0{color:var(--dim)}
+.lvl-1{color:var(--ph)}
+.lvl-2{background:var(--ph);color:var(--bg);text-shadow:none;padding:0 .4em}
+.st-open{background:var(--ph);color:var(--bg);text-shadow:none;padding:0 .4em}
+.st-closed{color:var(--dim)}
+.st-open-filtered{color:var(--hi);animation:blink 2s steps(1) infinite}
+.st-filtered{color:var(--hi);animation:blink 1.4s steps(1) infinite}
+.ok{background:var(--ph);color:var(--bg);text-shadow:none;padding:0 .4em}
+.ko{color:var(--hi);animation:blink .8s steps(1) infinite}
+.warn{color:var(--hi)} .warn::before{content:"! "}
+.small{font-size:.75em;color:var(--dim);display:block;line-height:1.1}
+.inv{background:var(--ph);color:var(--bg);text-shadow:none}
+
+/* rejillas de bits / celdas (visualizaciones) */
+.cells{display:flex;flex-wrap:wrap;gap:2px;font-size:.8em}
+.cells span{display:inline-block;width:1.1em;text-align:center;color:var(--dim)}
+.cells span.on{color:var(--hi)}
+.cells span.diff{background:var(--ph);color:var(--bg);text-shadow:none}
+
+/* --- código fuente (resaltado con brillo, un solo tono) --- */
+pre.src{margin:0;overflow:auto;max-height:560px;font:inherit;font-size:.82em;line-height:1.25;
+  color:var(--ph);border:1px dashed var(--faint);padding:12px;background:#0d0700}
+.src .c{color:var(--dim)} .src .k{color:var(--hi)} .src .s{color:var(--hi);opacity:.75}
+.theory p{margin:0 0 12px;max-width:72ch} .theory .pend{color:var(--dim)}
+.nav{display:flex;justify-content:space-between;margin-top:34px;gap:12px}
+
+/* --- tira LOG (subtítulos = salida de terminal, fuera de la rejilla) --- */
+#log{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);
+  border-top:1px dashed var(--dim);padding:8px 18px 10px;font-size:1.05em;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log .tag{background:var(--ph);color:var(--bg);text-shadow:none;padding:0 .5em;margin-right:.6em}
+#log .tag.err{animation:blink .8s steps(1) infinite}
+
+body.loading #tool{opacity:.35;pointer-events:none}
+
+/* --- portada --- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}
+#art{margin:0;font:inherit;line-height:1;color:var(--ph);white-space:pre;text-align:center}
+#boot{margin:10px 0 0;font:inherit;min-height:7.2em;color:var(--dim);white-space:pre-wrap}
+.cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:22px}
+.cell{border:1px solid var(--dim);padding:8px 10px;min-height:92px;display:flex;flex-direction:column;
+  justify-content:space-between;line-height:1.05}
+.cell .n{color:var(--dim)} .cell .t{color:var(--hi);text-transform:uppercase;font-size:.9em}
+a.cell:hover,a.cell:focus-visible{background:var(--ph);color:var(--bg)}
+a.cell:hover .n,a.cell:hover .t,a.cell:focus-visible .n,a.cell:focus-visible .t{color:var(--bg)}
+.cell.lock{border-style:dashed;border-color:var(--faint);color:var(--faint);text-shadow:none}
+.cell.lock .n{color:var(--faint)}
+.cell.today{border-color:var(--ice)}
+.cell .hoy{color:var(--ice);text-shadow:0 0 8px #bfeaff88}
+.legend{color:var(--dim);margin-top:14px}
+
+@media (max-width:760px){
+  body{font-size:21px;padding:14px 12px 96px}
+  h1{font-size:1.5em}
+  .hero{grid-template-columns:1fr}
+  #art{font-size:.78em;justify-self:center}
+  .cal{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #log{font-size:.95em}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important}
+}

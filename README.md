@@ -1,12 +1,43 @@
-# Calendario de adviento de ciberseguridad
+# ADVIENTO.SYS · Calendario de adviento de ciberseguridad
 
-Mini herramientas web con su explicación teórica. Ábrelas desde el índice o directamente en su carpeta de `herramientas/`.
+24 días, 24 herramientas. Cada una es un **programa en Python que se ejecuta en el navegador** (con [Pyodide](https://pyodide.org), Python compilado a WebAssembly): sin servidor, sin instalar nada, y con el código visible debajo de cada herramienta. La estética es un terminal CRT ámbar en ASCII.
 
-| Día | Herramienta | Idea clave |
+| Día | Herramienta | Qué hace |
 |---|---|---|
-| 1 | Generador de contraseñas | Entropía y tiempo de fuerza bruta |
-| 2 | Simulador de escaneo de puertos | Estados open, closed y filtered |
-| 3 | Hash SHA-256 y verificación | Huella digital y comprobación de archivos |
-| 4 | Base64 y JWT | Un token se lee sin clave: no es cifrado |
+| 1 | Laboratorio de contraseñas | Genera contraseñas y frases, descompone una contraseña en piezas predecibles y la ataca en vivo (diccionario y fuerza bruta) |
+| 2 | Escáner de puertos | Red simulada de 4 máquinas: escaneos SYN/CONNECT/versión/UDP, paquetes en vivo, IDS y vista del defensor |
+| 3 | Laboratorio de hashes | Seis algoritmos, efecto avalancha bit a bit, verificación de archivos, sal y crackeo, PBKDF2 |
+| 4 | Base64 y JWT | Base64 paso a paso, decodificador de JWT y ataques (payload, `alg=none`, secreto débil) a un servidor simulado |
 
-Todo corre en el navegador, sin dependencias.
+## Cómo está hecho
+
+```
+index.html                       portada: calendario de 24 casillas
+assets/crt.css                   tema CRT ASCII (ámbar P3, scanlines, curvatura, tira LOG)
+assets/shell.js                  tira LOG, tecleo, carga de Pyodide y montaje de cada herramienta
+assets/days.js                   lista de días publicados (añade una línea por día)
+herramientas/NN-nombre/
+  index.html                     la interfaz (solo dibuja)
+  tool.py                        TODA la lógica, en Python
+  teoria.txt                     la explicación teórica (la escribe el autor con sus palabras)
+tests/test_tools.py              comprobaciones de la lógica Python
+```
+
+Para añadir el día N: crea su carpeta con esos tres archivos y añade una línea en `assets/days.js`.
+
+## Probarlo en local
+
+Pyodide necesita servir los archivos por HTTP (no vale abrir el `index.html` con doble clic):
+
+```
+python -m http.server 8123
+# abre http://127.0.0.1:8123
+```
+
+Tests de la lógica: `python tests/test_tools.py`
+
+## Notas
+
+- Pyodide y la fuente VT323 se cargan desde una CDN (jsDelivr y Google Fonts), así que hace falta conexión la primera vez. Pyodide pesa ~10 MB.
+- Los escaneos, ataques y servidores son **simulaciones**: no tocan ninguna red real.
+- Las cifras de velocidad de los atacantes son órdenes de magnitud, no mediciones exactas.

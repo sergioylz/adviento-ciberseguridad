@@ -1,0 +1,11 @@
+# QUÉ ES UNA FUNCIÓN HASH
+[PENDIENTE: escríbelo con tus palabras. Pistas: entrada de cualquier tamaño, salida de tamaño fijo; determinista; imposible (en la práctica) volver atrás. ¿Qué es una colisión y por qué MD5 y SHA-1 están "rotos"?]
+
+# EL EFECTO AVALANCHA
+[PENDIENTE: cambia un solo bit y mira la pestaña AVALANCHA: ¿cuántos bits cambian de media? ¿por qué eso es una propiedad deseable?]
+
+# INTEGRIDAD: VERIFICAR UNA DESCARGA
+[PENDIENTE: ¿para qué sirve publicar el hash de un archivo? ¿qué NO te garantiza (autenticidad) si el hash viene del mismo sitio que el archivo?]
+
+# HASH PARA CONTRASEÑAS: SAL Y COSTE
+[PENDIENTE: ¿qué pasa con dos usuarios con la misma contraseña si no hay sal? ¿por qué SHA-256 a pelo NO es una buena forma de guardar contraseñas y PBKDF2/bcrypt/Argon2 sí? Mira la pestaña SAL Y CRACKEO y la tabla de velocidades.]

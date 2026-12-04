@@ -1,0 +1,90 @@
+"""Comprobaciones de la lógica Python de las herramientas. Ejecuta:  python tests/test_tools.py"""
+import base64
+import hashlib
+import importlib.util
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent / "herramientas"
+
+
+def cargar(carpeta):
+    spec = importlib.util.spec_from_file_location(carpeta, RAIZ / carpeta / "tool.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_dia1_contrasenas():
+    t = cargar("01-generador-contrasenas")
+    g = t.generar(16, True, True)
+    assert len(g["texto"]) == 16 and g["bits"] > 90
+    assert t.frase(5, "-", True, True)["texto"].count("-") == 5
+    assert t.analizar("qwerty")["reales"] < 20          # secuencia: muy predecible
+    assert t.analizar("P4ssw0rd")["reales"] < 15        # l33t sobre una contraseña típica
+    assert t.analizar("Kx9#mQ2$vL7!zR4p")["nivel"] == 3
+    assert t.analizar("")["vacio"]
+    t.iniciar_ataque("Sol2024!", "dicc")
+    while not (s := t.paso_ataque(5000))["encontrado"] and not s["agotado"]:
+        pass
+    assert s["encontrado"]
+    assert "error" in t.iniciar_ataque("hola12", "bruta")  # demasiado largo para verlo en vivo
+
+
+def test_dia2_puertos():
+    t = cargar("02-explicador-puertos")
+    assert t.parsear_puertos("22,80,8000-8002") == ([22, 80, 8000, 8001, 8002], None)
+    for malo in ["abc", "0", "70000", "5-", "²", "1-2000", "", "10-5"]:
+        assert t.parsear_puertos(malo)[0] is None, malo
+    r = t.escanear("pc", "135,445,3389,22", "syn", "rapido")
+    assert r["cuenta"]["open"] == 3 and r["ids"]["alerta"] is False  # 4 puertos: bajo el umbral
+    assert t.escanear("db", "1-1024", "syn", "rapido")["ids"]["alerta"]
+    assert t.escanear("db", "5432", "syn", "lento")["filas"][0]["estado"] == "open"
+    assert "error" in t.escanear("nope", "80", "syn", "lento")
+
+
+def test_dia3_hashes():
+    t = cargar("03-hash-sha256")
+
+    class JsBytes:  # imita un Uint8Array de JavaScript
+        def to_py(self):
+            return memoryview(b"hola")
+
+    sha = hashlib.sha256(b"hola").hexdigest()
+    assert t.hashes("hola")["filas"][2]["hex"] == sha == t.hashes(JsBytes())["filas"][2]["hex"]
+    assert t.verificar(sha.upper() + " ", "hola")["coincide"] and not t.verificar(sha, "hola!")["coincide"]
+    assert "error" in t.verificar("abc", "x")
+    assert 90 < t.avalancha("hola", 0, "sha256")["n_dif"] < 166   # ~50 % de 256 bits
+    for it in (1, 2, 2000):
+        assert t.pbkdf2(b"clave", b"sal", it) == hashlib.pbkdf2_hmac("sha256", b"clave", b"sal", it, 32)
+    f = t.base_datos("plano")["filas"]
+    assert f[0]["grupo"] == f[3]["grupo"] is not None              # ana y pablo repiten contraseña
+    assert t.crackear()["encontradas"] == 5
+    assert all(x["grupo"] is None for x in t.base_datos("sal")["filas"])
+
+
+def test_dia4_jwt():
+    t = cargar("04-base64-vs-cifrado")
+    jwt_io = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ."
+              "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c")  # vector público de referencia
+    assert t.verificar(jwt_io, "your-256-bit-secret")["acepta"] and not t.verificar(jwt_io, "otra")["acepta"]
+    for txt in ["", "M", "Ma", "Man", "Hola, ñandú"]:
+        assert t.pasos(txt)["base64"] == base64.b64encode(txt.encode()).decode()
+    assert t.decodificar("SG9sYQ")["texto"] == "Hola" and "error" in t.decodificar("¡no!")
+    assert "error" in t.analizar("a.b")
+    for _ in range(5):  # el secreto del servidor es aleatorio: probamos varios escenarios
+        tk = t.escenario()["token"]
+        assert t.servidor(tk, False)["acepta"]
+        mod = t.ataque_modificar(tk, "admin")["token"]
+        assert not t.servidor(mod, False)["acepta"] and not t.servidor(mod, True)["acepta"]
+        none = t.ataque_none(tk, "admin")["token"]
+        assert not t.servidor(none, False)["acepta"] and "admin" in t.servidor(none, True)["identidad"]
+        secreto = t.ataque_secreto(tk)["secreto"]
+        assert secreto == t._srv["secreto"]
+        assert "admin" in t.servidor(t.ataque_firmar(tk, "admin", secreto)["token"], False)["identidad"]
+
+
+if __name__ == "__main__":
+    for nombre, fn in sorted(globals().items()):
+        if nombre.startswith("test_"):
+            fn()
+            print("OK ", nombre)
