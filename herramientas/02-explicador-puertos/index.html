@@ -19,7 +19,7 @@
     <li>Pulsa <b>ESCANEAR</b> con los ajustes por defecto y mira qué puertos responden.</li>
     <li>Cambia el tipo y la velocidad, y compara lo que ve quien escanea con lo que ve el defensor.</li>
   </ol></div>
-  <p class="dim">Cuatro máquinas simuladas, ninguna real: <b>Web-01</b> (web y acceso remoto), <b>PC-oficina</b> (archivos y escritorio remoto), <b>Camara-ip</b> (vídeo y Telnet sin cifrar) y <b>DB-01</b> (base de datos tras un cortafuegos).</p>
+  <p class="dim">Simulador de <b>Nmap</b>, el escáner de puertos más usado. Cuatro máquinas simuladas, ninguna real: <b>Web-01</b> (web y acceso remoto), <b>PC-oficina</b> (archivos y escritorio remoto), <b>Camara-ip</b> (vídeo y Telnet sin cifrar) y <b>DB-01</b> (base de datos tras un cortafuegos).</p>
   <div class="box">
     <label>OBJETIVO (red simulada) <select id="host"></select></label>
     <div class="dim" id="hostdesc" style="min-height:2.4em"></div>
@@ -39,19 +39,19 @@
           </div>
         </div>
         <div>
-          <label for="tipo">TIPO DE ESCANEO <span class="tip" tabindex="0" data-tip="Nombre de cada tipo en Nmap:&#10;SYN = -sS&#10;CONNECT = -sT&#10;VERSIÓN = -sV&#10;UDP = -sU">i</span></label>
+          <label for="tipo">TIPO DE ESCANEO (opción de Nmap) <span class="tip" tabindex="0" data-tip="Cada tipo equivale a una opción de Nmap, la herramienta real de escaneo de puertos. Aquí se simula: no se toca ninguna red.">i</span></label>
           <select id="tipo" aria-describedby="tipodesc">
-            <option value="syn" data-desc="Llama y cuelga antes de saludar: rápido y discreto.">SYN</option>
-            <option value="connect" data-desc="Completa la llamada: queda registrada.">CONNECT</option>
-            <option value="version" data-desc="Además pregunta qué programa contesta.">VERSIÓN</option>
-            <option value="udp" data-desc="Para servicios sin conexión (DNS, hora). El silencio no aclara si está abierto.">UDP</option>
+            <option value="syn" data-desc="Llama y cuelga antes de saludar: rápido y discreto.">SYN (nmap -sS)</option>
+            <option value="connect" data-desc="Completa la llamada: queda registrada.">CONNECT (nmap -sT)</option>
+            <option value="version" data-desc="Además pregunta qué programa contesta.">VERSIÓN (nmap -sS -sV)</option>
+            <option value="udp" data-desc="Para servicios sin conexión (DNS, hora). El silencio no aclara si está abierto.">UDP (nmap -sU)</option>
           </select>
           <p class="dim" id="tipodesc" aria-live="polite"></p>
-          <label for="vel">VELOCIDAD <span class="tip" tabindex="0" data-tip="En Nmap: lento = -T2, normal = -T3, rápido = -T5.">i</span></label>
+          <label for="vel">VELOCIDAD (plantilla -T de Nmap) <span class="tip" tabindex="0" data-tip="En Nmap la velocidad se elige con la opción -T (de 0 a 5). Aquí se simula.">i</span></label>
           <select id="vel" aria-describedby="veldesc">
-            <option value="lento" data-desc="Pocos paquetes con pausas: tarda más y llama menos la atención.">lento</option>
-            <option value="normal" selected data-desc="Ritmo intermedio: el detector solo avisa si barres muchos puertos.">normal</option>
-            <option value="rapido" data-desc="Muchos paquetes seguidos: termina enseguida, pero es fácil de detectar.">rápido</option>
+            <option value="lento" data-desc="Pocos paquetes con pausas: tarda más y llama menos la atención.">lento (nmap -T2)</option>
+            <option value="normal" selected data-desc="Ritmo intermedio: el detector solo avisa si barres muchos puertos.">normal (nmap -T3)</option>
+            <option value="rapido" data-desc="Muchos paquetes seguidos: termina enseguida, pero es fácil de detectar.">rápido (nmap -T5)</option>
           </select>
           <p class="dim" id="veldesc" aria-live="polite"></p>
         </div>

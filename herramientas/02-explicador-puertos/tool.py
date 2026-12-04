@@ -123,7 +123,11 @@ def _ids(n, velocidad):
         return {"alerta": True, "motivo": f"{n} puertos distintos en menos de 1 s: ráfaga típica de escáner."}
     if velocidad == "normal" and n >= 300:
         return {"alerta": True, "motivo": f"{n} puertos distintos en pocos minutos: barrido sistemático."}
-    return {"alerta": False, "motivo": "El sondeo quedó por debajo del umbral de este detector simulado."}
+    if velocidad == "lento":
+        return {"alerta": False, "motivo": "Al ir despacio, el detector no ve nada raro: esa es la ventaja de escanear lento. Prueba la velocidad rápida para que salte."}
+    if velocidad == "rapido":
+        return {"alerta": False, "motivo": f"Solo {n} puertos: el detector exige al menos 15 en menos de 1 s. Prueba con más puertos."}
+    return {"alerta": False, "motivo": f"Ritmo normal y {n} puertos: el detector solo avisa a partir de 300. Prueba la velocidad rápida o el rango 1-1024."}
 
 
 def _nmap(h, filas, tipo, velocidad):
