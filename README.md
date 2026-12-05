@@ -10,6 +10,7 @@
 | 2 | Escáner de puertos | Red simulada de 4 máquinas: escaneos SYN/CONNECT/versión/UDP, paquetes en vivo, IDS y vista del defensor |
 | 3 | Laboratorio de hashes | Seis algoritmos, efecto avalancha bit a bit, verificación de archivos, sal y crackeo, PBKDF2 |
 | 4 | Base64 y JWT | Base64 paso a paso, decodificador de JWT y ataques (payload, `alg=none`, secreto débil) a un servidor simulado |
+| 5 | Cifrado César | Cifrado y descifrado con una rueda de 27 letras (con Ñ), prueba de las 27 claves y una estimación del desplazamiento más probable, con estilo de la Roma antigua |
 
 ## Cómo está hecho
 

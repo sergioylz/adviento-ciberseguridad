@@ -34,7 +34,7 @@ Si necesitas memorizarla, usa una **frase de contraseña**: varias palabras eleg
 
 > Los atacantes no prueban a ciegas: empiezan por las contraseñas que la gente ya ha usado.
 
-**RockYou, 2009.** Esta empresa de juegos para redes sociales guardaba las contraseñas tal cual, sin transformarlas. Un atacante se llevó unos 32 millones y la lista acabó publicada. La más repetida era 123456. Hoy esa lista es el punto de partida de casi cualquier herramienta para adivinar claves.
+**RockYou, 2009.** Esta empresa de juegos para redes sociales guardaba las contraseñas tal cual, sin transformarlas. Un atacante se llevó unos 32 millones y la lista acabó publicada. Según el análisis de Sophos, la más repetida era 123456. Hoy esa lista es el punto de partida de casi cualquier herramienta para adivinar claves.
 
 En el día 3 verás otro caso, LinkedIn en 2012, donde las claves estaban transformadas pero de forma débil.
 
