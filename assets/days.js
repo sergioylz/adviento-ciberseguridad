@@ -4,6 +4,7 @@ export const DAYS = [
   { n: 2, slug: "02-explicador-puertos", title: "Escáner de puertos", sub: "Redes simuladas, paquete a paquete." },
   { n: 3, slug: "03-hash-sha256", title: "Laboratorio de hashes", sub: "Huellas, efecto avalancha y sal." },
   { n: 4, slug: "04-base64-vs-cifrado", title: "Base64 y JWT", sub: "Se lee sin clave. Y se puede falsificar." },
+  { n: 5, slug: "05-cifrado-cesar", title: "Cifrado César", sub: "El secreto de Roma, roto en segundos." },
 ];
 export const TOTAL = 24;
 

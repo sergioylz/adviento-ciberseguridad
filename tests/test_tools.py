@@ -88,6 +88,34 @@ def test_dia4_jwt():
         assert "admin" in t.servidor(t.ataque_firmar(tk, "admin", secreto)["token"], False)["identidad"]
 
 
+def test_dia5_cesar():
+    t = cargar("05-cifrado-cesar")
+    assert len(t.alfabeto()) == 27
+    assert t.cifrar("HOLA", 3) == "KRÑD"                  # con 27 letras, L+3 = Ñ (en el latino sería KROD)
+    assert t.cifrar("XYZ", 3) == "ABC" and t.cifrar("N", 1) == "Ñ" and t.cifrar("Ñ", 1) == "O"
+    assert t.cifrar("¡Hola, Ágata 2024!", 5) == "¡MTPF, FLFYF 2024!"   # tildes fuera; signos y dígitos igual
+    assert t.descifrar(t.cifrar("Año de César", 11), 11) == "AÑO DE CESAR"
+    assert [p["sale"] for p in t.pasos("Ho la", 3)] == list("KRÑD")
+    assert len(t.todas_las_claves("abc")) == 27 and t.todas_las_claves("DEF")[3]["texto"] == "ABC"
+    largo = ("En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo "
+             "de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor.")
+    assert t.candidatos(t.cifrar(largo, 7))["clave"] == 7
+    assert t.candidatos("123 !?") == {"clave": 0, "texto": ""}
+    assert 99 < sum(t.frecuencias_es().values()) < 101 and set(t.frecuencias("")) == set(t.alfabeto())
+    assert t.frecuencias("aab")["A"] == 66.7
+    for mala in (-1, 27):
+        try:
+            t.cifrar("HOLA", mala)
+            assert False, mala
+        except ValueError as e:
+            assert str(e) == "La clave debe estar entre 0 y 26."
+    try:
+        t.cifrar(None, 3)
+        assert False
+    except TypeError:
+        pass
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_"):

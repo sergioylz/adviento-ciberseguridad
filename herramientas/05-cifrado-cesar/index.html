@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Cifrado César</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    html {
+      --imperial-bg: #180e21;
+      --imperial-panel: #261331;
+      --imperial-ring: #482156;
+      --roman-gold: #f1c879;
+      --roman-ivory: #fff0cc;
+      --roman-muted: #d7b78e;
+      --roman-rule: #846440;
+      --roman-reference: #dcbcf0;
+    }
+    /* El cuerpo hereda el tema romano por encima de la paleta que monta el terminal. */
+    body {
+      --bg: var(--imperial-bg);
+      --ph: var(--roman-gold);
+      --hi: var(--roman-ivory);
+      --dim: var(--roman-muted);
+      --faint: var(--roman-rule);
+      --glow: 0 0 5px #f1c87930;
+    }
+    #screen { overflow-wrap: anywhere; }
+    html[data-fx="5"] #screen:not(.out) { animation-name: encendido-cesar; }
+    @keyframes encendido-cesar {
+      from { transform: scale(.96); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+    .topbar, .topbar .nv { flex-wrap: wrap; }
+    pre.src { background: var(--imperial-panel); }
+    #tool h2, #tool h3 { font-family: "Cinzel", Georgia, serif; font-weight: 700; }
+    #tool h2::before { content: none; }
+    #tool h3 { color: var(--hi); font-size: .79em; }
+    #tool .how { margin: 0 0 24px; }
+    .tablet {
+      padding: clamp(12px, 3vw, 32px);
+      border: 3px double var(--faint);
+      border-radius: 48px 48px 2px 2px;
+      background: var(--imperial-panel);
+    }
+    #tool .tablet-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: .15em .65em;
+      margin: 0 0 20px;
+      padding: 6px 0 16px;
+      border-bottom: 1px solid var(--faint);
+      font-size: clamp(1.2rem, 3.8vw, 2rem);
+      text-align: center;
+    }
+    .tablet-title span { color: var(--ph); letter-spacing: .13em; }
+    .cipher-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: "controls wheel" "result wheel";
+      align-items: start;
+      gap: 12px clamp(20px, 4vw, 48px);
+    }
+    .cipher-controls { grid-area: controls; margin: 0; }
+    .cipher-controls label:first-child { margin-top: 0; }
+    .cipher-controls textarea { display: block; min-width: 0; background: var(--bg); }
+    .cipher-controls input[type="range"] { display: block; }
+    .cipher-controls input[type="range"]:disabled { cursor: default; }
+    #shift-value { color: var(--ph); font-variant-numeric: tabular-nums; }
+    .cipher-result { grid-area: result; min-width: 0; }
+    #tool .cipher-result h3:first-child { margin-top: 0; }
+    #cipher-output { background: var(--bg); word-break: normal; }
+    #letter-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    #letter-steps li { padding: 2px 7px; border: 1px solid var(--faint); }
+    #steps-empty { margin: 0; }
+    .wheel {
+      grid-area: wheel;
+      display: grid;
+      justify-items: center;
+      margin: 0;
+      text-align: center;
+    }
+    .wheel svg { display: block; width: min(100%, 24rem); height: auto; }
+    .wheel-outer { fill: var(--bg); stroke: var(--faint); }
+    .wheel-inner { fill: var(--imperial-ring); stroke: var(--faint); }
+    .wheel-hub { fill: var(--imperial-panel); stroke: var(--faint); }
+    .wheel text { fill: var(--hi); text-shadow: none; }
+    .wheel-letter { font: 700 17px "Cinzel", Georgia, serif; }
+    .wheel-mark { fill: var(--ph); stroke: none; }
+    .wheel-letter.is-aligned { fill: var(--bg); }
+    .wheel-pair { font: 700 32px "Cinzel", Georgia, serif; }
+    #wheel-inner {
+      transform-origin: 180px 180px;
+      transform: rotate(var(--wheel-turn, 0deg));
+    }
+    #wheel-inner text {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: rotate(calc(0deg - var(--wheel-turn, 0deg)));
+    }
+    #wheel-inner, #wheel-inner text { transition: transform 230ms ease-out; }
+    .wheel figcaption { margin-top: 8px; color: var(--dim); }
+    .break-section { margin-top: 24px; border-top: 1px solid var(--faint); }
+    .break-section p { margin: 6px 0 12px; max-width: 68ch; }
+    #show-keys { min-height: 44px; max-width: 100%; }
+    #key-options { list-style: none; margin: 10px 0 0; padding: 0; }
+    #key-options li { padding: 5px 8px; border-bottom: 1px solid var(--faint); white-space: pre-wrap; }
+    #key-options .probable { background: var(--imperial-ring); color: var(--hi); }
+    .frequency-chart { max-width: 28rem; margin: 0; }
+    .frequency-chart svg { display: block; width: 100%; height: auto; }
+    .frequency-chart text { fill: var(--hi); font-size: 15px; text-shadow: none; }
+    .chart-grid { stroke: var(--faint); }
+    .chart-cipher { fill: var(--ph); }
+    .chart-reference { fill: none; stroke: var(--roman-reference); }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+    .chart-legend span { display: inline-flex; gap: 7px; align-items: center; }
+    .chart-legend span::before { content: ""; width: .62em; height: .62em; background: var(--ph); }
+    .chart-legend span + span::before { background: transparent; border: 1px solid var(--roman-reference); }
+    @media (max-width: 700px) {
+      .cipher-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "controls" "wheel" "result";
+        gap: 20px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #wheel-inner, #wheel-inner text { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="cesar-title">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Escribe un mensaje y mueve el deslizador para elegir la clave.</li>
+          <li>Busca una letra en el anillo interior y lee su sustituta en el exterior.</li>
+          <li>Prueba las 27 claves para ver cómo se puede recuperar el mensaje.</li>
+        </ol>
+      </div>
+
+      <div class="tablet">
+        <h2 class="tablet-title" id="cesar-title"><span>SPQR</span> Cifrado César</h2>
+        <div class="cipher-grid">
+          <fieldset class="cipher-controls" id="cipher-controls" disabled>
+            <label for="plain-text">Tu mensaje</label>
+            <p class="dim small">Usamos mayúsculas y quitamos las tildes. La Ñ cuenta como una letra del alfabeto.</p>
+            <textarea id="plain-text" rows="3" spellcheck="false">Mañana nos vemos en Roma.</textarea>
+            <label for="shift">Clave (puestos que avanza cada letra) <span id="shift-value" aria-hidden="true">3</span></label>
+            <input id="shift" type="range" min="0" max="26" step="1" value="3" aria-describedby="wheel-caption">
+          </fieldset>
+
+          <figure class="wheel">
+            <svg id="cipher-wheel" viewBox="0 0 360 360" aria-hidden="true">
+              <circle class="wheel-outer" cx="180" cy="180" r="177"/>
+              <circle class="wheel-outer" cx="180" cy="180" r="172"/>
+              <circle class="wheel-inner" cx="180" cy="180" r="134"/>
+              <g id="wheel-outer" text-anchor="middle" dominant-baseline="central"><circle id="outer-mark" class="wheel-mark" r="12"/></g>
+              <g id="wheel-inner" text-anchor="middle" dominant-baseline="central"><circle class="wheel-mark" cx="180" cy="66" r="12"/></g>
+              <circle class="wheel-hub" cx="180" cy="180" r="91"/>
+              <text class="wheel-pair" id="wheel-pair" x="180" y="180" text-anchor="middle" dominant-baseline="central"></text>
+            </svg>
+            <figcaption>Busca tu letra en el anillo interior. La que queda enfrente, en el exterior, es la que escribes. <span id="wheel-caption"></span></figcaption>
+          </figure>
+
+          <section class="cipher-result" aria-labelledby="result-title">
+            <h3 id="result-title">Texto cifrado</h3>
+            <div class="out big" id="cipher-output" aria-live="polite" aria-atomic="true">El resultado aparecerá aquí.</div>
+            <h3>Cómo cambia cada letra</h3>
+            <p class="dim small">Antes → después. Los espacios, signos y números se mantienen.</p>
+            <ol id="letter-steps" role="list" aria-label="Sustituciones de letras"></ol>
+            <p class="dim" id="steps-empty" hidden>Escribe una letra del alfabeto para ver su sustitución.</p>
+          </section>
+        </div>
+
+        <section class="break-section" aria-labelledby="break-title">
+          <h2 id="break-title">Cómo se rompe</h2>
+          <h3>Probar todas las claves</h3>
+          <p>Con solo 27 desplazamientos, puedes probarlos todos. La opción destacada es la que más se parece al español según sus frecuencias. La estimación puede fallar con mensajes cortos.</p>
+          <button type="button" id="show-keys" aria-expanded="false" aria-controls="key-results" disabled>Probar las 27 claves</button>
+          <div id="key-results" hidden>
+            <p class="dim" id="keys-empty" hidden>Sin letras del alfabeto, todas las claves dan el mismo resultado.</p>
+            <ul id="key-options" role="list" aria-label="Descifrados por clave"></ul>
+          </div>
+
+          <h3>Comparar frecuencias</h3>
+          <p>El cifrado desplaza las letras, pero conserva cuántas veces aparece cada una. Compara los porcentajes del mensaje cifrado con los habituales en español.</p>
+          <figure class="frequency-chart">
+            <svg viewBox="0 0 360 270" role="img" aria-labelledby="chart-title" aria-describedby="chart-desc">
+              <title id="chart-title">Frecuencias de las letras del mensaje cifrado y del español</title>
+              <desc id="chart-desc"></desc>
+              <g id="chart-data" aria-hidden="true"></g>
+            </svg>
+            <figcaption class="chart-legend"><span>Texto cifrado</span><span>Español</span></figcaption>
+          </figure>
+          <p class="dim" id="chart-empty" hidden>Escribe un mensaje con letras para compararlo con la referencia.</p>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 5, file: "cifrado_cesar.py",
+      sub: "Mueve el deslizador para ver cómo cambia cada letra. Después, prueba tu propio mensaje." });
+
+    const alphabet = Array.from(call("alfabeto"));
+    const reference = call("frecuencias_es");
+    const turnPerLetter = 360 / alphabet.length;
+    const plainText = $("#plain-text");
+    const shiftInput = $("#shift");
+    const innerRing = $("#wheel-inner");
+    const outerRing = $("#wheel-outer");
+    const outerMark = $("#outer-mark");
+    const keysButton = $("#show-keys");
+    const keyResults = $("#key-results");
+    const percent = new Intl.NumberFormat("es", { maximumFractionDigits: 2 });
+    let activeOuterLetter;
+    let ciphertext;
+    let hasLetters;
+
+    function ringPoint(index, radius) {
+      const radians = (index * turnPerLetter - 90) * Math.PI / 180;
+      return [180 + radius * Math.cos(radians), 180 + radius * Math.sin(radians)];
+    }
+
+    function ringLetters(radius, highlightA = false) {
+      return alphabet.map((letter, index) => {
+        const [x, y] = ringPoint(index, radius);
+        const aligned = highlightA && index === 0 ? " is-aligned" : "";
+        return `<text class="wheel-letter${aligned}" x="${x}" y="${y}">${esc(letter)}</text>`;
+      }).join("");
+    }
+
+    function updateWheel(shift) {
+      // El giro es horario: la A interior queda frente a la letra situada a «shift» posiciones.
+      const [x, y] = ringPoint(shift, 154);
+      outerMark.setAttribute("cx", x);
+      outerMark.setAttribute("cy", y);
+      activeOuterLetter?.classList.remove("is-aligned");
+      activeOuterLetter = outerLetters[shift];
+      activeOuterLetter.classList.add("is-aligned");
+      innerRing.style.setProperty("--wheel-turn", `${shift * turnPerLetter}deg`);
+      $("#wheel-pair").textContent = `A → ${alphabet[shift]}`;
+      $("#wheel-caption").textContent = `La A interior queda frente a la ${alphabet[shift]} exterior.`;
+    }
+
+    function drawFrequencies() {
+      const observed = call("frecuencias", ciphertext);
+      const series = alphabet.map((letter) => ({
+        letter,
+        cipher: observed[letter] ?? 0,
+        spanish: reference[letter] ?? 0,
+      }));
+      const peak = Math.max(10, ...series.flatMap(({ cipher, spanish }) => [cipher, spanish]));
+      const scale = Math.ceil(peak / 10) * 10;
+      const height = 52;
+      const rows = [0, 9, 18].map((start, row) => {
+        const bottom = 65 + row * 90;
+        const grid = [0, scale].map((value) => {
+          const y = bottom - height * value / scale;
+          return `<line class="chart-grid" x1="36" x2="354" y1="${y}" y2="${y}"/>
+            <text x="31" y="${y}" text-anchor="end" dominant-baseline="central">${value}%</text>`;
+        }).join("");
+        const bars = series.slice(start, start + 9).map(({ letter, cipher, spanish }, index) => {
+          const x = 43 + 35 * index;
+          const cipherHeight = height * cipher / scale;
+          const spanishHeight = height * spanish / scale;
+          return `<g><title>${esc(letter)}. Cifrado: ${percent.format(cipher)} %. Español: ${percent.format(spanish)} %.</title>
+            <rect class="chart-cipher" x="${x}" y="${bottom - cipherHeight}" width="9" height="${cipherHeight}"/>
+            <rect class="chart-reference" x="${x + 12}" y="${bottom - spanishHeight}" width="9" height="${spanishHeight}"/>
+            <text x="${x + 10.5}" y="${bottom + 17}" text-anchor="middle">${esc(letter)}</text></g>`;
+        }).join("");
+        return grid + bars;
+      }).join("");
+      $("#chart-data").innerHTML = rows;
+      $("#chart-desc").textContent = series.map(({ letter, cipher, spanish }) =>
+        `${letter}, ${percent.format(cipher)} % en el texto cifrado y ${percent.format(spanish)} % en español.`).join(" ");
+      $("#chart-empty").hidden = hasLetters;
+    }
+
+    function showKeys() {
+      const options = call("todas_las_claves", ciphertext);
+      const probable = hasLetters ? call("candidatos", ciphertext) : null;
+      $("#keys-empty").hidden = hasLetters;
+      $("#key-options").innerHTML = options.map(({ clave, texto }) => {
+        const best = clave === probable?.clave;
+        return `<li${best ? ' class="probable"' : ""}><strong>Clave ${esc(clave)}${best ? " · Sugerida por el recuento de letras" : ""}</strong> — ${esc(texto || "(texto vacío)")}</li>`;
+      }).join("");
+    }
+
+    function updateCipher() {
+      const shift = shiftInput.valueAsNumber;
+      const steps = call("pasos", plainText.value, shift);
+      ciphertext = call("cifrar", plainText.value, shift);
+      hasLetters = steps.length > 0;
+      $("#shift-value").textContent = shift;
+      updateWheel(shift);
+      $("#cipher-output").textContent = ciphertext || "Escribe un texto para cifrarlo.";
+      $("#letter-steps").innerHTML = steps.map(({ entra, sale }) => `<li>${esc(entra)} → ${esc(sale)}</li>`).join("");
+      $("#steps-empty").hidden = hasLetters;
+      drawFrequencies();
+      if (!keyResults.hidden) showKeys();
+    }
+
+    outerRing.insertAdjacentHTML("beforeend", ringLetters(154));
+    innerRing.insertAdjacentHTML("beforeend", ringLetters(114, true));
+    const outerLetters = outerRing.querySelectorAll("text");
+    updateCipher();
+
+    $("#cipher-controls").disabled = false;
+    keysButton.disabled = false;
+    plainText.addEventListener("input", updateCipher);
+    shiftInput.addEventListener("input", updateCipher);
+    keysButton.addEventListener("click", () => {
+      const opening = keyResults.hidden;
+      if (opening) showKeys();
+      keyResults.hidden = !opening;
+      keysButton.setAttribute("aria-expanded", String(opening));
+      keysButton.textContent = opening ? "Ocultar resultados" : "Probar las 27 claves";
+    });
+  </script>
+</body>
+</html>

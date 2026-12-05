@@ -1,6 +1,6 @@
 // Retos de consola: se abren con F12. Cada herramienta esconde uno. Responde con reto("respuesta").
 // Nota: la respuesta se comprueba con su hash SHA-256; es un juego, no una medida de seguridad.
-const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b"};
+const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b", "5": "c7231f029c789a5f950b1dfcd20593798e73de7be82d389867ca7a46a6bd5e28"};
 const ASCII = String.raw`
     *        ADVIENTO.SYS
    /o\       ¿Curioseando con F12? Bien hecho.
@@ -24,6 +24,7 @@ const RETOS = {
     const jwt = b64url({ alg: "HS256", typ: "JWT" }) + "." + b64url({ sub: "ana", rol: "user", nota: btoa("jwt-no-es-cifrado") }) + ".firma-de-mentira";
     say("RETO 4 - JWT\nHe interceptado este token. Dentro hay una \"nota\" que no debería estar a la vista:\n  " + jwt + "\nPista: Base64 no es cifrado. Decodifica el payload y luego la nota. La respuesta es lo que dice la nota.", hi);
   },
+  5: () => say("RETO 5 - César\nUn mensaje cifrado con César y el alfabeto de 27 letras (con la Ñ), desplazamiento 5:\n  NQUJWNT\nPista: en la herramienta pulsa 'Probar las 27 claves' y busca la que tenga sentido. La respuesta es esa palabra, en minúsculas.", hi),
 };
 
 const solved = () => new Set(JSON.parse(localStorage.getItem("retos") || "[]"));

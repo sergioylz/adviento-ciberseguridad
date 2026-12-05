@@ -1,0 +1,65 @@
+# De dónde viene
+
+> Julio César escribía sus cartas confidenciales cambiando cada letra por la que está tres puestos más adelante.
+
+Lo cuenta **Suetonio** en sus Vidas de los doce césares (Divus Iulius, 56). César, que vivió en el siglo I a. C., escribía a Cicerón y a sus amigos íntimos. Si tenía algo confidencial que decir, lo ponía en clave, cambiando el orden de las letras para que no se entendiera ni una palabra. Para leerlo, explica Suetonio, había que poner la cuarta letra, la D, en lugar de la A, y así con las demás.
+
+Su sucesor **Augusto** usaba un desplazamiento de uno (Divus Augustus, 88): B por A, C por B, y AA para la X.
+
+# Qué es
+
+> Un **cifrado por sustitución**: cada letra se cambia siempre por otra según una regla fija.
+
+En el César la regla es un solo número, la **clave**. Con clave 3, la A pasa a D, la B a E, y al final el alfabeto vuelve a empezar. Descifrar es retroceder los mismos puestos.
+
+# Cómo funciona
+
+> «HOLA» con clave 3 da **KRÑD** en el alfabeto español de 27 letras.
+
+- H está en el puesto 7 (A = 0). 7 + 3 = 10 → K.
+
+- O está en el 15. 15 + 3 = 18 → R.
+
+- L está en el 11. 11 + 3 = 14 → Ñ.
+
+- A está en el 0. 0 + 3 = 3 → D.
+
+En el alfabeto latino de 26 letras no hay Ñ, así que la L + 3 cae en la O y «HOLA» da **KROD**. Mismo mensaje, misma clave, otro resultado: emisor y receptor deben acordar también el alfabeto.
+
+Se cuenta en círculo: con 27 letras, la X + 3 es A. Aquí las tildes se quitan antes de cifrar (á → A) y los espacios, signos y números no cambian.
+
+# Cómo se rompe
+
+> Solo hay 27 claves posibles, y se prueban todas en menos de un segundo.
+
+- **Fuerza bruta**: descifrar con las claves 0 a 26 y mirar cuál tiene sentido. A mano lleva unos minutos; a un ordenador, nada.
+
+- **Análisis de frecuencias**: en español la **E** y la **A** superan el 12 % cada una, seguidas de O, S, R y N. Como el César mueve todas las letras a la vez, la letra más repetida del mensaje cifrado suele ser la E desplazada. Comparando las frecuencias con las del español (prueba **chi-cuadrado**) sale la clave sin probarlas a mano.
+
+- Dejar los espacios ayuda al atacante: palabras cortas como «y», «de» o «el» delatan la clave.
+
+# Después de César
+
+> Mejorar la idea llevó siglos.
+
+- **Vigenère (siglo XVI)**: lo describió Giovan Battista Bellaso en 1553, aunque lleva el nombre de Blaise de Vigenère. Una palabra clave hace que cada letra se desplace distinto. Friedrich Kasiski publicó cómo romperlo en 1863.
+
+- **Enigma (Segunda Guerra Mundial)**: la máquina del ejército alemán cambiaba la sustitución en cada pulsación. El servicio de cifra polaco la rompió en 1932 y Bletchley Park leyó gran parte de sus mensajes durante la guerra.
+
+# Qué hacer hoy
+
+> No inventes tu propio cifrado: usa los estándares que han resistido años de ataques.
+
+- La idea de fondo es la misma que en el cifrado moderno: transformar el mensaje con una clave secreta. Cambia el tamaño: el César tiene 27 claves; **AES** usa claves de 128 a 256 bits, demasiadas para probarlas todas.
+
+- Para datos guardados, AES (cifrado de disco, gestor de contraseñas). Para datos en tránsito, **TLS**: el candado de HTTPS.
+
+- Si un producto presume de un «algoritmo propio y secreto», desconfía. La seguridad debe estar en la clave, no en ocultar el método.
+
+# Para ampliar
+
+- Suetonio, Divus Iulius, 56 y Divus Augustus, 88 — LacusCurtius (traducción de J. C. Rolfe)
+
+- Frecuencia de aparición de letras — Wikipedia en español (datos de Fletcher Pratt, Secret and Urgent, 1939)
+
+- Vigenère cipher y Enigma machine — Wikipedia en inglés
