@@ -1,5 +1,5 @@
 // Núcleo común: tira LOG, tecleo, carga de Python (Pyodide) y montaje de cada herramienta.
-import { DAYS, TOTAL, palette } from "./days.js";
+import { DAYS, TOTAL, palette, abierto } from "./days.js";
 import { retos } from "./retos.js";
 
 const PY_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -133,10 +133,16 @@ function renderTheory(txt) {
    Aviso: los enteros de Python > 2^53 llegan como BigInt; las funciones devuelven str para eso. */
 export async function mountTool({ day, file, sub }) {
   const screen = $("#screen"), i = DAYS.findIndex((d) => d.n === day);
+  if (!abierto(day)) {
+    // Día aún no abierto: no se carga Python ni se muestra el código.
+    screen.innerHTML = `<div class="topbar"><a href="../../">◄ ADVIENTO.SYS</a><span>DÍA ${pad(day)}/${TOTAL}</span></div>
+     <h1>BLOQUEADO</h1><p class="sub">Este día se abre el ${pad(day)} de diciembre.</p>`;
+    return new Promise(() => {});
+  }
   setFx(day);
   initTips();
   retos(day);
-  const prev = DAYS[i - 1], next = DAYS[i + 1];
+  const prev = DAYS[i - 1], next = DAYS[i + 1] && abierto(DAYS[i + 1].n) ? DAYS[i + 1] : null;
   screen.insertAdjacentHTML("afterbegin",
     `<div class="topbar"><a href="../../">◄ ADVIENTO.SYS</a>
      <span class="nv"><span>${prev ? `<a href="../${prev.slug}/">◄ DÍA ${pad(prev.n)}</a>` : ""}</span><span>${next ? `<a href="../${next.slug}/">DÍA ${pad(next.n)} ►</a>` : ""}</span></span>

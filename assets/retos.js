@@ -1,6 +1,6 @@
 // Retos de consola: se abren con F12. Cada herramienta esconde uno. Responde con reto("respuesta").
 // Nota: la respuesta se comprueba con su hash SHA-256; es un juego, no una medida de seguridad.
-const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b", "5": "c7231f029c789a5f950b1dfcd20593798e73de7be82d389867ca7a46a6bd5e28"};
+const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b", "5": "c7231f029c789a5f950b1dfcd20593798e73de7be82d389867ca7a46a6bd5e28", "6": "1614ceeec50a9336ebf690886caa747d6811c45d37086a3fa7b11c9e83926c6c"};
 const ASCII = String.raw`
     *        ADVIENTO.SYS
    /o\       ¿Curioseando con F12? Bien hecho.
@@ -14,10 +14,10 @@ const say = (t, c = css) => console.log("%c" + t, c);
 const b64url = (o) => btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
 const RETOS = {
-  1: () => say("RETO 1 - Contraseñas\nUna filtración ha dejado este hash MD5 de un administrador:\n  5f4dcc3b5aa765d61d8327deb882cf99\nNo hace falta un superordenador. Pista: abre la pestaña Network y mira qué archivos descarga la herramienta; uno es una lista de contraseñas comunes.", hi),
+  1: () => say("RETO 1 - Contraseñas\nUna filtración ha dejado este hash MD5 de un administrador:\n  5f4dcc3b5aa765d61d8327deb882cf99\nNo hace falta un superordenador. Pista: en la pestaña Network verás que la herramienta descarga comunes.txt, una lista de contraseñas. Busca cuál da ese MD5 (calcúlalo con la herramienta del día 3).", hi),
   2: () => {
     document.body.insertAdjacentHTML("beforeend", '<div id="puerto-oculto" hidden data-puerto="31337/tcp" data-estado="open" data-banner="SSH-2.0-OpenSSH_9.6" data-tecnica="banner-grabbing"></div>');
-    say("RETO 2 - Puertos\nEl escáner no te lo enseña todo: hay un puerto abierto escondido en esta página.\nPista: pestaña Elements, busca un nodo oculto. La respuesta es el nombre de la técnica de leer lo que un servicio dice de sí mismo.", hi);
+    say("RETO 2 - Puertos\nEl escáner no te lo enseña todo: hay un puerto abierto escondido en esta página.\nPista: pestaña Elements, busca con Ctrl+F el texto puerto-oculto. La respuesta es el nombre de la técnica de leer lo que un servicio dice de sí mismo.", hi);
   },
   3: () => say("RETO 3 - Hashes\nEste es el SHA-256 de una palabra en minúsculas, la protagonista de la pestaña 2:\n  554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec\nNo se puede \"des-hashear\", pero sí probar candidatos. Usa la pestaña HASHEAR de esta herramienta.", hi),
   4: () => {
@@ -25,6 +25,7 @@ const RETOS = {
     say("RETO 4 - JWT\nHe interceptado este token. Dentro hay una \"nota\" que no debería estar a la vista:\n  " + jwt + "\nPista: Base64 no es cifrado. Decodifica el payload y luego la nota. La respuesta es lo que dice la nota.", hi);
   },
   5: () => say("RETO 5 - César\nUn mensaje cifrado con César y el alfabeto de 27 letras (con la Ñ), desplazamiento 5:\n  NQUJWNT\nPista: en la herramienta pulsa 'Probar las 27 claves' y busca la que tenga sentido. La respuesta es esa palabra, en minúsculas.", hi),
+  6: () => say("RETO 6 - Vigenère\nUn mensaje cifrado con Vigenère y la clave ROMA:\n  CSRIGB\nPista: la tabla de Vigenère se lee al revés para descifrar. Escribe la respuesta en minúsculas.", hi),
 };
 
 const solved = () => new Set(JSON.parse(localStorage.getItem("retos") || "[]"));
@@ -32,6 +33,7 @@ export function retos(day) {
   if (!globalThis.crypto?.subtle) return;
   console.log("%c" + ASCII, css);
   RETOS[day]?.();
+  window.pista = () => RETOS[day]?.();
   window.reto = async (r) => {
     if (!HASHES[day]) return say("Abre un reto desde una herramienta (días 1-4).");
     if ((await sha256(norm(r))) !== HASHES[day]) return say("No es esa. Revisa la pista y vuelve a intentarlo.");

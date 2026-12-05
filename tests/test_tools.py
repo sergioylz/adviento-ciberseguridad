@@ -116,6 +116,40 @@ def test_dia5_cesar():
         pass
 
 
+def test_dia6_vigenere():
+    t = cargar("06-vigenere")
+    assert t.alfabeto() == "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"
+    c = t.cifrar("ATACAR AL AMANECER", "LIMON")
+    assert c == "LBMQNC IW OYLUPQQC"                       # el espacio no gasta letra de clave
+    assert t.descifrar(c, "limón") == "ATACAR AL AMANECER"
+    assert t.cifrar("¡A, b 1!", "B") == "¡B, C 1!"
+    p = t.pasos("Ata car", "LIMON")
+    assert [x["clave"] for x in p] == list("LIMONL") and "".join(x["sale"] for x in p) == "LBMQNC"
+    tb = t.tabla()
+    assert len(tb) == 27 and tb[0] == t.alfabeto() and tb[1].startswith("BC") and tb[26].startswith("ZA")
+    for mala in ("", " 12 !"):
+        try:
+            t.cifrar("HOLA", mala)
+            assert False, mala
+        except ValueError as e:
+            assert str(e) == "La clave necesita al menos una letra."
+    largo = ("Cada mañana el panadero del barrio abre la persiana antes de que salga el sol y enciende el horno de "
+             "leña que heredó de su abuela. Mientras la masa reposa en grandes cuencos de barro, barre la acera, "
+             "saluda a los vecinos que van al trabajo y apunta en una libreta los encargos del día. A media mañana "
+             "llegan los niños del colegio con monedas en la mano y preguntan siempre por las rosquillas de anís, "
+             "que se acaban antes que ninguna otra cosa. Por la tarde el obrador se queda en silencio, el horno se "
+             "enfría poco a poco y el panadero lee el periódico sentado en un taburete junto a la puerta, mirando "
+             "pasar a la gente mientras piensa en la receta que probará al día siguiente.")
+    cifrado = t.cifrar(largo, "CLAVE")
+    assert sum(ch in t.alfabeto() for ch in cifrado) > 400
+    assert t.indice_coincidencia(largo) > 0.06 > t.indice_coincidencia(cifrado)
+    assert 5 in [r["longitud"] for r in t.longitud_clave_probable(cifrado)[:2]]
+    roto = t.romper_por_bloques(cifrado, 5)
+    assert roto["clave"] == "CLAVE" and roto["texto"] == t.descifrar(cifrado, "CLAVE")
+    assert t.romper_por_bloques("123 !?", 3) == {"clave": "", "texto": "123 !?"}
+    assert t.indice_coincidencia("a") == 0.0
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_"):

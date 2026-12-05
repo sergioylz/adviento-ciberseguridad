@@ -5,8 +5,11 @@ export const DAYS = [
   { n: 3, slug: "03-hash-sha256", title: "Laboratorio de hashes", sub: "Huellas, efecto avalancha y sal." },
   { n: 4, slug: "04-base64-vs-cifrado", title: "Base64 y JWT", sub: "Se lee sin clave. Y se puede falsificar." },
   { n: 5, slug: "05-cifrado-cesar", title: "Cifrado César", sub: "El secreto de Roma, roto en segundos." },
+  { n: 6, slug: "06-vigenere", title: "Cifrado de Vigenère", sub: "Una clave en vez de un número, y por qué sigue cayendo." },
 ];
 export const TOTAL = 24;
+// Un día se abre a medianoche local del 1 de diciembre + (n-1); el día 6 abre el 6.
+export const abierto = (n, hoy = new Date()) => hoy >= new Date(hoy.getFullYear(), 11, n);
 
 // 12 tonos que se repiten (día 13 = día 1...). Cada día pinta su página y su casilla con su fósforo.
 const HUES = [41, 355, 22, 54, 92, 135, 165, 188, 215, 265, 300, 330];

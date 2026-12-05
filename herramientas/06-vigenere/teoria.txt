@@ -1,0 +1,59 @@
+# De César a Vigenère
+
+> Lo inventó Giovan Battista Bellaso en 1553, pero lleva el nombre de otro por un error del siglo XIX.
+
+**Giovan Battista Bellaso** lo describió en Venecia en 1553, en su librito La cifra del Sig. Giovan Battista Bellaso. Su aportación fue añadir una **clave** que se repite a la tabla de alfabetos desplazados que ya se conocía.
+
+**Blaise de Vigenère**, diplomático francés, publicó en 1586 su Traicté des chiffres. Allí describía un cifrado distinto y más fuerte, el de **autoclave**, en el que el propio mensaje alarga la clave. En el siglo XIX se le atribuyó por error el cifrado de Bellaso y el nombre se quedó.
+
+Durante unos 300 años tuvo fama de imposible de romper: en francés lo llamaban «le chiffre indéchiffrable».
+
+# Qué es
+
+> Un César que cambia de desplazamiento en cada letra según una **palabra clave**.
+
+Cada letra de la clave es un desplazamiento (A = 0, B = 1...). La clave se repite debajo del mensaje y cada letra avanza lo que vale la que tiene debajo. Así la misma E puede salir como letras distintas, y el **análisis de frecuencias** del día 5 deja de funcionar directamente.
+
+# Cómo funciona
+
+> «ATACAR» con clave LIMON da **LBMQNC** en el alfabeto español de 27 letras.
+
+- A (0) con L (11): 0 + 11 = 11 → L.
+
+- T (20) con I (8): 20 + 8 = 28. Se cuenta en círculo y 28 − 27 = 1 → B.
+
+- A (0) con M (12): 12 → M.
+
+- C (2) con O (15): 17 → Q.
+
+- A (0) con N (13): 13 → N.
+
+- R (18) con L (11): la clave vuelve a empezar. 29 − 27 = 2 → C.
+
+La **tabla de Vigenère** reúne las 27 filas del alfabeto, cada una desplazada un puesto más: fila de la letra de clave, columna de la letra del mensaje. Descifrar es restar. Los espacios y signos pasan tal cual y no gastan letra de clave.
+
+# Cómo se rompe
+
+> El punto débil es que la clave se repite: cada **columna** de letras cifradas con la misma letra de clave es un César.
+
+- **Kasiski (1863)**: el oficial prusiano Friedrich Kasiski publicó el primer ataque general en Die Geheimschriften und die Dechiffrir-Kunst. Si un trozo como «QUE» cae dos veces sobre la misma parte de la clave, sale cifrado igual. La distancia entre las repeticiones es múltiplo de la longitud de la clave. Charles Babbage ya lo había roto hacia 1854, pero no lo publicó.
+
+- **Índice de coincidencia**: es la probabilidad de que dos letras tomadas al azar del texto sean iguales. William Friedman lo usó en los años 20. En un idioma real algunas letras se repiten mucho: en español ronda **0,07-0,08** (es una pauta, con 26 o 27 letras sale parecido). En letras al azar baja a 1/27, unos 0,037. Si separas el texto en columnas con la longitud correcta, cada columna vuelve a dar un índice de idioma real; con una longitud errónea queda cerca del azar.
+
+- Con la longitud ya conocida, cada columna se ataca como un César con la prueba **chi-cuadrado** contra las frecuencias del español. La letra ganadora de cada columna es una letra de la clave.
+
+# Qué hacer hoy
+
+> No inventes tu propio cifrado: usa **AES** y deja la criptografía a las bibliotecas probadas.
+
+- La lección del Vigenère sigue vigente: **una clave que se repite deja patrones**, y un patrón se detecta. Lo mismo les ha pasado a sistemas modernos que reutilizaban claves o números de un solo uso.
+
+- Para datos guardados, AES. Para datos en tránsito, **TLS**, el candado de HTTPS.
+
+# Para ampliar
+
+- Vigenère cipher — Wikipedia en inglés (historia de Bellaso, Vigenère, Kasiski y Babbage)
+
+- Giovan Battista Bellaso — Wikipedia en inglés (La cifra, Venecia, 1553)
+
+- Cifrado de Vigenère — Wikipedia en español

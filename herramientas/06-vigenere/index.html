@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Cifrado Vigenère</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    html {
+      --imperial-bg: #0f1a14;
+      --imperial-panel: #17291f;
+      --imperial-ring: #2b4a38;
+      --roman-gold: #c4e08f;
+      --roman-ivory: #eef6e2;
+      --roman-muted: #a9c49a;
+      --roman-rule: #5b7b5a;
+    }
+    body {
+      --bg: var(--imperial-bg);
+      --ph: var(--roman-gold);
+      --hi: var(--roman-ivory);
+      --dim: var(--roman-muted);
+      --faint: var(--roman-rule);
+      --glow: 0 0 5px #f1c87930;
+    }
+    #screen { overflow-wrap: anywhere; }
+    .topbar, .topbar .nv { flex-wrap: wrap; }
+    pre.src { background: var(--imperial-panel); }
+    #tool h2, #tool h3, .break-section summary {
+      font-family: "Cinzel", Georgia, serif;
+      font-weight: 700;
+    }
+    #tool h2::before { content: none; }
+    #tool h3, .break-section summary { color: var(--hi); font-size: .79em; }
+    #tool .how { margin: 0 0 24px; }
+    .tablet {
+      padding: clamp(12px, 3vw, 32px);
+      border: 3px double var(--faint);
+      background: var(--imperial-panel);
+    }
+    #tool .tablet-title {
+      margin: 0 0 20px;
+      padding: 6px 0 16px;
+      border-bottom: 1px solid var(--faint);
+      font-size: clamp(1.2rem, 3.8vw, 2rem);
+      text-align: center;
+    }
+    .cipher-controls { margin: 0; }
+    .cipher-controls label:first-child { margin-top: 0; }
+    #plain-text, #key-input { display: block; min-width: 0; background: var(--bg); }
+    #key-input { max-width: 24rem; }
+    #key-hint, #steps-empty { margin: 6px 0 0; }
+    #key-input[aria-invalid="true"] + #key-hint { color: var(--hi); }
+    .table-section, .cipher-result { margin-top: 24px; }
+    .table-section p, .cipher-result p, .break-section p { margin: 6px 0 12px; max-width: 68ch; }
+    .step-nav { gap: 6px; margin: 0 0 10px; }
+    #tool button, .break-section summary { min-height: 44px; max-width: 100%; }
+    #step-status { margin: 0 0 10px; color: var(--hi); }
+    .table-box {
+      max-width: 100%;
+      max-height: 22rem;
+      overflow: auto;
+      scrollbar-color: var(--faint) var(--bg);
+      border: 1px solid var(--faint);
+      background: var(--bg);
+    }
+    .table-box:focus-visible, .break-section summary:focus-visible {
+      outline: 2px solid var(--ph);
+      outline-offset: 3px;
+    }
+    #vigenere-table {
+      width: 100%;
+      min-width: 42rem;
+      border-spacing: 0;
+      table-layout: fixed;
+      font-size: 1.1rem;
+      text-align: center;
+      text-shadow: none;
+    }
+    #vigenere-table :is(th, td) {
+      height: 1.6rem;
+      padding: 0;
+      border-right: 1px solid var(--imperial-ring);
+      border-bottom: 1px solid var(--imperial-ring);
+    }
+    #vigenere-table th { background: var(--imperial-panel); color: var(--hi); }
+    #vigenere-table thead th { position: sticky; top: 0; z-index: 2; }
+    #vigenere-table tr > th:first-child { position: sticky; left: 0; }
+    #vigenere-table tbody th { z-index: 1; }
+    #vigenere-table thead th:first-child { z-index: 3; }
+    #vigenere-table tbody tr.is-key > *, #vigenere-table .is-message {
+      background: var(--imperial-ring);
+      color: var(--hi);
+    }
+    #vigenere-table tbody tr.is-key > th, #vigenere-table thead .is-message,
+    #vigenere-table tbody tr.is-key > .is-message {
+      background: var(--ph);
+      color: var(--bg);
+    }
+    #cipher-output, #break-text { background: var(--bg); word-break: normal; }
+    #letter-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    #letter-steps button { padding: 3px 8px; }
+    #letter-steps button[aria-pressed="true"] { background: var(--ph); color: var(--bg); text-shadow: none; }
+    #letter-steps button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+    .break-section { margin-top: 24px; border-top: 1px solid var(--faint); }
+    .break-section summary { padding: 12px 0; cursor: pointer; }
+    #length-options { margin: 8px 0 12px; padding: 0; list-style: none; }
+    #length-options li { border-bottom: 1px solid var(--faint); }
+    #length-options label {
+      display: flex;
+      width: fit-content;
+      max-width: 100%;
+      min-height: 44px;
+      margin: 0;
+      text-transform: none;
+      font-variant-numeric: tabular-nums;
+    }
+    #length-options label:has(input:checked) { color: var(--hi); }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="vigenere-title">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Escribe un mensaje y una palabra clave. La clave se repite para cifrar todas las letras.</li>
+          <li>Recorre los pasos para ver cómo se cruza cada letra en la tabla.</li>
+          <li>Abre «Cómo se rompe» para intentar recuperar el mensaje.</li>
+        </ol>
+      </div>
+
+      <div class="tablet">
+        <h2 class="tablet-title" id="vigenere-title">Cifrado Vigenère</h2>
+        <fieldset class="cipher-controls" id="cipher-controls" disabled>
+          <label for="plain-text">Tu mensaje</label>
+          <textarea id="plain-text" rows="3" spellcheck="false">Mañana nos vemos en Roma.</textarea>
+          <label for="key-input">Palabra clave</label>
+          <input type="text" id="key-input" value="ROMA" autocomplete="off" autocapitalize="characters"
+            spellcheck="false" required aria-describedby="key-hint">
+          <p class="small" id="key-hint" aria-live="polite">Solo letras del alfabeto español.</p>
+        </fieldset>
+
+        <section class="table-section" aria-labelledby="table-title">
+          <h3 id="table-title">Tabla de Vigenère</h3>
+          <p class="small">Fila de la clave × columna del mensaje = letra cifrada.</p>
+          <div class="row step-nav">
+            <button type="button" id="prev-step" aria-label="Paso anterior" aria-controls="vigenere-table" disabled>Anterior</button>
+            <button type="button" id="next-step" aria-label="Paso siguiente" aria-controls="vigenere-table" disabled>Siguiente</button>
+          </div>
+          <p id="step-status" aria-live="polite" aria-atomic="true"></p>
+          <div class="table-box" id="table-box" role="region" aria-labelledby="table-title" tabindex="0">
+            <table id="vigenere-table" aria-labelledby="table-title"></table>
+          </div>
+        </section>
+
+        <section class="cipher-result" aria-labelledby="result-title">
+          <h3 id="result-title">Texto cifrado</h3>
+          <div class="out big" id="cipher-output" aria-live="polite" aria-atomic="true">El resultado aparecerá aquí.</div>
+          <h3>Cómo cambia cada letra</h3>
+          <p class="dim small">Mensaje → clave → resultado. Los espacios, signos y números se mantienen y no avanzan la clave.</p>
+          <ol id="letter-steps" role="list" aria-label="Sustituciones de letras"></ol>
+          <p class="dim" id="steps-empty" hidden>Escribe una letra del alfabeto para ver su sustitución.</p>
+        </section>
+
+        <details class="break-section">
+          <summary>Cómo se rompe</summary>
+          <p>Cada grupo de letras separadas por la longitud de la clave se ha cifrado con un César, y eso ya lo sabemos romper.</p>
+          <p>Busca la longitud de la clave en el texto cifrado de arriba. Los índices de coincidencia más altos señalan las longitudes más probables. Con textos cortos la estimación puede fallar.</p>
+          <button type="button" id="find-lengths" aria-controls="length-results" disabled>Buscar la longitud de la clave</button>
+          <p id="length-status" class="dim small" aria-live="polite" aria-atomic="true"></p>
+          <fieldset id="length-results" hidden>
+            <legend>Longitud e índice de coincidencia</legend>
+            <ul id="length-options" role="list"></ul>
+          </fieldset>
+          <button type="button" id="break-cipher" aria-controls="break-result" disabled>Descifrar con esa longitud</button>
+          <div id="break-result" aria-live="polite" aria-atomic="true">
+            <div id="break-values" hidden>
+              <p>Clave estimada <strong class="hi" id="break-key"></strong></p>
+              <p id="break-text-label">Texto propuesto</p>
+              <div class="out" id="break-text" role="region" aria-labelledby="break-text-label"></div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 6, file: "vigenere.py",
+      sub: "Sigue la palabra clave en la tabla y prueba a recuperar el mensaje cifrado." });
+
+    const alphabet = Array.from(call("alfabeto"));
+    const table = $("#vigenere-table");
+    const tableBox = $("#table-box");
+    const plainText = $("#plain-text");
+    const keyInput = $("#key-input");
+    const stepsList = $("#letter-steps");
+    const prevStep = $("#prev-step");
+    const nextStep = $("#next-step");
+    const findLengths = $("#find-lengths");
+    const lengthOptions = $("#length-options");
+    const breakCipher = $("#break-cipher");
+    const breakValues = $("#break-values");
+    const indexFormat = new Intl.NumberFormat("es", { maximumFractionDigits: 4 });
+    let activeStep = -1;
+    let steps = [];
+    let ciphertext = "";
+
+    table.innerHTML = `<thead><tr><th scope="col" aria-label="Clave"></th>${alphabet.map((letter) =>
+      `<th scope="col">${esc(letter)}</th>`).join("")}</tr></thead>
+      <tbody>${Array.from(call("tabla"), (row, index) =>
+        `<tr><th scope="row">${esc(alphabet[index])}</th>${Array.from(row, (letter) =>
+          `<td>${esc(letter)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    const header = table.tHead.rows[0];
+    const rows = Array.from(table.tBodies[0].rows);
+
+    function highlightStep(step, highlighted) {
+      const row = rows[alphabet.indexOf(step.clave)];
+      const column = alphabet.indexOf(step.entra) + 1;
+      row.classList.toggle("is-key", highlighted);
+      header.cells[column].classList.toggle("is-message", highlighted);
+      for (const tableRow of rows) tableRow.cells[column].classList.toggle("is-message", highlighted);
+      return row.cells[column];
+    }
+
+    function revealCell(cell) {
+      // Desplaza solo la tabla, dejando libres sus cabeceras fijas.
+      const box = tableBox.getBoundingClientRect();
+      const left = box.left + tableBox.clientLeft;
+      const top = box.top + tableBox.clientTop;
+      const minLeft = left + header.cells[0].offsetWidth;
+      const minTop = top + header.offsetHeight;
+      const maxRight = left + tableBox.clientWidth;
+      const maxBottom = top + tableBox.clientHeight;
+      const cellBox = cell.getBoundingClientRect();
+      tableBox.scrollBy({
+        left: Math.min(0, cellBox.left - minLeft) + Math.max(0, cellBox.right - maxRight),
+        top: Math.min(0, cellBox.top - minTop) + Math.max(0, cellBox.bottom - maxBottom),
+      });
+    }
+
+    function selectStep(index) {
+      if (activeStep >= 0) {
+        highlightStep(steps[activeStep], false);
+        stepsList.children[activeStep].firstElementChild.setAttribute("aria-pressed", "false");
+      }
+      activeStep = index;
+      prevStep.disabled = index <= 0;
+      nextStep.disabled = index < 0 || index >= steps.length - 1;
+      const step = steps[index];
+      if (!step) {
+        $("#step-status").textContent = "";
+        return;
+      }
+      revealCell(highlightStep(step, true));
+      stepsList.children[index].firstElementChild.setAttribute("aria-pressed", "true");
+      $("#step-status").textContent =
+        `Paso ${index + 1} de ${steps.length}. Fila ${step.clave}, columna ${step.entra}, resultado ${step.sale}.`;
+    }
+
+    function updateCipher() {
+      const key = keyInput.value.normalize("NFC").replace(/[^a-záéíóúüñ]/gi, "");
+      if (key !== keyInput.value) keyInput.value = key;
+      $("#key-hint").textContent = key ? "Solo letras del alfabeto español."
+        : "Escribe una palabra clave, por ejemplo ROMA";
+      keyInput.setAttribute("aria-invalid", String(!key));
+
+      selectStep(-1);
+      const normalizedKey = key.normalize("NFD").replace(/[\u0301\u0308]/g, "").normalize("NFC").toUpperCase();
+      steps = key ? Array.from(call("pasos", plainText.value, normalizedKey)) : [];
+      ciphertext = key ? call("cifrar", plainText.value, normalizedKey) : "";
+      $("#cipher-output").textContent = ciphertext || (key ? "Escribe un mensaje para cifrarlo." : "El resultado aparecerá aquí.");
+      $("#steps-empty").hidden = !key || steps.length > 0;
+      stepsList.innerHTML = steps.map(({ entra, clave, sale }, index) =>
+        `<li><button type="button" data-step="${index}" aria-pressed="false">${esc(entra)} → ${esc(clave)} → ${esc(sale)}</button></li>`).join("");
+      if (steps.length) selectStep(0);
+
+      findLengths.disabled = steps.length === 0;
+      $("#length-results").hidden = true;
+      lengthOptions.replaceChildren();
+      $("#length-status").textContent = "";
+      breakCipher.disabled = true;
+      breakValues.hidden = true;
+    }
+
+    function showLengths() {
+      const candidates = Array.from(call("longitud_clave_probable", ciphertext));
+      lengthOptions.innerHTML = candidates.map(({ longitud, indice }, index) =>
+        `<li><label><input type="radio" name="key-length" value="${Number(longitud)}"${index === 0 ? " checked" : ""}>
+          <span>${esc(longitud)} · Índice ${esc(indexFormat.format(indice))}</span></label></li>`).join("");
+      $("#length-results").hidden = candidates.length === 0;
+      $("#length-status").textContent = candidates.length
+        ? `Se encontraron ${candidates.length} longitudes candidatas. Selecciona una para descifrar.`
+        : "El texto cifrado no tiene suficientes letras para estimar la longitud.";
+      breakCipher.disabled = candidates.length === 0;
+      breakValues.hidden = true;
+    }
+
+    function showProposal() {
+      const length = Number($('input[name="key-length"]:checked', lengthOptions).value);
+      const { clave, texto } = call("romper_por_bloques", ciphertext, length);
+      $("#break-key").textContent = clave;
+      $("#break-text").textContent = texto;
+      breakValues.hidden = false;
+    }
+
+    updateCipher();
+    $("#cipher-controls").disabled = false;
+    plainText.addEventListener("input", updateCipher);
+    keyInput.addEventListener("input", (event) => {
+      if (!event.isComposing) updateCipher();
+    });
+    keyInput.addEventListener("compositionend", updateCipher);
+    prevStep.addEventListener("click", () => selectStep(activeStep - 1));
+    nextStep.addEventListener("click", () => selectStep(activeStep + 1));
+    stepsList.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-step]");
+      if (button) selectStep(Number(button.dataset.step));
+    });
+    findLengths.addEventListener("click", showLengths);
+    lengthOptions.addEventListener("change", () => { breakValues.hidden = true; });
+    breakCipher.addEventListener("click", showProposal);
+  </script>
+</body>
+</html>

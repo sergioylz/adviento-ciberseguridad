@@ -26,7 +26,7 @@ h1.big{font-size:2.9em;line-height:1;margin:6px 0 4px}
 </div>
 
 <script type="module">
-import { DAYS, TOTAL, palette } from "./assets/days.js";
+import { DAYS, TOTAL, palette, abierto } from "./assets/days.js";
 import { esc, sleep, typeInto, initLog, log, setFx } from "./assets/shell.js";
 import { retos } from "./assets/retos.js";
 
@@ -39,8 +39,9 @@ document.getElementById("fecha").textContent = hoy.toLocaleDateString("es-ES", {
 /* ---- calendario ---- */
 document.getElementById("cal").innerHTML = Array.from({ length: TOTAL }, (_, i) => {
   const n = i + 1, d = DAYS.find((x) => x.n === n), hoyCls = n === dia ? " today" : "", marca = n === dia ? ' <span class="hoy">&lt;&lt; HOY</span>' : "";
-  return d ? `<a class="cell${hoyCls}" style="${palette(n)}" href="herramientas/${d.slug}/"><span class="n">[${pad(n)}]${marca}</span><span class="t">${esc(d.title)}</span></a>`
-           : `<div class="cell lock${hoyCls}" style="${palette(n)}"><span class="n">[${pad(n)}]${marca}</span><span>░░░░ BLOQUEADO</span></div>`;
+  if (d && abierto(n)) return `<a class="cell${hoyCls}" style="${palette(n)}" href="herramientas/${d.slug}/"><span class="n">[${pad(n)}]${marca}</span><span class="t">${esc(d.title)}</span></a>`;
+  const texto = d ? `ABRE EL ${pad(n)} DIC` : "BLOQUEADO";
+  return `<div class="cell lock${hoyCls}" style="${palette(n)}"><span class="n">[${pad(n)}]${marca}</span><span>░░░░ ${texto}</span></div>`;
 }).join("");
 
 /* ---- arranque tipo BIOS: se teclea carácter a carácter ---- */
