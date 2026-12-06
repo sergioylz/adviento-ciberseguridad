@@ -6,6 +6,8 @@ export const DAYS = [
   { n: 4, slug: "04-base64-vs-cifrado", title: "Base64 y JWT", sub: "Se lee sin clave. Y se puede falsificar." },
   { n: 5, slug: "05-cifrado-cesar", title: "Cifrado César", sub: "El secreto de Roma, roto en segundos." },
   { n: 6, slug: "06-vigenere", title: "Cifrado de Vigenère", sub: "Una clave en vez de un número, y por qué sigue cayendo." },
+  { n: 7, slug: "07-phishing", title: "Analizador de phishing", sub: "Pega un correo y busca las trampas." },
+  { n: 8, slug: "08-rsa-juguete", title: "RSA de juguete", sub: "Una clave pública que cualquiera ve, y por qué el tamaño importa." },
 ];
 export const TOTAL = 24;
 // Un día se abre a medianoche local del 1 de diciembre + (n-1); el día 6 abre el 6.

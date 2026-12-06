@@ -155,6 +155,8 @@ def verificar(token, secreto, estricto=True):
         return {"acepta": False, "motivo": "Firma inválida: el contenido no coincide con la firma (modificado, o secreto distinto)."}
     if isinstance(pay.get("exp"), (int, float)) and pay["exp"] < time.time():
         return {"acepta": False, "motivo": "Firma correcta pero el token ha caducado (exp)."}
+    if isinstance(pay.get("nbf"), (int, float)) and pay["nbf"] > time.time():
+        return {"acepta": False, "motivo": "Firma correcta pero el token aún no es válido (nbf)."}
     return {"acepta": True, "motivo": "Firma correcta. Token aceptado."}
 
 

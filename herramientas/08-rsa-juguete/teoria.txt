@@ -1,0 +1,27 @@
+# RSA: una clave pública que cualquiera puede ver
+
+> La seguridad de RSA no está en esconder un número, sino en que deshacer la operación exige factorizar un producto gigante.
+
+**RSA** lo publicaron en 1977 Ron Rivest, Adi Shamir y Leonard Adleman. Fue el primer sistema práctico de **cifrado asimétrico**: quien quiere recibir mensajes publica una clave que sirve para cifrar, y guarda en secreto la que sirve para descifrar.
+
+# Cómo funciona, a escala de juguete
+
+- Eliges dos **primos** distintos, p y q. Multiplicarlos da n: esa parte es fácil.
+- Con p y q calculas un número que solo tú conoces. Con él sale la **clave privada** d.
+- La **clave pública** es (n, e). Cualquiera puede usarla para cifrar.
+- Cifrar es elevar cada letra a e y quedarse con el resto al dividir entre n. Descifrar es lo mismo con d.
+
+La herramienta usa p = 61 y q = 53. Entonces n = 3233 y, con e = 17, la clave privada es d = 2753. Los números son pequeños para que se vean las cuentas.
+
+# Por qué el tamaño importa
+
+- Descifrar sin d equivale a **factorizar** n. Multiplicar es fácil; partir un número en sus factores puede ser muy difícil.
+- Con 3233 basta con probar divisores pequeños para encontrar 53 y 61 en unos pocos pasos. Eso es lo que hace el botón «Atacar».
+- Puedes generar claves con primos de hasta 12 cifras, pero «Atacar» solo factoriza n hasta 10^12 (unos 40 bits): más allá el tanteo tardaría demasiado en el navegador.
+- En la práctica se usan claves de **2048 bits**, unas 617 cifras decimales. Con los métodos conocidos, factorizar un número así no es viable con ordenadores normales.
+
+# Lo que no se ve en el juguete
+
+- En la vida real RSA no cifra mensajes largos. Cifra una clave simétrica temporal, y con esa clave se cifra el mensaje. Así es casi todo HTTPS.
+- Se añade un relleno aleatorio para que dos mensajes iguales no den el mismo resultado.
+- El exponente e suele ser 65537, un valor que funciona bien y es rápido de calcular.

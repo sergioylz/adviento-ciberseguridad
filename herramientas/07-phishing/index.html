@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Analizador de phishing</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool h3 { margin: 18px 0 6px; }
+    #tool textarea { display: block; width: 100%; min-height: 12rem; box-sizing: border-box; }
+    #tool .row { gap: 8px; }
+    #tool button { min-height: 44px; }
+    #senales { list-style: none; margin: 8px 0 0; padding: 0; }
+    #senales li { border-left: 2px solid var(--ph); padding: 4px 0 4px 10px; margin: 0 0 10px; }
+    #senales strong { display: block; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Pega el texto de un correo, con sus cabeceras si las tienes («From:», «Reply-To:»).</li>
+          <li>Pulsa «Analizar». Cada señal explica por qué puede ser sospechosa.</li>
+          <li>Nada sale de tu navegador: el correo no se envía ni se guarda.</li>
+        </ol>
+      </div>
+
+      <label for="correo">Correo a analizar</label>
+      <textarea id="correo" rows="10" spellcheck="false" aria-describedby="ayuda"></textarea>
+      <p class="small" id="ayuda">El análisis no abre los enlaces ni consulta servidores.</p>
+
+      <div class="row">
+        <button type="button" id="analizar">Analizar</button>
+        <button type="button" id="ejemplo">Cargar un ejemplo</button>
+      </div>
+
+      <div id="resultado" aria-live="polite" aria-atomic="true"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 7, file: "tool.py",
+      sub: "Pega un correo y busca las señales típicas de phishing." });
+
+    // Ejemplo inventado: el banco y los dominios son ficticios.
+    const EJEMPLO = `From: Banco Ejemplo <aviso@banco-ejemplo-seguridad.xyz>
+Reply-To: soporte@otro-dominio.net
+Subject: URGENTE: cuenta bloqueada
+
+Estimado cliente, su cuenta será suspendida en 24 horas.
+Confirme su contraseña y número de tarjeta aquí:
+<a href="http://192.168.10.5/login">https://www.banco-ejemplo.es/acceso</a>
+Adjunto: factura.exe`;
+
+    function pintar({ senales, nivel, mensaje, enlaces }) {
+      $("#resultado").innerHTML = `
+        <h3>Veredicto: ${esc(nivel.toUpperCase())}</h3>
+        <p>${esc(mensaje)}</p>
+        <p class="small">Direcciones distintas encontradas: ${enlaces}. Señales: ${senales.length}.</p>
+        <ul id="senales">${senales.map((s) =>
+          `<li><strong>${esc(s.titulo)}</strong>${esc(s.detalle)}</li>`).join("")}</ul>`;
+    }
+
+    $("#analizar").addEventListener("click", () => {
+      try {
+        pintar(call("analizar", $("#correo").value));
+      } catch (e) {
+        $("#resultado").innerHTML = `<p>${esc(String(e.message).trim().split("\n").pop().replace(/^\w+Error: /, ""))}</p>`;
+      }
+    });
+    const limpiar = () => { $("#resultado").innerHTML = ""; };
+    $("#correo").addEventListener("input", limpiar);
+    $("#ejemplo").addEventListener("click", () => { $("#correo").value = EJEMPLO; limpiar(); });
+  </script>
+</body>
+</html>

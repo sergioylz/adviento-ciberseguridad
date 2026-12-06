@@ -1,0 +1,31 @@
+# Phishing: el engaño antes que la técnica
+
+> Un correo falso no rompe nada: convence a alguien de que haga clic, o de que entregue lo que no debe.
+
+**Phishing** viene de pescar: se lanza un cebo y se espera a que alguien muerda. Casi siempre no hace falta explotar ningún fallo técnico. Basta con que la persona crea que el mensaje es legítimo.
+
+# Qué mirar
+
+- **Remitente**: el nombre que se ve no es lo mismo que la dirección. Mira el dominio, lo que va después de la @.
+- **Respuesta**: la cabecera «Reply-To» puede desviar tus respuestas a otra dirección.
+- **Enlaces**: lo que ves en el texto puede no coincidir con adonde lleva. Pasa el ratón por encima antes de hacer clic.
+- **Dominios parecidos**: banco-ejemplo-seguridad.xyz no es banco-ejemplo.es. Un dominio que contiene el nombre de una entidad no es suyo por eso.
+- **Prisa**: «urgente», «en 24 horas», «su cuenta será bloqueada». La presión busca que no pienses.
+- **Datos**: una entidad seria no te pide contraseñas, PIN ni códigos por correo.
+- **Adjuntos**: los archivos .exe, .js, .zip o con macros pueden ejecutar código al abrirlos.
+
+# El candado no basta
+
+- **HTTPS** significa que la conexión está cifrada, no que el sitio sea de quien dice ser. Un sitio falso también puede tener candado.
+- Un enlace **acortado** oculta el destino. Desconfía si no sabes adónde va.
+- Una **dirección IP** en lugar de un nombre es una señal fuerte de que algo no cuadra.
+
+# Qué hacer
+
+- No hagas clic ni contestes. Entra tú a la web oficial de la entidad escribiéndola en el navegador.
+- Si el aviso parece real, llama al número que aparece en la web oficial, nunca al del correo.
+- Activa la verificación en dos pasos: aunque te roben la contraseña, el atacante no entra solo con ella.
+
+# Esta herramienta
+
+El análisis busca estas señales en el texto que pegas. Es una ayuda, no un veredicto: un correo puede no tener ninguna señal y ser falso, y uno legítimo puede tener alguna. Todo se procesa en tu navegador: el correo no sale de tu equipo.

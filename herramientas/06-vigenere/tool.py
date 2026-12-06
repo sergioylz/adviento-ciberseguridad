@@ -1,6 +1,7 @@
 """Día 6 - Cifrado de Vigenère.
 Como el César, pero cada letra se desplaza según una letra de una palabra clave que se repite. Aquí lo cifras,
 lo ves letra a letra, adivinas la longitud de la clave con el índice de coincidencia y lo rompes columna a columna."""
+import unicodedata
 
 ALFABETO = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"
 N = len(ALFABETO)  # 27
@@ -17,7 +18,7 @@ def _texto(texto):
     """Comprueba que es str y lo pasa a mayúsculas sin tildes."""
     if not isinstance(texto, str):
         raise TypeError("El texto debe ser una cadena (str).")
-    return texto.upper().translate(SIN_TILDES)
+    return unicodedata.normalize("NFC", texto).upper().translate(SIN_TILDES)
 
 
 def _letras(texto):
@@ -95,7 +96,7 @@ def longitud_clave_probable(texto, maximo=10):
         raise ValueError("El máximo debe ser un entero mayor que 0.")
     letras = _letras(texto)
     res = [{"longitud": n, "indice": sum(map(indice_coincidencia, _columnas(letras, n))) / n}
-           for n in range(1, maximo + 1)]
+           for n in range(1, maximo + 1) if len(letras) >= 2 * n]
     return sorted(res, key=lambda r: -r["indice"])
 
 

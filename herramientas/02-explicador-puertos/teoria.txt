@@ -68,7 +68,7 @@ Hoy, buscadores como **Shodan** escanean Internet sin parar y publican qué resp
 
 > Aquí no se toca ninguna red real: las cuatro máquinas son una simulación que corre en tu navegador.
 
-- Elige **web-01** en OBJETIVO, deja [TOP 18] y el tipo SYN, y pulsa [ ESCANEAR ]. En «Paquetes en vivo» verás el saludo: → SYN y ← SYN/ACK en las puertas abiertas, ← RST en las cerradas.
+- Elige **web-01** en OBJETIVO, deja [18 puertos habituales] y el tipo SYN, y pulsa [ ESCANEAR ]. En «Paquetes en vivo» verás el saludo: → SYN y ← SYN/ACK en las puertas abiertas, ← RST en las cerradas.
 
 - Cambia el tipo a VERSIÓN: aparecen programas de 2016 y 2018.
 

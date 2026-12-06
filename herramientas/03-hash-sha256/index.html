@@ -148,17 +148,21 @@ function verifica() {
 $("#h-in").addEventListener("input", textoHash);
 $("#h-exp").addEventListener("input", verifica);
 $("#h-alg").addEventListener("change", verifica);
+let seleccion = 0;
 $("#h-file").addEventListener("change", async (e) => {
   const f = e.target.files[0]; if (!f) return;
+  const mio = ++seleccion; // si el usuario elige otro archivo o lo quita mientras se lee, este resultado se descarta
   log(`calculando huellas de ${f.name}...`);
-  archivo = new Uint8Array(await f.arrayBuffer());
+  const datos = new Uint8Array(await f.arrayBuffer());
+  if (mio !== seleccion) return;
+  archivo = datos;
   $("#h-fname").textContent = `${f.name} (${f.size.toLocaleString("es-ES")} bytes)`;
   pinta(call("hashes", archivo), "#h-fmain", "#h-ft");
   $("#h-file-results").hidden = $("#h-quitar").hidden = false;
   verifica(); log("huellas del archivo listas", "OK");
 });
 $("#h-quitar").onclick = () => {
-  archivo = null; $("#h-file").value = "";
+  seleccion++; archivo = null; $("#h-file").value = "";
   $("#h-file-results").hidden = $("#h-quitar").hidden = true;
   verifica(); $("#h-file").focus();
 };

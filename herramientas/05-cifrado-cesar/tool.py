@@ -1,6 +1,7 @@
 """Día 5 - Cifrado César.
 Desplaza cada letra un número fijo de puestos en el alfabeto español de 27 letras (con Ñ). Aquí lo cifras,
 lo ves letra a letra y lo rompes de dos formas: probando las 27 claves y contando letras."""
+import unicodedata
 
 ALFABETO = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"
 N = len(ALFABETO)  # 27
@@ -17,7 +18,7 @@ def _texto(texto):
     """Comprueba que es str y lo pasa a mayúsculas sin tildes."""
     if not isinstance(texto, str):
         raise TypeError("El texto debe ser una cadena (str).")
-    return texto.upper().translate(SIN_TILDES)
+    return unicodedata.normalize("NFC", texto).upper().translate(SIN_TILDES)
 
 
 def _clave(clave):

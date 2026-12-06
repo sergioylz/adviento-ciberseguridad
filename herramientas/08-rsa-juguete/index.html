@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - RSA de juguete</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool h3 { margin: 18px 0 6px; }
+    #tool input, #tool textarea { display: block; width: 100%; box-sizing: border-box; min-height: 44px; }
+    #tool textarea { min-height: 5rem; }
+    #tool .row { gap: 8px; flex-wrap: wrap; }
+    #tool button { min-height: 44px; }
+    .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px; }
+    .out { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Elige dos primos pequeños (p y q). Así obtienes la clave pública (n, e) y la privada (d).</li>
+          <li>Cifra un mensaje con la pública y descífralo con la privada.</li>
+          <li>Pulsa «Atacar»: factoriza n para recuperar d sin conocer p ni q.</li>
+        </ol>
+      </div>
+
+      <h3>1. Generar claves</h3>
+      <div class="campos">
+        <label>p (primo)<input id="p" type="text" value="61" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+        <label>q (primo)<input id="q" type="text" value="53" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+        <label>e (exponente)<input id="e" type="text" value="17" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="row"><button type="button" id="generar">Generar claves</button></div>
+      <div id="claves" class="out" aria-live="polite"></div>
+
+      <h3>2. Cifrar y descifrar</h3>
+      <label for="mensaje">Mensaje</label>
+      <textarea id="mensaje" rows="2" spellcheck="false">HOLA</textarea>
+      <div class="row">
+        <button type="button" id="cifrar" disabled>Cifrar con la pública</button>
+        <button type="button" id="descifrar" disabled>Descifrar con la privada</button>
+      </div>
+      <div id="cifrado" class="out" aria-live="polite"></div>
+
+      <h3>3. Atacar la clave pública</h3>
+      <p class="small">Un atacante solo ve n y e. Si consigue factorizar n en p y q, calcula d.</p>
+      <div class="row"><button type="button" id="atacar" disabled>Atacar: factorizar n</button></div>
+      <div id="ataque" class="out" aria-live="polite"></div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 8, file: "tool.py",
+      sub: "Claves pequeñas para entender RSA y por qué el tamaño de la clave importa." });
+
+    let actual = null; // claves de la última generación
+    let cifra = null;  // mensaje cifrado con esas claves
+
+    const numero = (id) => $(`#${id}`).value.trim();
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) {
+        $("#estado").textContent = String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+        return null;
+      }
+    };
+
+    // Sin claves válidas no se puede cifrar, descifrar ni atacar: deja todo a cero.
+    const reiniciar = () => {
+      actual = null;
+      cifra = null;
+      for (const id of ["cifrar", "descifrar", "atacar"]) $(`#${id}`).disabled = true;
+      for (const id of ["claves", "cifrado", "ataque"]) $(`#${id}`).textContent = "";
+    };
+    for (const id of ["p", "q", "e"]) $(`#${id}`).addEventListener("input", () => { reiniciar(); $("#estado").textContent = ""; });
+
+    $("#generar").addEventListener("click", () => {
+      reiniciar();
+      const k = intentar(() => call("claves", numero("p"), numero("q"), numero("e")));
+      if (!k) return;
+      actual = k;
+      $("#estado").textContent = "";
+      $("#claves").innerHTML = `
+        <p>Clave pública: n = <strong>${k.n}</strong>, e = <strong>${k.e}</strong> (${k.bits} bits)</p>
+        <p>Clave privada: d = <strong>${k.d}</strong>. Es la que nunca se comparte.</p>`;
+      $("#cifrar").disabled = false;
+      $("#atacar").disabled = false;
+      $("#descifrar").disabled = true;
+      $("#cifrado").textContent = "";
+      $("#ataque").textContent = "";
+    });
+
+    $("#cifrar").addEventListener("click", () => {
+      cifra = intentar(() => call("cifrar", $("#mensaje").value, actual.n, actual.e));
+      $("#cifrado").textContent = "";
+      $("#ataque").textContent = "";
+      $("#descifrar").disabled = true;
+      if (!cifra) return;
+      $("#estado").textContent = "";
+      $("#cifrado").innerHTML = `<p>Cifrado: ${esc(cifra.join(" "))}</p>`;
+      $("#descifrar").disabled = false;
+    });
+
+    $("#descifrar").addEventListener("click", () => {
+      const texto = intentar(() => call("descifrar", cifra, actual.n, actual.d));
+      if (texto !== null) $("#cifrado").innerHTML += `<p>Descifrado: <strong>${esc(texto)}</strong></p>`;
+    });
+
+    $("#atacar").addEventListener("click", () => {
+      const r = intentar(() => call("romper", cifra || [], actual.n, actual.e));
+      if (!r) return;
+      $("#ataque").innerHTML = `
+        <p>Factores encontrados en ${r.pasos} pasos: p = ${r.p}, q = ${r.q}.</p>
+        <p>Clave privada recuperada: d = <strong>${r.d}</strong>.</p>
+        ${cifra ? `<p>Mensaje recuperado: <strong>${esc(r.texto)}</strong></p>` : "<p>Cifra un mensaje para verlo recuperado.</p>"}`;
+    });
+  </script>
+</body>
+</html>

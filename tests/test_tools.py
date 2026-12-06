@@ -150,6 +150,62 @@ def test_dia6_vigenere():
     assert t.indice_coincidencia("a") == 0.0
 
 
+def test_dia7_phishing():
+    t = cargar("07-phishing")
+    malo = """From: Banco Ejemplo <aviso@banco-ejemplo-seguridad.xyz>
+Reply-To: soporte@otro-dominio.net
+Subject: URGENTE: cuenta bloqueada
+
+Estimado cliente, su cuenta será suspendida en 24 horas.
+Confirme su contraseña y número de tarjeta aquí:
+<a href="http://192.168.10.5/login">https://www.banco-ejemplo.es/acceso</a>
+Adjunto: factura.exe"""
+    r = t.analizar(malo)
+    assert r["nivel"] == "alto"
+    titulos = {s["titulo"] for s in r["senales"]}
+    assert {"La respuesta va a otra dirección", "El texto del enlace miente", "Enlace a una dirección IP",
+            "Enlace sin HTTPS", "Menciona un archivo peligroso", "Menciona datos sensibles", "Saludo genérico"} <= titulos
+    normal = "From: Ana <ana@ejemplo.com>\nHola, ¿quedamos mañana? Te paso el enlace https://ejemplo.com/doc"
+    assert t.analizar(normal)["nivel"] == "bajo"
+    imita = "From: Soporte <soporte@amazon-envios.xyz>\n\nRevise su pedido en https://www.amazon.es/pedido"
+    assert any(s["titulo"] == "El remitente imita a una marca" for s in t.analizar(imita)["senales"])
+    assert t.analizar('<a href = "https://www.amazon.es/x">amazon.es</a> informe.js.pdf')["nivel"] == "bajo"
+    assert any(x["titulo"] == "El texto del enlace miente" for x in t.analizar('<a href="https://evil.com">https://www.banco.es/x</a>')["senales"])
+    assert t.analizar("<a " * 30000)["enlaces"] == 0
+    try:
+        t.analizar("x" * 100_001)
+        assert False, "demasiado largo"
+    except ValueError:
+        pass
+    try:
+        t.analizar("  ")
+        assert False, "texto vacío"
+    except ValueError:
+        pass
+
+
+def test_dia8_rsa():
+    t = cargar("08-rsa-juguete")
+    k = t.claves(61, 53, 17)
+    assert k["n"] == 3233 and k["d"] == 2753
+    c = t.cifrar("Hola, ñandú", k["n"], k["e"])
+    assert t.descifrar(c, k["n"], k["d"]) == "HOLAÑANDU"
+    r = t.romper(c, k["n"], k["e"])
+    assert r["p"] * r["q"] == 3233 and r["d"] == 2753 and r["texto"] == "HOLAÑANDU"
+    for args in [(4, 53, 17), (61, 61, 17), (61, 53, 2), (float("nan"), 53, 17), (61.5, 53, 17), (10**13 + 37, 53, 17)]:
+        try:
+            t.claves(*args)
+            assert False, args
+        except ValueError:
+            pass
+    assert t.claves("61", " 53 ", "17")["n"] == 3233 and t._letras("ñÁ") == ["Ñ", "A"]
+    try:
+        t.factorizar(7)
+        assert False, "primo"
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_"):

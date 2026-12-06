@@ -74,9 +74,9 @@ Los primeros candidatos que se prueban salen de filtraciones anteriores, como la
 
 - **[1 HASHEAR]**: escribe hola, luego Hola y luego hola con un espacio al final. Tres huellas sin nada en común. Sube un archivo y pega su huella publicada para ver si coincide.
 
-- **[2 AVALANCHA]**: con el texto hola, pulsa [ BIT AL AZAR ]. Las celdas brillantes son los bits de la huella que cambiaron: alrededor de 128 de 256.
+- **[2 AVALANCHA]**: con el texto hola, pulsa [ CAMBIAR UN BIT AL AZAR ]. Las celdas brillantes son los bits de la huella que cambiaron: alrededor de 128 de 256.
 
-- **[3 SAL Y CRACKEO]**: elige «SHA-256 sin sal» y pulsa [ CRACKEAR CON DICCIONARIO ]. Fíjate en que las claves repetidas dan huellas repetidas. Repite con sal y con PBKDF2, que aquí usa 2.000 repeticiones para que la demo vaya ágil. Pulsa [ MEDIR VELOCIDAD DE ESTE NAVEGADOR ] para ver cuántas veces más lento es PBKDF2.
+- **[3 SAL Y CRACKEO]**: elige «SHA-256 sin sal» y pulsa [ PROBAR CONTRASEÑAS COMUNES ]. Fíjate en que las claves repetidas dan huellas repetidas. Repite con sal y con PBKDF2, que aquí usa 2.000 repeticiones para que la demo vaya ágil. Pulsa [ MEDIR VELOCIDAD DE ESTE NAVEGADOR ] para ver cuántas veces más lento es PBKDF2.
 
 - **Uso ético**: crackea solo huellas tuyas o de prácticas autorizadas como esta.
 
