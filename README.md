@@ -11,6 +11,9 @@
 | 3 | Laboratorio de hashes | Seis algoritmos, efecto avalancha bit a bit, verificación de archivos, sal y crackeo, PBKDF2 |
 | 4 | Base64 y JWT | Base64 paso a paso, decodificador de JWT y ataques (payload, `alg=none`, secreto débil) a un servidor simulado |
 | 5 | Cifrado César | Cifrado y descifrado con una rueda de 27 letras (con Ñ), prueba de las 27 claves y una estimación del desplazamiento más probable, con estilo de la Roma antigua |
+| 6 | Cifrado de Vigenère | Cifrado y descifrado con palabra clave y tabla paso a paso; estima la longitud de la clave con el índice de coincidencia y rompe el texto por bloques |
+| 7 | Analizador de phishing | Pegas un correo y busca señales de trampa (remitente que imita a una marca, Reply-To distinto, enlaces que mienten, IP, adjuntos peligrosos, prisa); no abre enlaces ni consulta servidores |
+| 8 | RSA de juguete | Claves pequeñas con tres papeles (Persona 1, Persona 2, atacante): cifra letra a letra con las cuentas a la vista, prueba a descifrar sin la privada y factoriza n para recuperarla |
 
 ## Cómo está hecho
 
