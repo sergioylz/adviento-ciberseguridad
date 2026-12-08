@@ -10,6 +10,7 @@
 - Con p y q calculas un número que solo tú conoces. Con él sale la **clave privada** d.
 - La **clave pública** es (n, e). Cualquiera puede usarla para cifrar.
 - Cifrar es elevar cada letra a e y quedarse con el resto al dividir entre n. Descifrar es lo mismo con d.
+- Hay dos papeles: quien recibe genera las claves y publica la pública; quien envía cifra con ella. Solo el receptor, que guarda d, puede leer el mensaje. Cifrar con la pública y descifrar con la misma pública no funciona: por eso la herramienta separa a Persona 1, Persona 2 y el atacante.
 
 La herramienta usa p = 61 y q = 53. Entonces n = 3233 y, con e = 17, la clave privada es d = 2753. Los números son pequeños para que se vean las cuentas.
 

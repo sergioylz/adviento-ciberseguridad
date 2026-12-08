@@ -17,7 +17,7 @@
     #tool .row { gap: 8px; flex-wrap: wrap; }
     #tool button { min-height: 44px; }
     .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px; }
-    .out { overflow-wrap: anywhere; }
+    .out { overflow-wrap: anywhere; white-space: normal; }
   </style>
 </head>
 <body>
@@ -25,13 +25,14 @@
     <section id="tool" aria-labelledby="ttl">
       <div class="how"><b>CÓMO SE USA</b>
         <ol>
-          <li>Elige dos primos pequeños (p y q). Así obtienes la clave pública (n, e) y la privada (d).</li>
-          <li>Cifra un mensaje con la pública y descífralo con la privada.</li>
-          <li>Pulsa «Atacar»: factoriza n para recuperar d sin conocer p ni q.</li>
+          <li><b>Persona 1</b> quiere recibir mensajes secretos: genera sus claves y publica solo la pública.</li>
+          <li><b>Persona 2</b> escribe un mensaje y lo cifra con esa clave pública. Lo que viaja por la red es solo el resultado cifrado.</li>
+          <li>Solo Persona 1, que guarda la clave privada, puede leerlo. Prueba también a descifrar sin ella.</li>
+          <li>El <b>atacante</b> solo ve la clave pública: mira si con n pequeño puede deducir la privada.</li>
         </ol>
       </div>
 
-      <h3>1. Generar claves</h3>
+      <h3>1. Persona 1 genera sus claves</h3>
       <div class="campos">
         <label>p (primo)<input id="p" type="text" value="61" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
         <label>q (primo)<input id="q" type="text" value="53" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
@@ -40,17 +41,23 @@
       <div class="row"><button type="button" id="generar">Generar claves</button></div>
       <div id="claves" class="out" aria-live="polite"></div>
 
-      <h3>2. Cifrar y descifrar</h3>
+      <h3>2. Persona 2 cifra con la clave pública</h3>
+      <p class="small">Persona 2 solo conoce n y e. No necesita nada secreto.</p>
       <label for="mensaje">Mensaje</label>
       <textarea id="mensaje" rows="2" spellcheck="false">HOLA</textarea>
-      <div class="row">
-        <button type="button" id="cifrar" disabled>Cifrar con la pública</button>
-        <button type="button" id="descifrar" disabled>Descifrar con la privada</button>
-      </div>
+      <div class="row"><button type="button" id="cifrar" disabled>Cifrar con la pública (n, e)</button></div>
       <div id="cifrado" class="out" aria-live="polite"></div>
 
-      <h3>3. Atacar la clave pública</h3>
-      <p class="small">Un atacante solo ve n y e. Si consigue factorizar n en p y q, calcula d.</p>
+      <h3>3. Persona 1 descifra</h3>
+      <p class="small">Con la clave privada d se recupera el mensaje. Con la pública, no.</p>
+      <div class="row">
+        <button type="button" id="descifrar" disabled>Descifrar con la privada (d)</button>
+        <button type="button" id="sinprivada" disabled>Intentar descifrar sin la privada</button>
+      </div>
+      <div id="descifrado" class="out" aria-live="polite"></div>
+
+      <h3>4. El atacante intenta deducir la privada</h3>
+      <p class="small">El atacante solo ve n, e y el mensaje cifrado. Si consigue factorizar n en p y q, calcula d.</p>
       <div class="row"><button type="button" id="atacar" disabled>Atacar: factorizar n</button></div>
       <div id="ataque" class="out" aria-live="polite"></div>
 
@@ -74,55 +81,67 @@
         return null;
       }
     };
+    const limpiar = (...ids) => ids.forEach((id) => { $(`#${id}`).textContent = ""; });
 
     // Sin claves válidas no se puede cifrar, descifrar ni atacar: deja todo a cero.
     const reiniciar = () => {
       actual = null;
       cifra = null;
-      for (const id of ["cifrar", "descifrar", "atacar"]) $(`#${id}`).disabled = true;
-      for (const id of ["claves", "cifrado", "ataque"]) $(`#${id}`).textContent = "";
+      for (const id of ["cifrar", "descifrar", "sinprivada", "atacar"]) $(`#${id}`).disabled = true;
+      limpiar("claves", "cifrado", "descifrado", "ataque");
     };
-    for (const id of ["p", "q", "e"]) $(`#${id}`).addEventListener("input", () => { reiniciar(); $("#estado").textContent = ""; });
+    for (const id of ["p", "q", "e"]) $(`#${id}`).addEventListener("input", () => { reiniciar(); limpiar("estado"); });
 
     $("#generar").addEventListener("click", () => {
       reiniciar();
       const k = intentar(() => call("claves", numero("p"), numero("q"), numero("e")));
       if (!k) return;
       actual = k;
-      $("#estado").textContent = "";
+      limpiar("estado");
       $("#claves").innerHTML = `
-        <p>Clave pública: n = <strong>${k.n}</strong>, e = <strong>${k.e}</strong> (${k.bits} bits)</p>
-        <p>Clave privada: d = <strong>${k.d}</strong>. Es la que nunca se comparte.</p>`;
+        <p>Clave pública, que Persona 1 publica: n = <strong>${esc(k.n)}</strong>, e = <strong>${esc(k.e)}</strong> (${esc(k.bits)} bits)</p>
+        <p>Clave privada, que Persona 1 guarda en secreto: d = <strong>${esc(k.d)}</strong></p>`;
       $("#cifrar").disabled = false;
       $("#atacar").disabled = false;
-      $("#descifrar").disabled = true;
-      $("#cifrado").textContent = "";
-      $("#ataque").textContent = "";
     });
 
     $("#cifrar").addEventListener("click", () => {
-      cifra = intentar(() => call("cifrar", $("#mensaje").value, actual.n, actual.e));
-      $("#cifrado").textContent = "";
-      $("#ataque").textContent = "";
-      $("#descifrar").disabled = true;
-      if (!cifra) return;
-      $("#estado").textContent = "";
-      $("#cifrado").innerHTML = `<p>Cifrado: ${esc(cifra.join(" "))}</p>`;
-      $("#descifrar").disabled = false;
+      limpiar("cifrado", "descifrado", "ataque");
+      $("#descifrar").disabled = $("#sinprivada").disabled = true;
+      const filas = intentar(() => Array.from(call("pasos", $("#mensaje").value, actual.n, actual.e)));
+      cifra = filas && filas.map((f) => f.cifra);
+      if (!filas) return;
+      limpiar("estado");
+      $("#cifrado").innerHTML = `
+        <p>Cada letra pasa a número (A=1, B=2…) y se calcula <em>número<sup>e</sup> mod n</em>:</p>
+        <table class="kv">
+          <tr><th>Letra</th><th>Número</th><th>Cálculo</th><th>Cifrado</th></tr>
+          ${filas.map((f) => `<tr><td>${esc(f.letra)}</td><td>${esc(f.numero)}</td>
+            <td>${esc(f.numero)}<sup>${esc(actual.e)}</sup> mod ${esc(actual.n)}</td><td><strong>${esc(f.cifra)}</strong></td></tr>`).join("")}
+        </table>
+        <p>Esto es lo único que viaja por la red: <strong>${esc(cifra.join(" "))}</strong></p>`;
+      $("#descifrar").disabled = $("#sinprivada").disabled = false;
     });
 
     $("#descifrar").addEventListener("click", () => {
       const texto = intentar(() => call("descifrar", cifra, actual.n, actual.d));
-      if (texto !== null) $("#cifrado").innerHTML += `<p>Descifrado: <strong>${esc(texto)}</strong></p>`;
+      if (texto !== null) $("#descifrado").innerHTML = `<p>Con la privada (d = ${esc(actual.d)}): <strong>${esc(texto)}</strong></p>`;
+    });
+
+    $("#sinprivada").addEventListener("click", () => {
+      const texto = intentar(() => call("descifrar_sin_privada", cifra, actual.n, actual.e));
+      if (texto !== null) $("#descifrado").innerHTML = `
+        <p>Con la pública (e = ${esc(actual.e)}): <strong>${esc(texto)}</strong></p>
+        <p class="small">Los «?» son números que ni siquiera corresponden a una letra. La clave pública cifra, pero no sirve para deshacerlo.</p>`;
     });
 
     $("#atacar").addEventListener("click", () => {
       const r = intentar(() => call("romper", cifra || [], actual.n, actual.e));
       if (!r) return;
       $("#ataque").innerHTML = `
-        <p>Factores encontrados en ${r.pasos} pasos: p = ${r.p}, q = ${r.q}.</p>
-        <p>Clave privada recuperada: d = <strong>${r.d}</strong>.</p>
-        ${cifra ? `<p>Mensaje recuperado: <strong>${esc(r.texto)}</strong></p>` : "<p>Cifra un mensaje para verlo recuperado.</p>"}`;
+        <p>Factores encontrados en ${esc(r.pasos)} pasos: p = ${esc(r.p)}, q = ${esc(r.q)}.</p>
+        <p>Clave privada recuperada: d = <strong>${esc(r.d)}</strong>.</p>
+        ${cifra ? `<p>Mensaje recuperado por el atacante: <strong>${esc(r.texto)}</strong></p>` : "<p>Cifra un mensaje para verlo recuperado.</p>"}`;
     });
   </script>
 </body>

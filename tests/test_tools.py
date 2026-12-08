@@ -190,6 +190,8 @@ def test_dia8_rsa():
     assert k["n"] == 3233 and k["d"] == 2753
     c = t.cifrar("Hola, ñandú", k["n"], k["e"])
     assert t.descifrar(c, k["n"], k["d"]) == "HOLAÑANDU"
+    assert [f["cifra"] for f in t.pasos("Hola", 3233, 17)] == [2041, 134, 1730, 1]
+    assert t.descifrar_sin_privada(c, k["n"], k["e"]) != "HOLAÑANDU" and "?" in t.descifrar_sin_privada(c, k["n"], k["e"])
     r = t.romper(c, k["n"], k["e"])
     assert r["p"] * r["q"] == 3233 and r["d"] == 2753 and r["texto"] == "HOLAÑANDU"
     for args in [(4, 53, 17), (61, 61, 17), (61, 53, 2), (float("nan"), 53, 17), (61.5, 53, 17), (10**13 + 37, 53, 17)]:

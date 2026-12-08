@@ -56,6 +56,19 @@ def claves(p, q, e=17):
     return {"n": n, "e": e, "d": pow(e, -1, phi), "phi": phi, "bits": n.bit_length()}
 
 
+def pasos(texto, n, e):
+    """Una fila por letra: la letra, su número (A=1 ... Z=27) y el resultado de elevarlo a e módulo n."""
+    letras = _letras(texto)
+    if not letras:
+        raise ValueError("El mensaje no tiene letras del alfabeto.")
+    return [{"letra": c, "numero": ALFABETO.index(c) + 1, "cifra": pow(ALFABETO.index(c) + 1, e, n)} for c in letras]
+
+
+def descifrar_sin_privada(cifra, n, e):
+    """Lo que saldría de «descifrar» con la clave pública en vez de la privada: basura (? si no es una letra)."""
+    return "".join(ALFABETO[v - 1] if 1 <= (v := pow(c, e, n)) <= len(ALFABETO) else "?" for c in cifra)
+
+
 def cifrar(texto, n, e):
     valores = [ALFABETO.index(c) + 1 for c in _letras(texto)]  # A=1 ... Z=27: nunca cero
     if not valores:
