@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Laboratorio de XSS</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool h3 { margin: 16px 0 6px; }
+    #tool input[type=text], #tool select, #tool textarea { display: block; width: 100%; box-sizing: border-box; min-height: 44px; }
+    #tool button { min-height: 44px; }
+    #tool .row { gap: 8px; flex-wrap: wrap; }
+    #tool .out, #tool pre, #tool input, #tool textarea, #tool code, #eventos { text-transform: none; }
+    .out { overflow-wrap: anywhere; white-space: normal; }
+    iframe.vista { width: 100%; height: 260px; border: 1px dashed var(--faint); background: #10131a; margin-top: 10px; }
+    pre.sql { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; padding: 8px; border: 1px dashed var(--faint); max-height: 240px; overflow: auto; }
+    #misiones, #eventos { list-style: none; margin: 6px 0 0; padding: 0; }
+    #misiones li { padding: 2px 0; }
+    #misiones details { margin: 2px 0 6px 12px; }
+    #eventos li { border-left: 2px solid var(--ph); padding: 3px 0 3px 10px; margin: 0 0 8px; overflow-wrap: anywhere; }
+    .opciones { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Es una tienda ficticia con comentarios. Lo que escribes se inserta en la página, que se muestra en el cuadro de abajo.</li>
+          <li>En el nivel 1 el servidor pega tu texto tal cual: si escribes HTML con código, el navegador lo ejecuta. Cuando eso pasa, aparece en «Qué ha ocurrido en la página».</li>
+          <li>Completa las misiones. Después sube al nivel 3 y activa la CSP para ver cómo se frena.</li>
+        </ol>
+        <p class="small">La página corre en un cuadro aislado (<code>sandbox</code>): el código que inyectes no puede salir de él ni tocar esta página.</p>
+      </div>
+
+      <label for="nivel">Nivel de defensa de la tienda</label>
+      <select id="nivel">
+        <option value="1">Nivel 1: sin defensa</option>
+        <option value="2">Nivel 2: filtro de &lt;script&gt;</option>
+        <option value="3">Nivel 3: escapar el HTML</option>
+      </select>
+      <div class="opciones">
+        <label><input type="checkbox" id="csp"> Activar la política CSP (segunda barrera)</label>
+      </div>
+
+      <h3>Misiones</h3>
+      <ul id="misiones" aria-live="polite"></ul>
+
+      <div class="tabs">
+        <button class="tab" data-pane="com">[1 COMENTARIOS]</button>
+        <button class="tab" data-pane="bus">[2 BUSCADOR]</button>
+        <button class="tab" data-pane="def">[3 VISTA DEL DEFENSOR]</button>
+      </div>
+
+      <div class="pane box" id="com">
+        <p class="small">XSS almacenado: el comentario se guarda y lo ve cualquiera que abra la página.</p>
+        <label for="c-texto">Escribe un comentario</label>
+        <input id="c-texto" type="text" value="¡Me encanta esta tienda!" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <div class="row">
+          <button type="button" id="c-publicar">Publicar</button>
+          <button type="button" id="c-borrar">Borrar los míos</button>
+        </div>
+        <p class="small">Ejemplos:</p>
+        <div class="row">
+          <button type="button" class="ej" data-t="¡Me encanta esta tienda!">Normal</button>
+          <button type="button" class="ej" data-t="<b>Esto va en negrita</b>">Con etiqueta HTML</button>
+          <button type="button" class="ej" data-t="<script>avisar('XSS')</script>">Script</button>
+          <button type="button" class="ej" data-t="<img src=x onerror=&quot;avisar('XSS')&quot;>">Imagen con evento</button>
+          <button type="button" class="ej" data-t="<img src=x onerror=&quot;enviar(sesion)&quot;>">Robar la sesión</button>
+        </div>
+        <iframe id="f-com" class="vista" title="Página de la tienda con los comentarios" sandbox="allow-scripts"></iframe>
+      </div>
+
+      <div class="pane box" id="bus" hidden>
+        <p class="small">XSS reflejado: la página repite tu búsqueda en pantalla, pero no la guarda. Basta con que alguien abra un enlace que la contenga.</p>
+        <label for="b-texto">Buscar en la tienda</label>
+        <input id="b-texto" type="text" value="teclado" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <div class="row"><button type="button" id="b-buscar">Buscar</button></div>
+        <p class="small">Ejemplos:</p>
+        <div class="row">
+          <button type="button" class="ej-b" data-t="teclado">Normal</button>
+          <button type="button" class="ej-b" data-t="<img src=x onerror=&quot;avisar('XSS')&quot;>">Imagen con evento</button>
+        </div>
+        <iframe id="f-bus" class="vista" title="Página de la tienda con la búsqueda" sandbox="allow-scripts"></iframe>
+      </div>
+
+      <div class="pane box" id="def" hidden>
+        <p>Lo que vería quien defiende la tienda. Escribe algo y compara el texto original con el escapado, que es lo que el navegador muestra sin ejecutar.</p>
+        <label for="d-texto">Texto a analizar</label>
+        <input id="d-texto" type="text" value="<img src=x onerror=avisar(1)>" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <div id="d-res" class="out" aria-live="polite"></div>
+        <h3>HTML que ha generado el servidor</h3>
+        <p class="small">Es la última página que se ha pintado. Busca dónde ha acabado tu texto.</p>
+        <pre id="html-gen" class="sql"></pre>
+      </div>
+
+      <h3>Qué ha ocurrido en la página</h3>
+      <ul id="eventos" aria-live="polite"><li class="small">Aún no se ha ejecutado nada.</li></ul>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, $$, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 10, file: "laboratorio_xss.py",
+      sub: "El texto de otro se ejecuta en tu navegador." });
+    tabs();
+
+    const nivel = () => Number($("#nivel").value);
+    const csp = () => $("#csp").checked;
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) {
+        $("#estado").textContent = String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+        return null;
+      }
+    };
+
+    const MISIONES = [
+      { id: "almacenado", texto: "Haz que un comentario ejecute código (nivel 1, XSS almacenado).",
+        pista: "El servidor pega tu texto dentro del HTML sin tocarlo, así que una etiqueta de verdad se interpreta como etiqueta. La página tiene una función avisar() que hace de alert().",
+        solucion: "<script>avisar('XSS')<\/script>" },
+      { id: "sesion", texto: "Roba la «cookie de sesión» de la página (nivel 1).",
+        pista: "La página tiene una variable sesion que hace de cookie y una función enviar() que hace de petición al servidor del atacante. Necesitas ejecutar código que llame a una con la otra.",
+        solucion: "<img src=x onerror=\"enviar(sesion)\">" },
+      { id: "reflejado", texto: "Ejecuta código desde el buscador (nivel 1, XSS reflejado).",
+        pista: "Lo que escribes en el buscador se repite en la página. Es el mismo fallo, pero sin guardar nada: el ataque viaja en un enlace.",
+        solucion: "<img src=x onerror=\"avisar('XSS')\">" },
+      { id: "filtro", texto: "Salta el filtro del nivel 2 con código que se ejecute.",
+        pista: "El filtro borra exactamente <script> y <\/script>, tal como están escritos. Hay etiquetas que ejecutan código sin ser <script>, y también formas de escribir <script> que el filtro no reconoce.",
+        solucion: "<img src=x onerror=\"avisar('XSS')\">   o bien   <scr<script>ipt>avisar('XSS')</scr<\/script>ipt>" },
+      { id: "escape", texto: "Ataca el nivel 3 y comprueba que el texto se ve pero no se ejecuta.",
+        pista: "Sube el nivel a 3 y publica cualquiera de los ataques anteriores. Fíjate en la vista del defensor: los símbolos < y > se convierten en &lt; y &gt;.",
+        solucion: "Publica <script>avisar('XSS')<\/script> en el nivel 3." },
+      { id: "csp", texto: "Activa la CSP en el nivel 1 y comprueba que el navegador bloquea el código.",
+        pista: "Activa la casilla de la política CSP, deja el nivel 1 y vuelve a publicar un ataque. El HTML se sigue inyectando, pero el navegador se niega a ejecutar el código y avisa.",
+        solucion: "Casilla CSP activada, nivel 1, y publica <img src=x onerror=\"avisar('XSS')\">." },
+    ];
+    const hechas = new Set(), abiertas = new Set();
+    const pintarMisiones = () => {
+      $("#misiones").innerHTML = MISIONES.map((m) => `<li>${hechas.has(m.id) ? '<span class="ok">HECHA</span>' : "[ ]"} ${esc(m.texto)}
+        <details data-id="${m.id}"${abiertas.has(m.id) ? " open" : ""}><summary>pista</summary>
+          <p>${esc(m.pista)}</p>
+          <details><summary>ver la solución</summary><p><code>${esc(m.solucion)}</code></p></details>
+        </details></li>`).join("");
+    };
+    $("#misiones").addEventListener("toggle", (e) => {
+      const id = e.target.dataset?.id;
+      if (id) e.target.open ? abiertas.add(id) : abiertas.delete(id);
+    }, true);
+    const marcar = (id) => {
+      if (hechas.has(id)) return;
+      hechas.add(id);
+      pintarMisiones();
+      $("#estado").textContent = `Misión cumplida (${hechas.size}/${MISIONES.length}).`;
+    };
+
+    // ---- estado y pintado: cada cambio vuelve a pedir la página al "servidor" (tool.py) ----
+    let comentarios = [];
+    let busqueda = "";
+    const pintar = () => {
+      // Cada cuadro es una página distinta: la de comentarios (almacenado) y la del buscador (reflejado).
+      const conComentarios = intentar(() => call("pagina", comentarios, "", nivel(), csp()));
+      const conBusqueda = intentar(() => call("pagina", [], busqueda, nivel(), csp()));
+      if (conComentarios === null || conBusqueda === null) return;
+      $("#f-com").srcdoc = conComentarios;
+      $("#f-bus").srcdoc = conBusqueda;
+      $("#html-gen").textContent = busqueda && !comentarios.length ? conBusqueda : conComentarios;
+    };
+
+    $("#c-publicar").addEventListener("click", () => {
+      const t = $("#c-texto").value;
+      const r = intentar(() => call("comparar", t)); // también valida la longitud antes de guardar nada
+      if (!r) return;
+      const alertas = r.alertas;
+      comentarios = [...comentarios, t];
+      $("#estado").textContent = "";
+      pintar();
+      if (nivel() === 3 && alertas.length) marcar("escape");
+    });
+    $("#c-borrar").addEventListener("click", () => { comentarios = []; pintar(); });
+    $("#b-buscar").addEventListener("click", () => {
+      const t = $("#b-texto").value;
+      const r = intentar(() => call("comparar", t)); // también valida la longitud antes de guardar nada
+      if (!r) return;
+      const alertas = r.alertas;
+      busqueda = t;
+      $("#estado").textContent = "";
+      pintar();
+      if (nivel() === 3 && alertas.length) marcar("escape");
+    });
+    for (const b of $$(".ej")) b.addEventListener("click", () => { $("#c-texto").value = b.dataset.t; });
+    for (const b of $$(".ej-b")) b.addEventListener("click", () => { $("#b-texto").value = b.dataset.t; });
+    $("#nivel").addEventListener("change", pintar);
+    $("#csp").addEventListener("change", pintar);
+
+    // ---- vista del defensor ----
+    const comparar = () => {
+      const r = intentar(() => call("comparar", $("#d-texto").value));
+      if (!r) return;
+      $("#d-res").innerHTML = `<p>Original: <code>${esc(r.crudo)}</code></p><p>Escapado: <code>${esc(r.escapado)}</code></p>` +
+        (r.alertas.length ? `<p class="warn">Patrones sospechosos: ${esc(r.alertas.map((a) => a.patron).join(", "))}</p>` : "<p>Sin patrones sospechosos.</p>");
+    };
+    $("#d-texto").addEventListener("input", comparar);
+
+    // ---- mensajes que manda la página aislada cuando algo se ejecuta dentro ----
+    const eventos = [];
+    addEventListener("message", (e) => {
+      const desde = e.source === $("#f-com").contentWindow ? "comentarios" : e.source === $("#f-bus").contentWindow ? "buscador" : null;
+      if (!desde || !e.data || typeof e.data.texto !== "string") return;
+      const { tipo, texto } = e.data;
+      const t = texto.slice(0, 200);
+      const frase = tipo === "avisar" ? `Se ejecutó código en la página y llamó a avisar("${t}").`
+        : tipo === "exfil" ? `El código envió este dato al servidor del atacante: ${t}`
+        : tipo === "csp" ? `El navegador bloqueó algo por la política CSP (${t}).` : null;
+      if (!frase) return;
+      eventos.unshift(`<li><strong>${esc(desde)}</strong> (nivel ${nivel()}): ${esc(frase)}</li>`);
+      $("#eventos").innerHTML = eventos.slice(0, 8).join("");
+      if (tipo === "avisar" && nivel() === 1 && desde === "comentarios") marcar("almacenado");
+      if (tipo === "avisar" && nivel() === 1 && desde === "buscador") marcar("reflejado");
+      if (tipo === "avisar" && nivel() === 2) marcar("filtro");
+      if (tipo === "exfil" && nivel() === 1 && t.includes("SESION=")) marcar("sesion");
+      if (tipo === "csp" && nivel() < 3 && csp()) marcar("csp");
+    });
+
+    pintarMisiones();
+    comparar();
+    pintar();
+  </script>
+</body>
+</html>

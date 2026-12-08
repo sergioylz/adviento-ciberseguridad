@@ -257,6 +257,45 @@ def test_dia9_sql():
         pass
 
 
+def test_dia10_xss():
+    t = cargar("10-xss")
+    payload = "<img src=x onerror=alert(1)>"
+    assert t.fragmento(payload, 1) == payload                      # nivel 1: sin defensa
+    assert "<script>" not in t.fragmento("<script>x</script>", 2)
+    assert "<script>" in t.fragmento("<scr<script>ipt>x", 2)        # la lista negra se evade
+    assert "<" not in t.fragmento(payload, 3)                       # nivel 3: escapado
+    c = t.comparar(payload)
+    assert c["escapado"] != c["crudo"] and c["alertas"]
+    assert "Content-Security-Policy" in t.pagina([], "hola", 3, True)
+    assert "Content-Security-Policy" not in t.pagina([], "hola", 3, False)
+    for malo in (lambda: t.fragmento("x" * 201, 1), lambda: t.fragmento("x", 4)):
+        try:
+            malo()
+            assert False
+        except ValueError:
+            pass
+    try:
+        t.fragmento(None, 1)
+        assert False
+    except TypeError:
+        pass
+
+
+def test_dia11_siem():
+    t = cargar("11-mini-siem")
+    assert t.generar_logs(1) == t.generar_logs(1)                   # determinista
+    ejemplo = t.puntuar(t.reglas_ejemplo(), 1)
+    assert len(ejemplo["detectados"]) == 4 and ejemplo["falsos_positivos"]
+    assert t.puntuar([], 1)["puntos"] == 0
+    afinadas = [dict(r, excluir_ips=["10.0.0.20", "10.0.0.30"]) for r in t.reglas_ejemplo()]
+    assert t.puntuar(afinadas, 1)["puntos"] > ejemplo["puntos"]
+    try:
+        t.puntuar([{"nombre": "x", "tipo": "nada"}], 1)
+        assert False
+    except (ValueError, TypeError):
+        pass
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_"):

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Mini SIEM</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool h3 { margin: 16px 0 6px; }
+    #tool input[type=text], #tool select { display: block; width: 100%; box-sizing: border-box; min-height: 44px; }
+    #tool button { min-height: 44px; }
+    #tool .row { gap: 8px; flex-wrap: wrap; }
+    #tool .out, #tool input, #tool code, #tool td { text-transform: none; }
+    .out { overflow-wrap: anywhere; white-space: normal; }
+    .filtros, .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 10px; }
+    .tabla { overflow-x: auto; max-height: 360px; overflow-y: auto; margin-top: 8px; }
+    .tabla table { border-collapse: collapse; }
+    .tabla th, .tabla td { padding: 2px 14px 2px 0; text-align: left; font-weight: 400; vertical-align: top; white-space: nowrap; }
+    .tabla th { color: var(--dim); position: sticky; top: 0; background: var(--bg, #000); }
+    .tabla td.det { white-space: normal; min-width: 14rem; }
+    :root { --mal: hsl(0 90% 64%); --aviso: hsl(38 100% 58%); --bien: hsl(145 80% 54%); --info: hsl(205 100% 66%); --raro: hsl(290 90% 72%); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; background: linear-gradient(180deg, rgba(0,200,255,.07), transparent); }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+    .kpi.mal { border-top-color: var(--mal); } .kpi.mal b { color: var(--mal); text-shadow: 0 0 10px var(--mal); }
+    .kpi.bien { border-top-color: var(--bien); } .kpi.bien b { color: var(--bien); text-shadow: 0 0 10px var(--bien); }
+    .kpi.aviso { border-top-color: var(--aviso); } .kpi.aviso b { color: var(--aviso); text-shadow: 0 0 10px var(--aviso); }
+    .linea { border: 1px solid var(--faint); padding: 8px 10px 6px; margin: 0 0 14px; background: rgba(0,40,60,.25); }
+    .linea h3 { margin: 0 0 4px; font-size: 1em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+    .linea svg { width: 100%; height: auto; display: block; }
+    .leyenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: .8em; color: var(--dim); margin-top: 4px; }
+    .leyenda i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+    .pill { display: inline-block; padding: 0 .55em; font-size: .85em; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; }
+    .pill.bien { color: var(--bien); } .pill.mal { color: var(--mal); } .pill.aviso { color: var(--aviso); }
+    .grande { font-size: 2.4em; line-height: 1; color: var(--hi); text-shadow: 0 0 12px var(--ph); margin: 0 0 4px; font-weight: 400; }
+    .lista.aviso li { border-left-color: var(--aviso); } .lista.mal li { border-left-color: var(--mal); }
+    #tool .tabla tr:hover td { background: rgba(0,200,255,.08); }
+    .regla { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 8px 10px; margin: 10px 0; background: rgba(0,40,60,.2); }
+    .regla h4 { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #inventario li { margin: 2px 0; }
+    #pistas details { margin: 2px 0 6px 12px; }
+    .lista { list-style: none; margin: 6px 0; padding: 0; }
+    .lista li { border-left: 2px solid var(--ph); padding: 3px 0 3px 10px; margin: 0 0 8px; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Eres quien vigila un servidor ficticio. En «Registro» tienes lo que ha pasado en un día: accesos, peticiones web, firewall y tráfico saliente.</li>
+          <li>En «Reglas» escribes cómo detectar ataques: qué evento contar, cuántos y en cuánto tiempo.</li>
+          <li>En «Resultado» ves cuántos incidentes reales detectas y cuántas falsas alarmas generas. Afina hasta los 100 puntos.</li>
+        </ol>
+        <p class="small">Todo es inventado: IPs de documentación y equipos ficticios. Nada sale de tu navegador.</p>
+      </div>
+
+      <div class="kpis" aria-label="Resumen">
+        <div class="kpi"><b id="k-eventos">0</b><span>Eventos</span></div>
+        <div class="kpi"><b id="k-reglas">0</b><span>Reglas</span></div>
+        <div class="kpi aviso"><b id="k-alertas">–</b><span>Alertas</span></div>
+        <div class="kpi bien"><b id="k-puntos">–</b><span>Puntos</span></div>
+      </div>
+      <div class="linea">
+        <h3>Actividad del día · eventos cada 10 minutos</h3>
+        <svg id="linea" viewBox="0 0 720 150" role="img" aria-label="Gráfica de eventos por franja de diez minutos a lo largo del día"></svg>
+        <div class="leyenda" id="leyenda"></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab" data-pane="reg">[1 REGISTRO]</button>
+        <button class="tab" data-pane="rul">[2 REGLAS]</button>
+        <button class="tab" data-pane="res">[3 RESULTADO]</button>
+      </div>
+
+      <div class="pane box" id="reg">
+        <h3>Activos conocidos</h3>
+        <ul id="inventario" class="small">
+          <li><code>192.0.2.10</code>: oficina. Aquí trabajan Ana, Luis y Marta, que entran por SSH.</li>
+          <li><code>10.0.0.20</code>: escáner de vulnerabilidades interno, autorizado por el equipo de seguridad.</li>
+          <li><code>10.0.0.30</code>: servidor de copias de seguridad, que envía por la noche a <code>10.0.0.31</code>.</li>
+          <li><code>10.0.0.40</code> a <code>10.0.0.90</code>: equipos de empleados. <code>192.0.2.40</code> a <code>.180</code>: clientes de la tienda.</li>
+        </ul>
+        <h3>Registro del día</h3>
+        <div class="filtros">
+          <label>Tipo<select id="f-tipo">
+            <option value="">todos</option><option value="ssh_fallo">ssh_fallo</option><option value="ssh_ok">ssh_ok</option>
+            <option value="http">http</option><option value="firewall">firewall</option><option value="salida">salida</option>
+          </select></label>
+          <label>IP contiene<input id="f-ip" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+          <label>Texto contiene<input id="f-txt" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+        </div>
+        <p id="f-cuenta" class="small"></p>
+        <div class="tabla"><table id="f-tabla"></table></div>
+      </div>
+
+      <div class="pane box" id="rul" hidden>
+        <p>Una regla salta cuando un mismo grupo (una IP o un usuario) acumula <b>al menos «umbral» eventos</b> del tipo elegido <b>dentro de «ventana» segundos</b>.</p>
+        <div class="row">
+          <button type="button" id="r-nueva">Añadir regla</button>
+          <button type="button" id="r-ejemplo">Cargar reglas de ejemplo</button>
+          <button type="button" id="r-evaluar">Evaluar</button>
+        </div>
+        <div id="r-lista"></div>
+        <details id="pistas">
+          <summary>Pistas para encontrar los ataques</summary>
+          <details><summary>Fuerza bruta</summary><p>Muchos accesos SSH fallidos seguidos desde la misma IP externa, y después uno correcto. Un empleado que se equivoca unas pocas veces no es lo mismo que decenas de fallos en pocos minutos.</p></details>
+          <details><summary>Escaneo de puertos</summary><p>Una IP que recibe muchas denegaciones del firewall, cada una a un puerto distinto, en muy pocos segundos. Ojo: hay un escáner interno autorizado.</p></details>
+          <details><summary>Ataque web</summary><p>Peticiones con trozos raros en la ruta (comillas, UNION SELECT, ../, etiquetas) y respuestas 404 y 500. Puedes buscar el código de respuesta con «contiene».</p></details>
+          <details><summary>Exfiltración</summary><p>Un equipo interno que manda muchísimos bytes hacia fuera de madrugada. Usa «mínimo de bytes» para ignorar el tráfico normal. También hay una copia de seguridad autorizada.</p></details>
+        </details>
+      </div>
+
+      <div class="pane box" id="res" hidden>
+        <div id="o-res" class="out" aria-live="polite"><p>Aún no has evaluado ninguna regla. Ve a «Reglas» y pulsa Evaluar.</p></div>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, $$, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 11, file: "mini_siem.py",
+      sub: "Encuentra a los atacantes en el registro, sin acusar a los inocentes." });
+    const mostrar = tabs();
+
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) {
+        $("#estado").textContent = String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+        return null;
+      }
+    };
+
+    // Estilo propio de este día: panel de operaciones en cian, con rojo y ámbar para lo que alerta.
+    const raiz = document.documentElement.style;
+    raiz.setProperty("--ph", "hsl(188 100% 56%)"); raiz.setProperty("--dim", "hsl(190 62% 42%)");
+    raiz.setProperty("--faint", "hsl(200 55% 17%)"); raiz.setProperty("--hi", "hsl(185 100% 88%)");
+    raiz.setProperty("--glow", "0 0 7px hsl(188 100% 56% / .35)");
+
+    // ---------- registro ----------
+    const logs = intentar(() => Array.from(call("generar_logs", 1))) ?? [];
+    const MAX_FILAS = 150;
+    const pintarLogs = () => {
+      const tipo = $("#f-tipo").value, ip = $("#f-ip").value.trim(), txt = $("#f-txt").value.trim().toLowerCase();
+      const filas = logs.filter((e) => (!tipo || e.tipo === tipo) && (!ip || e.ip.includes(ip)) &&
+        (!txt || e.detalle.toLowerCase().includes(txt) || (e.usuario ?? "").toLowerCase().includes(txt)));
+      $("#f-cuenta").textContent = `Mostrando ${Math.min(filas.length, MAX_FILAS)} de ${filas.length} eventos (${logs.length} en total).`;
+      $("#f-tabla").innerHTML = "<tr><th>Hora</th><th>Tipo</th><th>IP</th><th>Usuario</th><th>Detalle</th><th>Bytes</th></tr>" +
+        filas.slice(0, MAX_FILAS).map((e) => `<tr><td>${esc(e.hora)}</td><td>${esc(e.tipo)}</td><td>${esc(e.ip)}</td>
+          <td>${esc(e.usuario ?? "")}</td><td class="det">${esc(e.detalle)}</td><td>${e.bytes ? esc(e.bytes.toLocaleString("es-ES")) : ""}</td></tr>`).join("");
+    };
+    // Gráfica de actividad: barras apiladas por tipo de evento, y bandas rojas donde saltó una alerta.
+    const COLOR = { ssh_fallo: "var(--mal)", ssh_ok: "var(--bien)", http: "var(--info)", firewall: "var(--aviso)", salida: "var(--raro)" };
+    const segundos = (hms) => hms.split(":").reduce((a, n) => a * 60 + Number(n), 0);
+    const pintarLinea = (alertas = []) => {
+      const W = 720, H = 150, x0 = 28, y1 = 126, alto = 112, franjas = 144, ancho = (W - x0 - 6) / franjas;
+      const cuentas = Array.from({ length: franjas }, () => ({}));
+      for (const e of logs) { const c = cuentas[Math.min(franjas - 1, Math.floor(e.t / 600))]; c[e.tipo] = (c[e.tipo] ?? 0) + 1; }
+      const total = (c) => Object.values(c).reduce((a, n) => a + n, 0);
+      const max = Math.max(1, ...cuentas.map(total));
+      const barras = cuentas.map((c, i) => {
+        let y = y1;
+        return Object.keys(COLOR).map((t) => {
+          const h = ((c[t] ?? 0) / max) * alto;
+          y -= h;
+          return h ? `<rect x="${(x0 + i * ancho).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, ancho - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${COLOR[t]}"/>` : "";
+        }).join("");
+      }).join("");
+      const bandas = alertas.map((a) => {
+        const xa = x0 + (segundos(a.desde) / 600) * ancho, xb = x0 + (segundos(a.hasta) / 600) * ancho;
+        return `<rect x="${(xa - 2).toFixed(1)}" y="8" width="${Math.max(5, xb - xa + 4).toFixed(1)}" height="${y1 - 8}" fill="var(--mal)" opacity=".22"/>
+          <path d="M${((xa + xb) / 2).toFixed(1)} 6 l-4 -6 h8 z" fill="var(--mal)"/>`;
+      }).join("");
+      const horas = Array.from({ length: 9 }, (_, i) => `<text x="${(x0 + i * 3 * 6 * ancho).toFixed(1)}" y="144" fill="var(--dim)" font-size="10" text-anchor="middle">${String(i * 3).padStart(2, "0")}h</text>`).join("");
+      $("#linea").innerHTML = `<line x1="${x0}" y1="${y1}" x2="${W - 6}" y2="${y1}" stroke="var(--faint)"/>
+        <text x="2" y="14" fill="var(--dim)" font-size="10">${max}</text>${barras}${bandas}${horas}`;
+    };
+    $("#leyenda").innerHTML = Object.entries(COLOR).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") +
+      '<span><i style="background:var(--mal);opacity:.4"></i>alerta de tus reglas</span>';
+    const kpi = (id, v) => { $(`#k-${id}`).textContent = v; };
+    kpi("eventos", logs.length);
+    pintarLinea();
+
+    for (const id of ["f-tipo", "f-ip", "f-txt"]) $(`#${id}`).addEventListener("input", pintarLogs);
+
+    // ---------- reglas ----------
+    const TIPOS = ["ssh_fallo", "ssh_ok", "http", "firewall", "salida"];
+    const vacia = () => ({ nombre: "Regla nueva", tipo: "ssh_fallo", contiene: "", agrupar_por: "ip",
+      umbral: "10", ventana_s: "60", minimo_bytes: "0", excluir_ips: "" });
+    let reglas = [vacia()];
+    const desdePython = (r) => ({ ...r, umbral: String(r.umbral), ventana_s: String(r.ventana_s),
+      minimo_bytes: String(r.minimo_bytes), excluir_ips: r.excluir_ips.join(", ") });
+    const haciaPython = (r) => ({ nombre: r.nombre, tipo: r.tipo, contiene: r.contiene, agrupar_por: r.agrupar_por,
+      umbral: Number(r.umbral), ventana_s: Number(r.ventana_s), minimo_bytes: Number(r.minimo_bytes),
+      excluir_ips: r.excluir_ips.split(",").map((s) => s.trim()).filter(Boolean) });
+
+    const campo = (i, c, etiqueta, valor) =>
+      `<label>${etiqueta}<input type="text" data-i="${i}" data-c="${c}" value="${esc(valor).replace(/"/g, "&quot;")}" autocomplete="off" spellcheck="false" autocapitalize="off"${/umbral|ventana|bytes/.test(c) ? ' inputmode="numeric"' : ""}></label>`;
+    const pintarReglas = () => {
+      kpi("reglas", reglas.length);
+      $("#r-lista").innerHTML = reglas.map((r, i) => `<div class="regla">
+        <h4><span>Regla ${i + 1}</span><button type="button" data-borrar="${i}">Quitar</button></h4>
+        <div class="campos">
+          ${campo(i, "nombre", "Nombre", r.nombre)}
+          <label>Tipo de evento<select data-i="${i}" data-c="tipo">${TIPOS.map((t) => `<option${t === r.tipo ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+          ${campo(i, "contiene", "El detalle contiene", r.contiene)}
+          <label>Agrupar por<select data-i="${i}" data-c="agrupar_por">${["ip", "usuario"].map((t) => `<option${t === r.agrupar_por ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+          ${campo(i, "umbral", "Umbral (eventos)", r.umbral)}
+          ${campo(i, "ventana_s", "Ventana (segundos)", r.ventana_s)}
+          ${campo(i, "minimo_bytes", "Mínimo de bytes", r.minimo_bytes)}
+          ${campo(i, "excluir_ips", "Excluir IPs (separadas por comas)", r.excluir_ips)}
+        </div></div>`).join("") || "<p>No hay reglas. Añade una.</p>";
+    };
+    $("#r-lista").addEventListener("input", (e) => {
+      const { i, c } = e.target.dataset;
+      if (i !== undefined && c) reglas[i][c] = e.target.value;
+    });
+    $("#r-lista").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-borrar]");
+      if (b) { reglas = reglas.filter((_, i) => i !== Number(b.dataset.borrar)); pintarReglas(); }
+    });
+    $("#r-nueva").addEventListener("click", () => {
+      if (reglas.length >= 10) { $("#estado").textContent = "El máximo es de 10 reglas."; return; }
+      reglas = [...reglas, vacia()]; $("#estado").textContent = ""; pintarReglas();
+    });
+    $("#r-ejemplo").addEventListener("click", () => {
+      const ej = intentar(() => Array.from(call("reglas_ejemplo")));
+      if (!ej) return;
+      reglas = ej.map((r) => desdePython({ ...r, excluir_ips: Array.from(r.excluir_ips) })); $("#estado").textContent = ""; pintarReglas();
+    });
+
+    // ---------- resultado ----------
+    const NOMBRES = { fuerza_bruta: "Fuerza bruta SSH", escaneo_puertos: "Escaneo de puertos", ataque_web: "Ataque web", exfiltracion: "Exfiltración" };
+    $("#r-evaluar").addEventListener("click", () => {
+      const r = intentar(() => call("puntuar", JSON.stringify(reglas.map(haciaPython)), 1));
+      if (!r) return;
+      $("#estado").textContent = "";
+      const alertas = Array.from(r.alertas);
+      $("#o-res").innerHTML = `
+        <p class="grande">${esc(r.puntos)} / 100</p>
+        <p>${esc(r.veredicto)}</p>
+        <p><span class="pill bien">Detectados ${r.detectados.length}/4</span> ${r.detectados.length ? esc(Array.from(r.detectados).map((d) => NOMBRES[d] ?? d).join(", ")) : "ninguno"}</p>
+        ${r.perdidos.length ? `<p><span class="pill mal">Sin detectar ${r.perdidos.length}</span> ${esc(Array.from(r.perdidos).map((p) => p.nombre).join(", "))}</p>` : ""}
+        ${r.falsos_positivos.length ? `<h3><span class="pill aviso">Falsas alarmas ${r.falsos_positivos.length}</span></h3><ul class="lista aviso">${Array.from(r.falsos_positivos).map((f) =>
+          `<li><code>${esc(f.ip)}</code>: ${esc(f.motivo)}</li>`).join("")}</ul>` : ""}
+        <h3>Alertas generadas (${alertas.length})</h3>
+        <div class="tabla"><table><tr><th>Regla</th><th>IP</th><th>Grupo</th><th>Desde</th><th>Hasta</th><th>Eventos</th></tr>
+        ${alertas.map((a) => `<tr><td>${esc(a.regla)}</td><td>${esc(a.ip)}</td><td>${esc(a.grupo)}</td><td>${esc(a.desde)}</td><td>${esc(a.hasta)}</td><td>${esc(a.cuenta)}</td></tr>`).join("")}
+        </table></div>`;
+      kpi("alertas", alertas.length);
+      kpi("puntos", r.puntos);
+      pintarLinea(alertas);
+      mostrar("res");
+    });
+
+    pintarLogs();
+    pintarReglas();
+  </script>
+</body>
+</html>

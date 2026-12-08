@@ -1,0 +1,35 @@
+# Qué es un SIEM
+
+> Un SIEM reúne los registros de muchos sistemas en un solo sitio y lanza alertas cuando ve patrones que parecen un ataque.
+
+Cada servidor, cortafuegos y aplicación escribe registros (logs): quién entró, qué pidió, qué se bloqueó. Nadie puede leerlos todos a mano. Un **SIEM** (Security Information and Event Management) los centraliza, los ordena en el tiempo y aplica **reglas de detección** para marcar lo sospechoso.
+
+Esta herramienta es un SIEM de juguete: un registro inventado de un día y reglas que escribes tú.
+
+# Cómo se escribe una regla
+
+- **Qué evento contar:** accesos SSH fallidos, peticiones web, denegaciones del cortafuegos, tráfico saliente.
+- **Quién lo hace:** se agrupa por IP o por usuario, para contar los eventos de cada uno por separado.
+- **Cuántos y en cuánto tiempo:** un umbral dentro de una ventana de tiempo. Diez fallos en un día son normales; diez en diez segundos no.
+- **Excepciones:** IPs conocidas y autorizadas se excluyen para no alertar por ellas.
+
+# Los cuatro ataques del registro
+
+- **Fuerza bruta:** una IP externa prueba contraseñas contra root y admin sin parar y, al final, entra.
+- **Escaneo de puertos:** una IP llama a decenas de puertos distintos en segundos para ver cuáles están abiertos.
+- **Ataque web:** peticiones con comillas, UNION SELECT, `../` o etiquetas en la ruta, que provocan errores 404 y 500. Recuerda los días 9 y 10.
+- **Exfiltración:** un equipo interno manda cientos de megas fuera de madrugada.
+
+# El problema real: falsos positivos
+
+- Si la regla es muy sensible, avisa por todo: una empleada que se equivoca cinco veces al teclear, un escáner interno autorizado, una copia de seguridad nocturna.
+- Si es poco sensible, deja pasar ataques reales.
+- Un equipo que recibe cientos de alertas falsas acaba ignorándolas, y entonces el ataque real pasa desapercibido. A esto se le llama **fatiga de alertas**.
+- Afinar es buscar el equilibrio: umbrales realistas, ventanas cortas, exclusiones justificadas y contexto sobre qué es normal.
+
+# Lo que no se ve en el juguete
+
+- Un SIEM real recibe millones de eventos de muchas fuentes y los normaliza a un formato común.
+- Las reglas reales combinan señales: por ejemplo, muchos fallos seguidos de un acceso correcto desde la misma IP es mucho más grave que cada cosa por separado.
+- Detectar es solo el primer paso: después hay que investigar, contener el incidente y aprender de él.
+- Las IPs de este registro son de rangos reservados para documentación y no corresponden a ningún equipo real.

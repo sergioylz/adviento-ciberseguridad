@@ -1,0 +1,40 @@
+# Qué es el XSS
+
+> Cross-Site Scripting: una web muestra texto de otra persona sin escapar, y el navegador lo ejecuta como si fuera código de la propia web.
+
+Una página que repite un comentario o una búsqueda construye HTML con ese texto. Si el texto contiene etiquetas, el navegador no distingue entre lo que puso el autor de la web y lo que escribió el visitante: **todo es HTML**. El código inyectado corre con los permisos de la página, y por eso puede leer lo que la página puede leer.
+
+Es el equivalente en el navegador de la inyección SQL del día 9: en ambos casos se mezclan datos y código.
+
+# Tipos
+
+- **Almacenado:** el texto malicioso se guarda (un comentario, un nombre de perfil) y afecta a todo el que abra esa página. Es el más grave, porque no hace falta engañar a nadie para que haga clic.
+- **Reflejado:** la web repite en pantalla algo que viaja en la petición, como una búsqueda. El ataque llega en un enlace que la víctima tiene que abrir.
+- **Basado en DOM:** el fallo está en el JavaScript de la propia página, que inserta texto no fiable en el documento sin pasar por el servidor. Esta herramienta no lo cubre.
+
+# Qué puede hacer quien lo explota
+
+- Leer datos de la página: lo que se ve, los formularios y, si no están protegidas, las cookies de sesión.
+- Actuar en nombre del usuario dentro de esa web: publicar, cambiar datos, mandar peticiones.
+- Cambiar el aspecto de la página para engañar, por ejemplo con un formulario de login falso.
+- En la herramienta todo es inventado: la «cookie» es una variable ficticia y `enviar()` solo avisa al cuadro de arriba.
+
+# Por qué fallan los filtros
+
+- Quitar `<script>` no basta: hay etiquetas que ejecutan código sin ser `<script>`, como una imagen con un evento `onerror`.
+- Los filtros que borran una palabra se evaden con mayúsculas o con trozos que se recomponen: `<scr<script>ipt>` se convierte en `<script>` al borrar la del medio. Es el nivel 2 de la herramienta.
+- Intentar listar todo lo peligroso es una carrera perdida: los navegadores aceptan muchísimas formas de escribir lo mismo.
+
+# La defensa correcta
+
+- **Escapar al mostrar:** convertir `<`, `>`, `&` y las comillas en entidades (`&lt;`, `&gt;`…). El navegador enseña el texto y no lo interpreta. Hay que escapar según dónde cae el dato: no es igual dentro de HTML, de un atributo o de un script. Es el nivel 3.
+- **Usar plantillas y marcos que escapan por defecto,** y desconfiar de funciones que insertan HTML en bruto.
+- **Política de seguridad de contenido (CSP):** una cabecera que le dice al navegador qué scripts puede ejecutar. Sin permitir código en línea, ni un `<script>` ni un `onerror=` inyectados se ejecutan. No sustituye al escape: es una segunda barrera por si algo se escapa.
+- **Cookies con HttpOnly:** el JavaScript de la página no puede leerlas, así que robar la sesión se complica.
+- **Validar la entrada** (longitud, formato) ayuda, pero la defensa principal es el escape al salir.
+
+# Lo que no se ve en el laboratorio
+
+- La página corre en un `iframe` con `sandbox`: sin acceso a esta web, a sus datos ni a la navegación. Solo puede mandar mensajes al cuadro de eventos.
+- En una web real, el código inyectado sí tiene acceso al origen de la víctima. Por eso es tan peligroso.
+- Practica solo en laboratorios como este o en sistemas que sean tuyos o que tengas autorización escrita para probar.

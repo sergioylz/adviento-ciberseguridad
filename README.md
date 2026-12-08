@@ -15,6 +15,8 @@
 | 7 | Analizador de phishing | Pegas un correo y busca señales de trampa (remitente que imita a una marca, Reply-To distinto, enlaces que mienten, IP, adjuntos peligrosos, prisa); no abre enlaces ni consulta servidores |
 | 8 | RSA de juguete | Claves pequeñas con tres papeles (Persona 1, Persona 2, atacante): cifra letra a letra con las cuentas a la vista, prueba a descifrar sin la privada y factoriza n para recuperarla |
 | 9 | Laboratorio de inyección SQL | Tienda ficticia con una base SQLite real en el navegador: login y buscador vulnerables, filtro débil y consultas parametrizadas, cinco misiones y vista del defensor |
+| 10 | Laboratorio de XSS | Tienda ficticia en un iframe aislado: XSS almacenado y reflejado, filtro débil, escapado y Content-Security-Policy, con vista del defensor |
+| 11 | Mini SIEM | Registro simulado de un día: escribe reglas de detección con umbral y ventana, caza cuatro ataques y ajusta las falsas alarmas |
 
 ## Cómo está hecho
 
