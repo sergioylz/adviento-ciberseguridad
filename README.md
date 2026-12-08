@@ -17,6 +17,9 @@
 | 9 | Laboratorio de inyección SQL | Tienda ficticia con una base SQLite real en el navegador: login y buscador vulnerables, filtro débil y consultas parametrizadas, cinco misiones y vista del defensor |
 | 10 | Laboratorio de XSS | Tienda ficticia en un iframe aislado: XSS almacenado y reflejado, filtro débil, escapado y Content-Security-Policy, con vista del defensor |
 | 11 | Mini SIEM | Registro simulado de un día: escribe reglas de detección con umbral y ventana, caza cuatro ataques y ajusta las falsas alarmas |
+| 12 | Detective de red | Captura de tráfico simulada con filtros tipo Wireshark y estadísticas: encuentra un ARP spoofing, una exfiltración por DNS, una contraseña en claro y una baliza sin acusar a los señuelos |
+| 13 | CTF de cifrados rotos | Seis niveles encadenados (Base64, César, Vigenère, RSA, JWT, XOR) con caja de herramientas, pistas con coste y sellos; las respuestas solo existen como huellas SHA-256 |
+| 14 | Laboratorio de malware | Cinco casos famosos (ILOVEYOU, WannaCry, NotPetya, Emotet, Zeus) en un escritorio simulado paso a paso, más un catálogo filtrable de tipos de malware con test |
 
 ## Cómo está hecho
 

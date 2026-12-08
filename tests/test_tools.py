@@ -296,6 +296,92 @@ def test_dia11_siem():
         pass
 
 
+def _falla(fn, *errores):
+    try:
+        fn()
+    except errores:
+        return
+    assert False, "debía fallar"
+
+
+def test_dia12_red():
+    t = cargar("12-detective-red")
+    todo = t.filtrar("")
+    assert len(todo) > 500 and t.filtrar("") == t.filtrar("")        # determinista
+    assert all(p["proto"] == "ARP" for p in t.filtrar("proto == arp"))
+    assert t.estadisticas("dst", "proto == tls")[0]["valor"] == "203.0.113.77"   # la baliza
+    assert len(t.filtrar("src == 192.168.1.50 and dport == 443")) == 60
+    assert t.filtrar("info contains POST and info contains clave")[0]["src"] == "192.168.1.11"
+    assert t.comprobar("arp", "192.168.1.66")["correcto"]
+    assert not t.comprobar("arp", "192.168.1.30")["correcto"]        # la impresora es un señuelo
+    assert not t.comprobar("arp", "192.168.1.12")["correcto"]        # y no se confunde con el router
+    assert t.comprobar("dns", "192.168.1.12")["correcto"]
+    assert t.comprobar("creds", "verano2024!")["correcto"]
+    assert t.comprobar("beacon", "203.0.113.77")["correcto"]
+    for malo in ("proto >> x", "foo == 1", "len contains 5", "dport == a", "x" * 300):
+        _falla(lambda: t.filtrar(malo), ValueError)
+    _falla(lambda: t.filtrar(None), TypeError)
+    _falla(lambda: t.filtrar("", 0), ValueError)
+    _falla(lambda: t.comprobar("nada", "x"), ValueError)
+    fuente = (RAIZ / "12-detective-red" / "tool.py").read_text(encoding="utf-8")
+    assert "Verano2024!" not in fuente.replace("clave=Verano2024!", "")   # la respuesta solo como huella
+
+
+def test_dia13_ctf():
+    t = cargar("13-ctf-cifrados")
+    n = t.niveles()
+    assert len(n) == 6
+    assert "FAROLILLO" in t.base64_decodificar(n[0]["material"])
+    assert "ALMENDRA" in next(x["texto"] for x in t.fuerza_cesar(n[1]["material"]) if x["clave"] == 11)
+    material = n[2]["material"]
+    mejor = max(t.longitudes(material), key=lambda x: x["ic"])
+    assert mejor["longitud"] in (5, 10) and "ARRECIFE" in t.vigenere(material, "NIEVE")
+    assert t.factorizar("100160063") == ["10007", "10009"] and t.rsa_privada(10007, 10009, 65537) == "35910881"
+    assert t.rsa_descifrar("58521653 24561622 44485079 2169503 1727207 2169503 1 63184249 59844811",
+                           "100160063", "35910881") == "MERIDIANO"
+    token = n[4]["material"]
+    assert t.jwt_verificar(token, "mandarina") and not t.jwt_verificar(token, "invierno")
+    assert any(x["texto"] == "ADV{cifrados-rotos-13}" for x in t.xor_candidatos(n[5]["material"]))
+    respuestas = {1: "farolillo", 2: "almendra", 3: "arrecife", 4: "meridiano", 6: "ADV{cifrados-rotos-13}"}
+    for nivel, r in respuestas.items():
+        assert t.comprobar(nivel, r)["correcto"] and not t.comprobar(nivel, "otra")["correcto"]
+    admin = t.jwt_firmar('{"usuario":"invitado","rol":"admin"}', "mandarina")
+    assert t.comprobar(5, admin)["correcto"]
+    assert not t.comprobar(5, token)["correcto"]                                         # rol lector
+    assert not t.comprobar(5, t.jwt_firmar('{"rol":"admin"}', "turron"))["correcto"]     # secreto equivocado
+    assert t.comprobar(5, "no es un token")["correcto"] is False
+    for malo in (lambda: t.factorizar("abc"), lambda: t.factorizar("97"), lambda: t.xor_hex("zz", 1),
+                 lambda: t.xor_hex("00", 300), lambda: t.base64_decodificar("@@"), lambda: t.comprobar(9, "x"),
+                 lambda: t.pista(1, 5), lambda: t.longitudes("abc", 99)):
+        _falla(malo, ValueError)
+    _falla(lambda: t.cesar(None, 1), TypeError)
+    fuente = (RAIZ / "13-ctf-cifrados" / "tool.py").read_text(encoding="utf-8")
+    assert '"almendra"' not in fuente and '"meridiano"' not in fuente   # solo huellas, no respuestas
+
+
+def test_dia14_malware():
+    t = cargar("14-laboratorio-malware")
+    casos = t.listar()
+    assert len(casos) == 5 and {c["id"] for c in casos} >= {"wannacry", "notpetya"}
+    efectos = {"correo", "abrir", "correo_masivo", "archivos", "red", "nota", "pantalla", "macro", "banco", "nada"}
+    for c in casos:
+        f = t.ficha(c["id"])
+        assert f["pasos"] and f["defensas"] and f["legado"]
+        assert {p["efecto"] for p in f["pasos"]} <= efectos
+    _falla(lambda: t.ficha("otro"), ValueError)
+    assert len(t.tipos()) >= 10
+    assert all(x["propagacion"] == "solo" for x in t.tipos("solo"))
+    assert {x["id"] for x in t.tipos("usuario", "dinero")} == {"ransomware"}
+    assert t.tipos("solo", "dinero") == []
+    _falla(lambda: t.tipos("nada"), ValueError)
+    q = t.quiz()
+    assert len(q) == 6 and all("correcta" not in x for x in q)
+    for i, x in enumerate(q):
+        assert len([o for o in x["opciones"] if t.corregir(i, o)["correcto"]]) == 1
+    _falla(lambda: t.corregir(0, "inventada"), ValueError)
+    _falla(lambda: t.corregir(99, "x"), ValueError)
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_"):

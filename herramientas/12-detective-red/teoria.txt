@@ -1,0 +1,55 @@
+# Leer el tráfico de una red
+
+> Una captura de paquetes es el registro más honesto de una red: no miente sobre quién habló con quién, aunque no siempre se entienda a la primera.
+
+Un **paquete** es un trozo de información con una etiqueta: quién lo manda, a quién va, por qué protocolo y cuántos bytes ocupa. Una herramienta como **Wireshark** o **tcpdump** guarda esas etiquetas de todo lo que pasa por un punto de la red. Analizar una captura es buscar lo que no encaja entre miles de paquetes normales.
+
+Hay tres preguntas que sirven casi siempre: **quién habla más de lo normal**, **con quién habla que nunca había hablado** y **cada cuánto habla**. Las estadísticas de la herramienta responden a la primera; los filtros, a las otras dos.
+
+# ARP: quién es quién en la red local
+
+> Dentro de una red local los equipos se encuentran por su dirección MAC, y ARP es el protocolo que asocia cada IP con su MAC sin pedir ninguna prueba.
+
+- Un equipo pregunta a todos: «¿quién tiene 192.168.1.1?». El router contesta con su MAC y el equipo la apunta.
+- ARP **no autentica**: cualquiera puede contestar, incluso sin que le hayan preguntado.
+- En el **ARP spoofing** un atacante dice «el router soy yo» una y otra vez. Los demás equipos le mandan su tráfico, y él lo mira y lo reenvía: es un ataque de **hombre en el medio**.
+- Cómo se ve: dos MAC distintas anunciando la misma IP, y respuestas que nadie ha pedido.
+- Defensas: **inspección dinámica de ARP** en los conmutadores, tablas ARP fijas para los equipos críticos y, sobre todo, cifrar siempre (HTTPS, VPN) para que lo que se intercepte sea ilegible.
+
+# DNS: la agenda de Internet, y un túnel
+
+> DNS casi nunca se bloquea, y por eso los atacantes lo usan para esconder datos dentro de los nombres que consultan.
+
+El DNS traduce nombres a IP. Casi toda empresa lo deja salir, porque sin él nada funciona. En la **exfiltración por DNS** el malware parte los datos robados en trozos, los codifica en hexadecimal y los pone como subdominio: `4f3a9c….t.dominio-raro.test`. El servidor del atacante recibe la consulta y lee el trozo, sin abrir ninguna conexión «sospechosa».
+
+- Señales: subdominios largos y de aspecto aleatorio, muchísimas consultas a un mismo dominio poco conocido y un ritmo constante.
+- Cuidado con los falsos positivos: las **CDN** también usan subdominios con letras y números, pero cortos y en dominios muy usados.
+- Defensas: obligar a usar el resolvedor interno, registrar las consultas y alertar por longitud, frecuencia y dominios nuevos.
+
+# Contraseñas a la vista
+
+> HTTP viaja sin cifrar: quien esté en el camino lee la clave igual que tú la escribes.
+
+En una captura, un `POST /login` por HTTP muestra el usuario y la clave tal cual, porque no hay cifrado. Es habitual en intranets antiguas «que total son internas». Pero un atacante dentro de la red (por ejemplo, tras un ARP spoofing) lo ve todo.
+
+- Defensa: **HTTPS** en todo, también dentro de casa.
+- Defensa: **doble factor**, para que una clave filtrada no sirva sola.
+- Defensa: no reutilizar contraseñas entre servicios.
+
+# Balizas: cuando un dispositivo llama a casa
+
+> Un humano navega a golpes irregulares; un programa llama cada x segundos exactos, y esa regularidad lo delata.
+
+Un malware instalado en un dispositivo necesita recibir órdenes. Lo hace con una **baliza** (*beacon*): cada cierto tiempo conecta con el servidor del atacante, llamado de **mando y control** (C2), y pregunta «¿hay algo para mí?». Suele hacerlo por HTTPS para parecer tráfico normal, con paquetes pequeños y del mismo tamaño.
+
+- Señales: intervalos casi idénticos, tamaño constante, un destino que ningún otro equipo usa y actividad a horas en las que no hay nadie.
+- Los dispositivos **IoT** (cámaras, impresoras) son un blanco favorito: casi nadie los actualiza ni los vigila.
+- Defensas: **segmentar** la red para que una cámara no hable con Internet más que lo necesario, bloquear la salida que no hace falta y alertar por periodicidad.
+
+# No acuses sin pruebas
+
+- Una descarga grande a un servidor de actualizaciones **no** es una baliza: es irregular y grande.
+- Una impresora que anuncia su propia IP **no** hace ARP spoofing: su IP y su MAC coinciden.
+- Un buscador por HTTP **no** es un inicio de sesión: mira qué datos lleva.
+
+El trabajo de quien analiza no es encontrar algo raro, sino explicar por qué es raro **y** por qué lo demás no lo es.

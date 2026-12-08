@@ -1,0 +1,35 @@
+# Qué es un CTF
+
+> Un CTF («capturar la bandera») es un juego de seguridad: te dan un reto con un fallo escondido y ganas cuando lo explotas y consigues la bandera.
+
+Los CTF se usan para practicar de forma legal lo que un atacante haría de verdad. Suelen tener categorías: web, criptografía, análisis forense, ingeniería inversa. Este es de **criptografía** y de dificultad creciente: cada nivel rompe un cifrado distinto, y todos son los que ya has visto en el calendario.
+
+La lección de fondo es la misma en todos: **un cifrado no es seguro por ser ilegible a primera vista, sino porque romperlo cuesta demasiado.**
+
+# Los seis fallos, uno por nivel
+
+> Cada cifrado débil falla por una razón concreta, y reconocerla es la mitad del ataque.
+
+- **Base64**: no es cifrado, es una forma de escribir datos. No hay clave que adivinar.
+- **César**: solo 25 llaves posibles. Se prueban todas en un instante (**fuerza bruta**).
+- **Vigenère**: una clave corta que se repite. El **índice de coincidencia** revela su longitud y el **análisis de frecuencias** separa cada columna en un César.
+- **RSA con n pequeño**: si n se factoriza, la clave privada sale sola. Con claves reales de 2048 bits no es viable.
+- **JWT con secreto débil**: la firma solo protege si el secreto no se puede adivinar. Con una lista corta de palabras, se prueba todo.
+- **XOR con un byte**: 256 claves posibles. Solo es seguro un XOR con una clave tan larga como el mensaje y usada una única vez.
+
+# Fuerza bruta y análisis
+
+> Hay dos maneras de romper un cifrado débil: probar todas las llaves, o aprovechar que el texto conserva rastros de su origen.
+
+La **fuerza bruta** funciona cuando el número de llaves es pequeño: 25 en César, 256 en XOR de un byte. El **análisis** funciona cuando el cifrado conserva una huella estadística. En español, la E y la A son las letras más frecuentes; si una clave repetida solo mueve cada columna por un desplazamiento fijo, esa huella sigue ahí.
+
+Un buen cifrado moderno (como AES con una clave de 128 o 256 bits) no deja ninguna de las dos puertas abiertas: hay demasiadas llaves y el resultado parece aleatorio.
+
+# Lo que hace falta de verdad
+
+- **Algoritmos probados** (AES, ChaCha20, RSA o curvas elípticas con claves largas), nunca inventados en casa.
+- **Claves largas y aleatorias**, generadas por una fuente fiable, nunca una palabra.
+- **Librerías conocidas**: no se programa criptografía propia en producción.
+- **Gestión de claves**: la mejor cerradura no sirve si la llave está bajo el felpudo.
+
+Esta herramienta rompe cifrados de juguete para que veas cómo cae cada uno. Con criptografía real, el eslabón débil casi nunca es el algoritmo: es la clave, o quien la guarda.

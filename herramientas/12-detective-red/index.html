@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Detective de red</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool h3 { margin: 16px 0 6px; }
+    #tool input[type=text] { display: block; width: 100%; box-sizing: border-box; min-height: 44px; }
+    #tool button { min-height: 44px; }
+    #tool .row { gap: 8px; flex-wrap: wrap; }
+    #tool .out, #tool input, #tool code, #tool td { text-transform: none; }
+    .out { overflow-wrap: anywhere; white-space: normal; }
+    :root { --arp: hsl(48 100% 62%); --dns: hsl(200 100% 68%); --http: hsl(130 80% 58%); --tls: hsl(285 85% 74%); --mal: hsl(0 90% 64%); --bien: hsl(145 80% 54%); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .chips button { min-height: 36px; font-size: .9em; }
+    .tabla { overflow: auto; max-height: 340px; margin-top: 8px; border: 1px solid var(--faint); }
+    .tabla table { border-collapse: collapse; width: 100%; }
+    .tabla th, .tabla td { padding: 2px 12px 2px 6px; text-align: left; font-weight: 400; white-space: nowrap; }
+    .tabla td.info { white-space: normal; min-width: 16rem; overflow-wrap: anywhere; }
+    .tabla th { color: var(--dim); position: sticky; top: 0; background: var(--bg, #000); }
+    .tabla tbody tr { cursor: pointer; border-left: 3px solid transparent; }
+    .tabla tbody tr:hover, .tabla tbody tr.sel { background: rgba(255,255,255,.07); }
+    .tabla tr.ARP { color: var(--arp); border-left-color: var(--arp); }
+    .tabla tr.DNS { color: var(--dns); border-left-color: var(--dns); }
+    .tabla tr.HTTP { color: var(--http); border-left-color: var(--http); }
+    .tabla tr.TLS { color: var(--tls); border-left-color: var(--tls); }
+    #detalle { border: 1px dashed var(--faint); padding: 6px 10px; margin-top: 8px; min-height: 2.4em; }
+    #detalle dl { display: grid; grid-template-columns: max-content 1fr; gap: 0 14px; margin: 0; }
+    #detalle dt { color: var(--dim); } #detalle dd { margin: 0; overflow-wrap: anywhere; }
+    .barras { margin: 6px 0; }
+    .barra { display: grid; grid-template-columns: 11rem 1fr 3rem; gap: 8px; align-items: center; margin: 2px 0; }
+    .barra i { display: block; height: 10px; background: var(--ph); min-width: 2px; }
+    .barra span:last-child { text-align: right; color: var(--dim); }
+    .caso { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 8px 12px; margin: 12px 0; }
+    .caso.ok { border-left-color: var(--bien); }
+    .caso h4 { margin: 0 0 4px; }
+    .caso .row { align-items: stretch; }
+    .caso input { flex: 1 1 12rem; }
+    .caso details { margin: 4px 0; }
+    .res.ok { color: var(--bien); } .res.no { color: var(--mal); }
+    #inventario { columns: 2 18rem; list-style: none; margin: 6px 0; padding: 0; }
+    #inventario li { margin: 2px 0; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Tienes una hora de tráfico de una oficina pequeña, capturada en el router. Cada fila es un paquete.</li>
+          <li>Filtra como en Wireshark: <code>proto == dns and src == 192.168.1.12</code>. Las estadísticas te dicen quién habla más.</li>
+          <li>En «Casos» hay cuatro incidentes escondidos. Encuéntralos, responde y no acuses a quien solo parece sospechoso.</li>
+        </ol>
+        <p class="small">Todo es inventado: IPs privadas y de documentación. No se captura nada de tu red.</p>
+      </div>
+
+      <div class="kpis" aria-label="Resumen">
+        <div class="kpi"><b id="k-total">0</b><span>Paquetes</span></div>
+        <div class="kpi"><b id="k-vistos">0</b><span>Coinciden</span></div>
+        <div class="kpi"><b id="k-casos">0/4</b><span>Casos resueltos</span></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab" data-pane="cap">[1 CAPTURA]</button>
+        <button class="tab" data-pane="cas">[2 CASOS]</button>
+      </div>
+
+      <div class="pane box" id="cap">
+        <h3>Equipos de la red</h3>
+        <ul id="inventario" class="small"></ul>
+        <h3>Filtro</h3>
+        <label for="f-expr">Condiciones unidas con «and». Campos: proto, src, dst, mac, dport, len, t, info. Operadores: ==, !=, &gt;, &lt;, contains.</label>
+        <input id="f-expr" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="proto == arp">
+        <div class="row"><button type="button" id="f-aplicar">Filtrar</button><button type="button" id="f-limpiar">Quitar filtro</button></div>
+        <div class="chips" id="chips" aria-label="Filtros de ejemplo"></div>
+        <h3>Quién habla más <select id="s-campo" aria-label="Campo de las estadísticas"></select></h3>
+        <div id="barras" class="barras"></div>
+        <p id="f-cuenta" class="small"></p>
+        <div class="tabla"><table id="f-tabla"></table></div>
+        <div id="detalle" class="small" aria-live="polite">Pulsa un paquete para ver todos sus campos.</div>
+      </div>
+
+      <div class="pane box" id="cas" hidden>
+        <div id="casos"></div>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 12, file: "detective_red.py",
+      sub: "Una captura de tráfico, cuatro incidentes y nadie a quien acusar sin pruebas." });
+    tabs();
+
+    const MAX_FILAS = 150;
+    const CAMPOS_ESTADISTICA = ["src", "dst", "proto", "dport", "len", "mac"];
+    const EJEMPLOS = ["proto == arp", "proto == dns", "proto == http", "info contains POST", "proto == tls and len > 1000", "dport == 80"];
+
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) {
+        $("#estado").textContent = String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+        return null;
+      }
+    };
+
+    $("#k-total").textContent = intentar(() => call("filtrar", "", 1).length) ?? 0;
+    $("#inventario").innerHTML = Array.from(call("inventario"))
+      .map((h) => `<li><code>${esc(h.ip)}</code> ${esc(h.papel)}</li>`).join("");
+    $("#s-campo").innerHTML = CAMPOS_ESTADISTICA.map((c) => `<option>${c}</option>`).join("");
+    $("#chips").innerHTML = EJEMPLOS.map((e) => `<button type="button" data-f="${esc(e)}">${esc(e)}</button>`).join("");
+
+    let visibles = [];
+    const pintar = () => {
+      const expr = $("#f-expr").value;
+      const filas = intentar(() => Array.from(call("filtrar", expr, 1)));
+      const stats = filas && intentar(() => Array.from(call("estadisticas", $("#s-campo").value, expr, 1)));
+      if (!filas || !stats) return;
+      $("#estado").textContent = "";
+      visibles = filas;
+      $("#k-vistos").textContent = filas.length;
+      $("#f-cuenta").textContent = filas.length > MAX_FILAS
+        ? `${filas.length} paquetes coinciden. Se muestran los primeros ${MAX_FILAS}: afina el filtro.`
+        : `${filas.length} paquetes coinciden.`;
+      $("#f-tabla").innerHTML = "<thead><tr><th>#</th><th>hora</th><th>origen</th><th>destino</th><th>proto</th><th>puerto</th><th>bytes</th><th>info</th></tr></thead><tbody>" +
+        filas.slice(0, MAX_FILAS).map((p) => `<tr class="${esc(p.proto)}" data-n="${p.n}"><td>${p.n}</td><td>${esc(p.t)}</td><td>${esc(p.src)}</td><td>${esc(p.dst)}</td><td>${esc(p.proto)}</td><td>${p.dport}</td><td>${p.len}</td><td class="info">${esc(p.info)}</td></tr>`).join("") + "</tbody>";
+      const max = Math.max(1, ...stats.map((s) => s.cuenta));
+      $("#barras").innerHTML = stats.map((s) =>
+        `<div class="barra"><code>${esc(s.valor)}</code><i style="width:${(100 * s.cuenta / max).toFixed(1)}%"></i><span>${s.cuenta}</span></div>`).join("");
+    };
+
+    $("#f-aplicar").addEventListener("click", pintar);
+    $("#f-expr").addEventListener("keydown", (e) => { if (e.key === "Enter") pintar(); });
+    $("#s-campo").addEventListener("change", pintar);
+    $("#f-limpiar").addEventListener("click", () => { $("#f-expr").value = ""; pintar(); });
+    $("#chips").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-f]");
+      if (b) { $("#f-expr").value = b.dataset.f; pintar(); }
+    });
+    $("#f-tabla").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-n]");
+      if (!tr) return;
+      const p = visibles.find((x) => x.n === Number(tr.dataset.n));
+      document.querySelectorAll("#f-tabla tr.sel").forEach((x) => x.classList.remove("sel"));
+      tr.classList.add("sel");
+      $("#detalle").innerHTML = "<dl>" + ["n", "t", "src", "dst", "mac", "proto", "dport", "len", "info"]
+        .map((k) => `<dt>${k}</dt><dd>${esc(p[k])}</dd>`).join("") + "</dl>";
+    });
+    pintar();
+
+    // ---------- casos ----------
+    const resueltos = new Set();
+    $("#casos").innerHTML = Array.from(call("casos")).map((c) => `
+      <div class="caso" id="c-${esc(c.id)}">
+        <h4>${esc(c.titulo)}</h4>
+        <p>${esc(c.pregunta)}</p>
+        <details><summary>Pistas</summary>${Array.from(c.pistas).map((p, i) => `<details><summary>Pista ${i + 1}</summary><p>${esc(p)}</p></details>`).join("")}</details>
+        <div class="row">
+          <input type="text" id="r-${esc(c.id)}" aria-label="Respuesta: ${esc(c.titulo)}" autocomplete="off" spellcheck="false" autocapitalize="off">
+          <button type="button" data-caso="${esc(c.id)}">Comprobar</button>
+        </div>
+        <p class="res" id="x-${esc(c.id)}" aria-live="polite"></p>
+      </div>`).join("");
+
+    $("#casos").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-caso]");
+      if (!b) return;
+      const id = b.dataset.caso;
+      const r = intentar(() => call("comprobar", id, $(`#r-${id}`).value));
+      if (!r) return;
+      $("#estado").textContent = "";
+      $(`#x-${id}`).className = "res " + (r.correcto ? "ok" : "no");
+      $(`#x-${id}`).textContent = (r.correcto ? "✔ Correcto. " : "✘ ") + r.explicacion;
+      $(`#c-${id}`).classList.toggle("ok", r.correcto);
+      if (r.correcto) resueltos.add(id);
+      $("#k-casos").textContent = `${resueltos.size}/4`;
+    });
+  </script>
+</body>
+</html>

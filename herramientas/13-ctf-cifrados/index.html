@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - CTF de cifrados rotos</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool input[type=text], #tool textarea { display: block; width: 100%; box-sizing: border-box; min-height: 44px; }
+    #tool textarea { min-height: 4.5rem; }
+    #tool button { min-height: 44px; }
+    #tool .row { gap: 8px; flex-wrap: wrap; }
+    #tool pre, #tool input, #tool textarea, #tool code { text-transform: none; }
+    :root { --mal: hsl(0 90% 64%); --bien: hsl(145 80% 54%); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+    .nivel { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 8px 14px 12px; margin: 14px 0; }
+    .nivel.ok { border-left-color: var(--bien); }
+    .nivel.bloq { opacity: .5; border-left-color: var(--faint); }
+    .nivel h3 { margin: 4px 0 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pill { display: inline-block; padding: 0 .55em; font-size: .85em; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; color: var(--bien); }
+    .mat { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px dashed var(--faint); padding: 8px 10px; margin: 8px 0; user-select: all; }
+    .herr { margin: 8px 0; }
+    .hb { border-top: 1px solid var(--faint); padding: 8px 0 4px; }
+    .hb h4 { margin: 0 0 6px; color: var(--dim); }
+    .hb .campo { margin: 6px 0; }
+    .salida { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; max-height: 14rem; overflow: auto; border-left: 2px solid var(--ph); padding-left: 10px; }
+    .pistas { margin: 8px 0; }
+    .pistas ul { margin: 6px 0; padding-left: 1.2rem; }
+    .res.ok { color: var(--bien); } .res.no { color: var(--mal); }
+    .fin { border: 2px solid var(--bien); padding: 10px 14px; margin: 14px 0; }
+    .fin h3 { color: var(--bien); margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Son seis niveles, uno detrás de otro. Cada uno trae un mensaje protegido con un cifrado débil.</li>
+          <li>Rompe el cifrado con la caja de herramientas del nivel. Si te atascas, abre una pista (cada una resta 10 puntos).</li>
+          <li>Al resolver un nivel se desbloquea el siguiente. El último esconde la bandera.</li>
+        </ol>
+        <p class="small">Todo es un ejercicio: los mensajes están inventados y las herramientas solo funcionan aquí, en tu navegador.</p>
+      </div>
+
+      <div class="kpis" aria-label="Progreso">
+        <div class="kpi"><b id="k-sellos">0/6</b><span>Sellos</span></div>
+        <div class="kpi"><b id="k-pistas">0</b><span>Pistas usadas</span></div>
+        <div class="kpi"><b id="k-puntos">0</b><span>Puntos</span></div>
+      </div>
+
+      <div id="niveles"></div>
+      <div id="fin" class="fin" hidden></div>
+      <p><button type="button" id="reiniciar">Empezar de cero</button></p>
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, $, $$, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 13, file: "ctf_cifrados.py",
+      sub: "Seis cifrados débiles, una caja de herramientas y una bandera al final." });
+
+    const CLAVE = "adv13";
+    const PUNTOS_NIVEL = 100, COSTE_PISTA = 10;
+    const niveles = Array.from(call("niveles"));
+    const NIVEL_FINAL = niveles.length;
+
+    // Estado: solo números de nivel, pistas y sellos; nunca la respuesta tecleada.
+    const cargar = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem(CLAVE) ?? "{}");
+        return { resueltos: new Set(s.resueltos ?? []), pistas: new Set(s.pistas ?? []), sellos: s.sellos ?? {} };
+      } catch { return { resueltos: new Set(), pistas: new Set(), sellos: {} }; }
+    };
+    const estado = cargar();
+    const guardar = () => {
+      try { localStorage.setItem(CLAVE, JSON.stringify({ resueltos: [...estado.resueltos], pistas: [...estado.pistas], sellos: estado.sellos })); } catch { /* sin almacenamiento: se juega igual */ }
+    };
+
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) {
+        $("#estado").textContent = String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+        return null;
+      }
+    };
+    const lineas = (arr, f) => Array.from(arr).map(f).join("\n");
+
+    // Caja de herramientas: [id del campo, etiqueta, valor inicial ("material" = el del nivel), ¿área de texto?]
+    const HERR = {
+      base64: { t: "Base64", campos: [["txt", "Texto", "material", true]],
+        acc: [["Decodificar", (v) => call("base64_decodificar", v.txt)]] },
+      cesar: { t: "César", campos: [["txt", "Texto", "material", true], ["k", "Desplazamiento (para probar uno)", "3"]],
+        acc: [["Probar las 25 llaves", (v) => lineas(call("fuerza_cesar", v.txt), (r) => `${String(r.clave).padStart(2)} → ${r.texto}`)],
+              ["Aplicar este desplazamiento", (v) => call("cesar", v.txt, Number(v.k))]] },
+      longitudes: { t: "Longitud de la clave", campos: [["txt", "Texto cifrado", "material", true]],
+        acc: [["Calcular índice de coincidencia", (v) => lineas(call("longitudes", v.txt, 10), (r) => `${String(r.longitud).padStart(2)} letras · IC ${r.ic.toFixed(4)} ${"█".repeat(Math.round(r.ic * 300))}`)]] },
+      columnas: { t: "Frecuencias por columna", campos: [["txt", "Texto cifrado", "material", true], ["len", "Longitud de la clave", "5"]],
+        acc: [["Ver letras más repetidas por columna", (v) => lineas(call("columnas", v.txt, v.len), (r) => `columna ${r.columna}: ${Array.from(r.top).map((t) => `${t.letra}(${t.cuenta})`).join("  ")}`)]] },
+      vigenere: { t: "Vigenère", campos: [["txt", "Texto cifrado", "material", true], ["clave", "Clave", ""]],
+        acc: [["Descifrar con esta clave", (v) => call("vigenere", v.txt, v.clave, true)]] },
+      factorizar: { t: "Factorizar", campos: [["n", "Número n", ""]],
+        acc: [["Factorizar", (v) => "Factores: " + Array.from(call("factorizar", v.n)).join(" × ")]] },
+      privada: { t: "Clave privada", campos: [["p", "p", ""], ["q", "q", ""], ["e", "e", "65537"]],
+        acc: [["Calcular d", (v) => "d = " + call("rsa_privada", v.p, v.q, v.e)]] },
+      rsa: { t: "Descifrar RSA", campos: [["c", "Números cifrados", "", true], ["n", "n", ""], ["d", "d", ""]],
+        acc: [["Descifrar", (v) => call("rsa_descifrar", v.c, v.n, v.d)]] },
+      jwt: { t: "JWT", campos: [["tok", "Token", "material", true], ["sec", "Secreto", ""], ["json", "Contenido a firmar (JSON)", '{"usuario":"invitado","rol":"admin"}']],
+        acc: [["Decodificar", (v) => JSON.stringify(call("jwt_decodificar", v.tok), null, 1)],
+              ["Verificar con el secreto", (v) => call("jwt_verificar", v.tok, v.sec) ? "✔ La firma es válida con ese secreto." : "✘ La firma NO coincide."],
+              ["Firmar contenido", (v) => call("jwt_firmar", v.json, v.sec)]] },
+      xor: { t: "XOR de un byte", campos: [["hex", "Hexadecimal", "material", true], ["k", "Clave (0 a 255)", "0"]],
+        acc: [["Probar todas las claves", (v) => lineas(call("xor_candidatos", v.hex), (r) => `${String(r.clave).padStart(3)} → ${r.texto}`)],
+              ["Aplicar esta clave", (v) => call("xor_hex", v.hex, Number(v.k))]] },
+    };
+
+    const bloqueHerr = (n, id) => {
+      const h = HERR[id];
+      const campo = ([cid, et, ini, area]) => {
+        const val = ini === "material" ? n.material : ini;
+        const base = `id="h-${n.n}-${id}-${cid}" aria-label="${esc(et)}" autocomplete="off" spellcheck="false" autocapitalize="off"`;
+        // esc() no toca las comillas: en un atributo hay que escaparlas aparte
+        return `<div class="campo"><label>${esc(et)}${area ? `<textarea ${base}>${esc(val)}</textarea>` : `<input type="text" ${base} value="${esc(val).replace(/"/g, "&quot;")}">`}</label></div>`;
+      };
+      return `<div class="hb"><h4>${esc(h.t)}</h4>${h.campos.map(campo).join("")}
+        <div class="row">${h.acc.map(([t], i) => `<button type="button" data-herr="${n.n}|${id}|${i}">${esc(t)}</button>`).join("")}</div>
+        <pre class="salida" id="s-${n.n}-${id}" aria-live="polite"></pre></div>`;
+    };
+
+    const tarjeta = (n) => {
+      const hecho = estado.resueltos.has(n.n);
+      const abierto = hecho || n.n === 1 || estado.resueltos.has(n.n - 1);
+      if (!abierto) return `<section class="nivel bloq" id="n-${n.n}"><h3>Nivel ${n.n} · bloqueado</h3><p class="small">Resuelve el nivel ${n.n - 1} para desbloquearlo.</p></section>`;
+      const pistas = [0, 1, 2].map((i) => `<button type="button" data-pista="${n.n}|${i}">Pista ${i + 1} (−${COSTE_PISTA} pts)</button>`).join(" ");
+      return `<section class="nivel ${hecho ? "ok" : ""}" id="n-${n.n}">
+        <h3><span>Nivel ${n.n} · ${esc(n.titulo)}</span>${hecho ? `<span class="pill">resuelto · ${esc(estado.sellos[n.n] ?? "")}</span>` : ""}</h3>
+        <p>${esc(n.historia)}</p>
+        <pre class="mat">${esc(n.material)}</pre>
+        <details class="herr"><summary>Caja de herramientas</summary>${Array.from(n.herramientas).map((id) => bloqueHerr(n, id)).join("")}</details>
+        <div class="pistas"><div class="row">${pistas}</div><ul id="p-${n.n}"></ul></div>
+        <label>${esc(n.pide)}<input type="text" id="r-${n.n}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+        <div class="row"><button type="button" data-comprobar="${n.n}">Comprobar</button></div>
+        <p class="res" id="x-${n.n}" aria-live="polite"></p>
+      </section>`;
+    };
+
+    const pintarPistasUsadas = () => {
+      for (const clave of estado.pistas) {
+        const [nv, i] = clave.split("-").map(Number);
+        const lista = $(`#p-${nv}`);
+        if (!lista || lista.querySelector(`[data-i="${i}"]`)) continue;
+        const texto = intentar(() => call("pista", nv, i));
+        if (texto) lista.insertAdjacentHTML("beforeend", `<li data-i="${i}">${esc(texto)}</li>`);
+      }
+    };
+
+    const marcador = () => {
+      const puntos = Math.max(0, PUNTOS_NIVEL * estado.resueltos.size - COSTE_PISTA * estado.pistas.size);
+      $("#k-sellos").textContent = `${estado.resueltos.size}/${NIVEL_FINAL}`;
+      $("#k-pistas").textContent = estado.pistas.size;
+      $("#k-puntos").textContent = puntos;
+      const fin = estado.resueltos.size === NIVEL_FINAL;
+      $("#fin").hidden = !fin;
+      if (fin) $("#fin").innerHTML = `<h3>¡Bandera conseguida!</h3><p><code>${esc(estado.sellos[NIVEL_FINAL] ?? "")}</code></p>
+        <p>Has roto seis cifrados débiles con ${puntos} puntos de ${PUNTOS_NIVEL * NIVEL_FINAL}. Ninguno resistiría un ataque real: ahora sabes por qué se usan algoritmos modernos con claves largas.</p>`;
+    };
+
+    const dibujar = () => {
+      const abiertos = $$("details.herr[open]").map((d) => d.closest(".nivel").id);
+      $("#niveles").innerHTML = niveles.map(tarjeta).join("");
+      abiertos.forEach((id) => $(`#${id} details.herr`)?.setAttribute("open", ""));
+      pintarPistasUsadas();
+      marcador();
+    };
+    dibujar();
+
+    $("#niveles").addEventListener("click", (e) => {
+      const hb = e.target.closest("button[data-herr]");
+      if (hb) {
+        const [nv, id, i] = hb.dataset.herr.split("|");
+        const valores = Object.fromEntries(HERR[id].campos.map(([cid]) => [cid, $(`#h-${nv}-${id}-${cid}`).value]));
+        const r = intentar(() => HERR[id].acc[Number(i)][1](valores));
+        if (r === null) return;
+        $("#estado").textContent = "";
+        $(`#s-${nv}-${id}`).textContent = r;
+        return;
+      }
+      const pb = e.target.closest("button[data-pista]");
+      if (pb) {
+        estado.pistas.add(pb.dataset.pista.replace("|", "-"));
+        guardar(); pintarPistasUsadas(); marcador();
+        return;
+      }
+      const cb = e.target.closest("button[data-comprobar]");
+      if (cb) {
+        const nv = Number(cb.dataset.comprobar);
+        const r = intentar(() => call("comprobar", nv, $(`#r-${nv}`).value));
+        if (!r) return;
+        $("#estado").textContent = "";
+        if (r.correcto) {
+          estado.resueltos.add(nv); estado.sellos[nv] = r.sello; guardar();
+          dibujar();
+          $(`#x-${nv}`).className = "res ok";
+          $(`#x-${nv}`).textContent = "✔ " + r.explicacion;
+        } else {
+          $(`#x-${nv}`).className = "res no";
+          $(`#x-${nv}`).textContent = "✘ " + r.explicacion;
+        }
+      }
+    });
+
+    $("#reiniciar").addEventListener("click", () => {
+      estado.resueltos.clear(); estado.pistas.clear(); estado.sellos = {};
+      guardar(); dibujar();
+    });
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Retos de consola: se abren con F12. Cada herramienta esconde uno. Responde con reto("respuesta").
 // Nota: la respuesta se comprueba con su hash SHA-256; es un juego, no una medida de seguridad.
-const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b", "5": "c7231f029c789a5f950b1dfcd20593798e73de7be82d389867ca7a46a6bd5e28", "6": "1614ceeec50a9336ebf690886caa747d6811c45d37086a3fa7b11c9e83926c6c"};
+const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b", "5": "c7231f029c789a5f950b1dfcd20593798e73de7be82d389867ca7a46a6bd5e28", "6": "1614ceeec50a9336ebf690886caa747d6811c45d37086a3fa7b11c9e83926c6c", "12": "ff99ae3f32df10f271d86e81f0d7a2fb564f3fce6a65c7e3440579c5a8a9d907", "13": "d93ff7a5beb899ccc9fd4e4d0c46488a5338bf0aa3519d13cd0e598cb5264de0", "14": "7fef1f0c1609f8dc96aa8ea407f9a176d7970c2deb5d83e2bdc5f780b1f2485e"};
 const ASCII = String.raw`
     *        ADVIENTO.SYS
    /o\       ¿Curioseando con F12? Bien hecho.
@@ -26,6 +26,12 @@ const RETOS = {
   },
   5: () => say("RETO 5 - César\nUn mensaje cifrado con César y el alfabeto de 27 letras (con la Ñ), desplazamiento 5:\n  NQUJWNT\nPista: en la herramienta pulsa 'Probar las 27 claves' y busca la que tenga sentido. La respuesta es esa palabra, en minúsculas.", hi),
   6: () => say("RETO 6 - Vigenère\nUn mensaje cifrado con Vigenère y la clave ROMA:\n  CSRIGB\nPista: la tabla de Vigenère se lee al revés para descifrar. Escribe la respuesta en minúsculas.", hi),
+  12: () => say("RETO 12 - Detective de red\nEn la captura, el atacante del túnel DNS escondía datos en subdominios en hexadecimal. Esta consulta interceptada lleva una palabra escondida:\n  657866696c74726163696f6e.t.exfil-ejemplo.test\nPista: decodifica el primer trozo, de hex a texto (cada 2 cifras son 1 letra ASCII). La respuesta es esa palabra, en minúsculas: el nombre de lo que hacía el atacante.", hi),
+  13: () => say("RETO 13 - CTF de cifrados rotos\nUn XOR de un solo byte cifró esta palabra (en hexadecimal):\n  484b444e4f584b\nPista: solo hay 256 claves posibles. Usa las herramientas XOR del nivel 6, o prueba tú cada byte. La respuesta es la palabra, en minúsculas: lo que buscas al final de un CTF.", hi),
+  14: () => {
+    document.body.insertAdjacentHTML("beforeend", '<div id="muestra-oculta" hidden data-familia="gusano-ransomware" data-sistema="windows" data-parche="MS17-010" data-nota="a2lsbHN3aXRjaA=="></div>');
+    say("RETO 14 - Laboratorio de malware\nUn analista dejó una muestra escondida en esta página.\nPista: pestaña Elements, busca con Ctrl+F el texto muestra-oculta. La nota está en Base64: decodifícala. La respuesta es esa palabra (sin espacios) y se relaciona con cómo frenó WannaCry un investigador.", hi);
+  },
 };
 
 const solved = () => new Set(JSON.parse(localStorage.getItem("retos") || "[]"));
@@ -35,7 +41,7 @@ export function retos(day) {
   RETOS[day]?.();
   window.pista = () => RETOS[day]?.();
   window.reto = async (r) => {
-    if (!HASHES[day]) return say("Abre un reto desde una herramienta (días 1-4).");
+    if (!HASHES[day]) return say("Abre un reto desde una herramienta.");
     if ((await sha256(norm(r))) !== HASHES[day]) return say("No es esa. Revisa la pista y vuelve a intentarlo.");
     const d = solved(); d.add(day); localStorage.setItem("retos", JSON.stringify([...d]));
     const total = Object.keys(HASHES).length;

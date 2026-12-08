@@ -11,6 +11,9 @@ export const DAYS = [
   { n: 9, slug: "09-sql-injection", title: "Laboratorio de inyección SQL", sub: "Una comilla de más y la base de datos habla." },
   { n: 10, slug: "10-xss", title: "Laboratorio de XSS", sub: "El texto de otro se ejecuta en tu navegador." },
   { n: 11, slug: "11-mini-siem", title: "Mini SIEM", sub: "Encuentra a los atacantes en el registro, sin acusar a los inocentes." },
+  { n: 12, slug: "12-detective-red", title: "Detective de red", sub: "Una captura de tráfico, cuatro incidentes y nadie a quien acusar sin pruebas." },
+  { n: 13, slug: "13-ctf-cifrados", title: "CTF de cifrados rotos", sub: "Seis cifrados débiles, una caja de herramientas y una bandera al final." },
+  { n: 14, slug: "14-laboratorio-malware", title: "Laboratorio de malware", sub: "Cinco ataques famosos, paso a paso, en un escritorio de mentira." },
 ];
 export const TOTAL = 24;
 // Un día se abre a medianoche local del 1 de diciembre + (n-1); el día 6 abre el 6.
