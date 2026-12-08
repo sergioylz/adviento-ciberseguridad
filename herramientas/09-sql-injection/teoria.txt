@@ -1,0 +1,34 @@
+# Qué es una inyección SQL
+
+> Pasa cuando una aplicación mezcla lo que escribe el usuario con el código de la consulta, y la base de datos no sabe distinguir uno de otro.
+
+Una web que valida un login suele construir una consulta como `SELECT ... WHERE usuario = '` + lo que escribes + `'`. Si escribes una comilla, cierras el texto antes de tiempo y todo lo que pongas después **se ejecuta como SQL**, no como dato.
+
+Es una de las vulnerabilidades más antiguas y sigue en la categoría «Injection» del Top 10 de OWASP. No falla la base de datos: falla la forma de construir la consulta.
+
+# Cómo se aprovecha
+
+- **Login sin contraseña:** con `' OR 1=1 --` la condición pasa a ser siempre verdadera y `--` comenta el resto, incluida la comprobación de la contraseña.
+- **UNION SELECT:** añade a la respuesta de un buscador las filas de otra tabla, por ejemplo usuarios y hashes de contraseñas. Hace falta que ambas partes tengan el mismo número de columnas.
+- **Los errores hablan:** un mensaje de error de la base de datos enseña a quien ataca cómo está montada la consulta. Por eso en producción no se muestran.
+- **Los hashes no salvan una contraseña débil:** lo que se filtra son hashes, y con la técnica del día 3 las contraseñas comunes se recuperan probando candidatos.
+
+# Por qué fallan los filtros de palabras prohibidas
+
+- Quitar `OR` o `UNION` se evade con minúsculas, con mezclas como `uNiOn` o escribiendo `UNUNIONION`: al borrar el `UNION` del medio, lo que queda vuelve a formar la palabra.
+- Una lista negra siempre deja fuera alguna variante. Es el nivel 2 de la herramienta.
+- Además, quien filtra rompe usos legítimos: un apellido como O'Brien lleva comilla.
+
+# La defensa correcta
+
+- **Consultas parametrizadas** (prepared statements): la consulta y los datos viajan por separado. El dato nunca se interpreta como código, pase lo que pase en su interior. Es el nivel 3.
+- **Mínimo privilegio:** la cuenta que usa la web solo debería leer y escribir lo que necesita, no ver tablas de secretos ni borrar nada.
+- **No mostrar errores internos** al usuario y guardarlos en un registro.
+- **Guardar contraseñas con un hash lento y con sal**, para que una filtración no sirva de mucho.
+- **Vigilar:** detectar patrones raros ayuda a avisar, pero es una red de seguridad, no la defensa principal.
+
+# Lo que no se ve en el laboratorio
+
+- En esta demo cada consulta abre una base nueva en memoria, con datos inventados: no hay nada real que dañar y no toca ninguna red.
+- SQLite rechaza por sí mismo ejecutar varias sentencias a la vez, y por eso encadenar un borrado tras un punto y coma falla aquí. Otras bases y otros drivers sí lo permiten.
+- Practica solo en laboratorios como este o en sistemas que sean tuyos o que tengas autorización escrita para probar.

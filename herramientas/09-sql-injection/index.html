@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Laboratorio de inyección SQL</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool h3 { margin: 16px 0 6px; }
+    #tool input[type=text], #tool select { display: block; width: 100%; box-sizing: border-box; min-height: 44px; }
+    #tool button { min-height: 44px; }
+    #tool .row { gap: 8px; flex-wrap: wrap; }
+    .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 10px; }
+    .out { overflow-wrap: anywhere; white-space: normal; }
+    #tool .out, #tool pre, #tool input, #registro { text-transform: none; } /* el SQL y los hashes distinguen mayúsculas */
+    pre.sql { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; padding: 8px; border: 1px dashed var(--faint); }
+    .tabla { overflow-x: auto; }
+    .tabla table { border-collapse: collapse; }
+    .tabla th, .tabla td { padding: 2px 14px 2px 0; text-align: left; font-weight: 400; vertical-align: top; }
+    .tabla th { color: var(--dim); }
+    #misiones { list-style: none; margin: 6px 0 0; padding: 0; }
+    #misiones li { padding: 2px 0; }
+    #misiones details { margin: 2px 0 6px 12px; }
+    #misiones code { text-transform: none; overflow-wrap: anywhere; }
+    #registro { list-style: none; margin: 6px 0 0; padding: 0; }
+    #registro li { border-left: 2px solid var(--ph); padding: 4px 0 4px 10px; margin: 0 0 10px; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Es una tienda ficticia con una base de datos SQLite real que corre en tu navegador. Elige un nivel de defensa.</li>
+          <li>En el nivel 1 la web pega lo que escribes dentro de la consulta. Mira la consulta resultante: tu texto aparece resaltado.</li>
+          <li>Completa las misiones. Después cambia al nivel 3 y repite los ataques: ya no funcionan.</li>
+        </ol>
+      </div>
+
+      <label for="nivel">Nivel de defensa de la tienda</label>
+      <select id="nivel">
+        <option value="1">Nivel 1: sin defensa</option>
+        <option value="2">Nivel 2: filtro de palabras</option>
+        <option value="3">Nivel 3: parametrizadas</option>
+      </select>
+
+      <h3>Misiones</h3>
+      <ul id="misiones" aria-live="polite"></ul>
+
+      <div class="tabs">
+        <button class="tab" data-pane="log">[1 LOGIN]</button>
+        <button class="tab" data-pane="bus">[2 BUSCADOR]</button>
+        <button class="tab" data-pane="def">[3 VISTA DEL DEFENSOR]</button>
+      </div>
+
+      <div class="pane box" id="log">
+        <div class="campos">
+          <label>Usuario<input id="l-usuario" type="text" value="ana" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+          <label>Contraseña<input id="l-clave" type="text" value="ana2024" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+        </div>
+        <div class="row"><button type="button" id="l-entrar">Entrar</button></div>
+        <p class="small">Ejemplos:</p>
+        <div class="row">
+          <button type="button" class="ej-login" data-u="ana" data-c="ana2024">Normal</button>
+          <button type="button" class="ej-login" data-u="' OR 1=1 --" data-c="x">Siempre verdadero</button>
+          <button type="button" class="ej-login" data-u="admin' --" data-c="x">Admin sin contraseña</button>
+        </div>
+        <div id="l-res" class="out" aria-live="polite"></div>
+      </div>
+
+      <div class="pane box" id="bus" hidden>
+        <label for="b-texto">Buscar un producto</label>
+        <input id="b-texto" type="text" value="cable" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <div class="row"><button type="button" id="b-buscar">Buscar</button></div>
+        <p class="small">Ejemplos:</p>
+        <div class="row">
+          <button type="button" class="ej-bus" data-t="cable">Normal</button>
+          <button type="button" class="ej-bus" data-t="' OR 1=1 --">Ver todo</button>
+          <button type="button" class="ej-bus" data-t="zzz' UNION SELECT usuario, clave_hash, rol FROM usuarios --">Sacar usuarios</button>
+        </div>
+        <div id="b-res" class="out" aria-live="polite"></div>
+      </div>
+
+      <div class="pane box" id="def" hidden>
+        <p>Lo que vería quien vigila la tienda: cada intento con los patrones sospechosos que detecta. El nivel 3 no los bloquea por ver patrones: los bloquea porque nunca mezcla datos y código.</p>
+        <div class="row"><button type="button" id="d-limpiar">Vaciar registro</button></div>
+        <ul id="registro" aria-live="polite"></ul>
+        <details>
+          <summary>Pista: tablas y columnas de la base</summary>
+          <div id="esquema" class="out"></div>
+        </details>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, $$, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({ day: 9, file: "tool.py", paquetes: ["sqlite3"],
+      sub: "Una comilla de más y la base de datos habla." });
+    tabs();
+
+    const nivel = () => Number($("#nivel").value);
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) {
+        $("#estado").textContent = String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+        return null;
+      }
+    };
+
+    // Misiones: se marcan según lo que devuelve la base, no por lo que escribes.
+    const MISIONES = [
+      { id: "admin", texto: "Entra como admin sin saber su contraseña (nivel 1, login).",
+        pista: "Mira la consulta que se muestra: tu usuario va entre comillas. Cierra las comillas y haz que la condición sea siempre verdadera. Un comentario (--) corta lo que sobra.",
+        solucion: "Usuario: admin' --   (o:  ' OR 1=1 --)" },
+      { id: "hashes", texto: "Saca los hashes de contraseñas de la tabla de usuarios (nivel 1, buscador).",
+        pista: "UNION SELECT añade filas de otra tabla, pero tiene que devolver las mismas columnas que la consulta original (tres). Los nombres de tablas y columnas están en el desplegable de la pestaña «Vista del defensor».",
+        solucion: "zzz' UNION SELECT usuario, clave_hash, rol FROM usuarios --" },
+      { id: "bandera", texto: "Encuentra la bandera escondida en otra tabla (nivel 1 o 2, buscador).",
+        pista: "Es la misma idea que la misión anterior, pero con otra tabla. Si sobran o faltan columnas, la base de datos te dice el error.",
+        solucion: "zzz' UNION SELECT nombre, valor, id FROM secretos --" },
+      { id: "filtro", texto: "Salta el filtro del nivel 2 con una inyección que funcione.",
+        pista: "El filtro borra las palabras OR, UNION, SELECT y los símbolos -- y ; exactamente como están escritas. Piensa en cómo escribirlas para que el filtro no las reconozca, o para que al borrarlas se vuelvan a formar.",
+        solucion: "Login: admin' or '1'='1   (en minúsculas). Buscador: zzz' UNUNIONION SELSELECTECT nombre, valor, id FROM secretos WHERE nombre LIKE '" },
+      { id: "seguro", texto: "Ataca el nivel 3 con una inyección y comprueba que no funciona.",
+        pista: "Cambia el nivel a 3 y repite cualquier ataque anterior. Fíjate en la consulta: ahora el texto va aparte, como parámetro, y no forma parte del código.",
+        solucion: "Prueba ' OR 1=1 -- en el login del nivel 3." },
+    ];
+    const hechas = new Set(), abiertas = new Set();
+    const pintarMisiones = () => {
+      $("#misiones").innerHTML = MISIONES.map((m) => `<li>${hechas.has(m.id) ? '<span class="ok">HECHA</span>' : "[ ]"} ${esc(m.texto)}
+        <details data-id="${m.id}"${abiertas.has(m.id) ? " open" : ""}><summary>pista</summary>
+          <p>${esc(m.pista)}</p>
+          <details><summary>ver la solución</summary><p><code>${esc(m.solucion)}</code></p></details>
+        </details></li>`).join("");
+    };
+    $("#misiones").addEventListener("toggle", (e) => {
+      const id = e.target.dataset?.id;
+      if (id) e.target.open ? abiertas.add(id) : abiertas.delete(id);
+    }, true);
+    const marcar = (id) => {
+      if (hechas.has(id)) return;
+      hechas.add(id);
+      pintarMisiones();
+      $("#estado").textContent = `Misión cumplida (${hechas.size}/${MISIONES.length}).`;
+    };
+
+    // La entrada aparece resaltada dentro de la consulta: así se ve cómo se mezcla con el código SQL.
+    const consultaHtml = (r) => {
+      const i = r.entrada_usada ? r.consulta.indexOf(r.entrada_usada) : -1;
+      const sql = i < 0 ? esc(r.consulta)
+        : `${esc(r.consulta.slice(0, i))}<strong class="hi">${esc(r.entrada_usada)}</strong>${esc(r.consulta.slice(i + r.entrada_usada.length))}`;
+      const params = r.parametros && r.parametros.length
+        ? `<p class="small">Parámetros enviados aparte: ${esc(JSON.stringify(r.parametros))}</p>` : "";
+      return `<pre class="sql">${sql}</pre>${params}`;
+    };
+
+    const alertasHtml = (r) => r.alertas.length
+      ? `<p class="warn">Patrones sospechosos: ${esc(r.alertas.map((a) => a.patron).join(", "))}</p>` : "";
+
+    const registrar = (donde, entrada, r) => {
+      const veredicto = r.inyeccion ? "INYECCIÓN CONSEGUIDA" : r.alertas.length ? "sospechoso, sin efecto" : "normal";
+      $("#registro").insertAdjacentHTML("afterbegin",
+        `<li><strong>${esc(donde)} (nivel ${nivel()}): ${esc(veredicto)}</strong><br>${esc(entrada)}<br>
+         <span class="small">${esc(r.alertas.map((a) => a.detalle).join(" "))}</span></li>`);
+    };
+
+    $("#l-entrar").addEventListener("click", () => {
+      const u = $("#l-usuario").value, c = $("#l-clave").value, n = nivel();
+      const r = intentar(() => call("login", u, c, n));
+      if (!r) return;
+      $("#estado").textContent = "";
+      const quien = r.ok ? `<span class="ok">ENTRASTE</span> como <strong>${esc(r.usuario)}</strong> (rol ${esc(r.rol)}).`
+        : `<span class="ko">ACCESO DENEGADO</span>${r.error ? ` Error de la base de datos: ${esc(r.error)}` : ""}`;
+      $("#l-res").innerHTML = `<p>${quien}</p>${consultaHtml(r)}${alertasHtml(r)}`;
+      registrar("Login", `usuario: ${u}`, r);
+      if (n === 1 && r.ok && r.inyeccion && r.rol === "admin") marcar("admin");
+      if (n === 2 && r.inyeccion) marcar("filtro");
+      if (n === 3 && r.alertas.length && !r.inyeccion) marcar("seguro");
+    });
+
+    $("#b-buscar").addEventListener("click", () => {
+      const t = $("#b-texto").value, n = nivel();
+      const r = intentar(() => call("buscar", t, n));
+      if (!r) return;
+      $("#estado").textContent = "";
+      const filas = r.filas.map((f) => f.map((v) => esc(v ?? "NULL")));
+      const tabla = r.error ? `<p class="ko">Error de la base de datos: ${esc(r.error)}</p>`
+        : filas.length ? `<div class="tabla"><table><tr>${r.columnas.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>
+            ${filas.map((f) => `<tr>${f.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("")}</table></div>`
+        : "<p>Sin resultados.</p>";
+      $("#b-res").innerHTML = `${tabla}${consultaHtml(r)}${alertasHtml(r)}`;
+      registrar("Buscador", t, r);
+      const texto = r.filas.flat().map(String);
+      if (n < 3 && r.inyeccion && texto.some((v) => /^[0-9a-f]{64}$/.test(v))) marcar("hashes");
+      if (n < 3 && r.inyeccion && texto.some((v) => v.startsWith("ADV{"))) marcar("bandera");
+      if (n === 2 && r.inyeccion) marcar("filtro");
+      if (n === 3 && r.alertas.length && !r.inyeccion) marcar("seguro");
+    });
+
+    for (const b of $$(".ej-login")) b.addEventListener("click", () => {
+      $("#l-usuario").value = b.dataset.u; $("#l-clave").value = b.dataset.c;
+    });
+    for (const b of $$(".ej-bus")) b.addEventListener("click", () => { $("#b-texto").value = b.dataset.t; });
+    $("#d-limpiar").addEventListener("click", () => { $("#registro").textContent = ""; });
+
+    const esquema = intentar(() => call("esquema"));
+    if (esquema) $("#esquema").innerHTML = Object.entries(esquema).map(([t, cols]) =>
+      `<p><strong>${esc(t)}</strong>(${esc(cols.join(", "))})</p>`).join("");
+    pintarMisiones();
+  </script>
+</body>
+</html>

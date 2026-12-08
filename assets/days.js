@@ -8,6 +8,7 @@ export const DAYS = [
   { n: 6, slug: "06-vigenere", title: "Cifrado de Vigenère", sub: "Una clave en vez de un número, y por qué sigue cayendo." },
   { n: 7, slug: "07-phishing", title: "Analizador de phishing", sub: "Pega un correo y busca las trampas." },
   { n: 8, slug: "08-rsa-juguete", title: "RSA de juguete", sub: "Una clave pública que cualquiera ve, y por qué el tamaño importa." },
+  { n: 9, slug: "09-sql-injection", title: "Laboratorio de inyección SQL", sub: "Una comilla de más y la base de datos habla." },
 ];
 export const TOTAL = 24;
 // Un día se abre a medianoche local del 1 de diciembre + (n-1); el día 6 abre el 6.

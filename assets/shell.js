@@ -131,7 +131,7 @@ function renderTheory(txt) {
 /* ---------- monta una página de herramienta ----------
    Devuelve call(nombre, ...args): llama a una función de tool.py y convierte el resultado a JS.
    Aviso: los enteros de Python > 2^53 llegan como BigInt; las funciones devuelven str para eso. */
-export async function mountTool({ day, file, sub }) {
+export async function mountTool({ day, file, sub, paquetes = [] }) {
   const screen = $("#screen"), i = DAYS.findIndex((d) => d.n === day);
   if (!abierto(day)) {
     // Día aún no abierto: no se carga Python ni se muestra el código.
@@ -160,6 +160,7 @@ export async function mountTool({ day, file, sub }) {
       fetch("tool.py").then((r) => { if (!r.ok) throw new Error("tool.py: " + r.status); return r.text(); }),
       loadPython(),
     ]);
+    if (paquetes.length) await py.loadPackage(paquetes); // módulos que Pyodide no trae cargados (p. ej. sqlite3)
     py.runPython(src);
   } catch (e) { log(String(e.message || e), "ERR"); throw e; }
 

@@ -208,6 +208,55 @@ def test_dia8_rsa():
         pass
 
 
+def test_dia9_sql():
+    t = cargar("09-sql-injection")
+    assert t.login("ana", "ana2024", 1)["rol"] == "user" and not t.login("ana", "mala", 1)["ok"]
+    r = t.login("' OR 1=1 --", "x", 1)
+    assert r["ok"] and r["inyeccion"] and r["rol"] == "admin" and t.login("admin' --", "x", 1)["rol"] == "admin"
+    filtrado = t.login("' OR 1=1 --", "x", 2)
+    assert not filtrado["ok"] and filtrado["error"] and not filtrado["inyeccion"]   # el filtro quita OR y -- y deja la consulta rota
+    assert t.login("admin' or '1'='1", "x", 2)["inyeccion"]              # pero se evade con minúsculas
+    for u in ("' OR 1=1 --", "admin' --", "admin' or '1'='1"):      # nivel 3: no entra ni da error
+        seguro = t.login(u, "x", 3)
+        assert not seguro["ok"] and seguro["error"] is None
+    union = "zzz' UNION SELECT usuario, clave_hash, rol FROM usuarios --"
+    filas = t.buscar(union, 1)["filas"]
+    assert ["admin", t.hash_clave("Sup3rS3creta!"), "admin"] in filas
+    assert t.buscar(union, 2)["error"] and t.buscar(union, 3)["filas"] == []
+    evasion = "zzz' UNUNIONION SELSELECTECT nombre, valor, id FROM secretos WHERE nombre LIKE '"
+    assert t.buscar(evasion, 2)["filas"][0][1] == t.BANDERA and t.buscar(evasion, 3)["filas"] == []
+    assert not t.buscar("SELECT", 2)["inyeccion"]                        # el filtro por sí solo no cuenta como inyección
+    apilada = t.buscar("x'; DR" + "OP TABLE usuarios --", 1)               # sqlite no ejecuta varias sentencias
+    assert "one statement" in apilada["error"]
+    assert t.alertas_ids("cable") == [] and {a["patron"] for a in t.alertas_ids(union)} >= {"comilla simple", "UNION SELECT"}
+    assert set(t.esquema()) == {"usuarios", "productos", "secretos"}
+    bomba = "x' UNION SELECT 1, 2, 3 FROM (WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c) SELECT n FROM c) --"
+    assert t.buscar(bomba, 1)["error"]                                    # una consulta que no termina se corta
+    assert {a["patron"] for a in t.alertas_ids("x' UNION ALL SELECT 1")} >= {"UNION SELECT"}
+    for malo in (("a", "b", 4), ("a", "b", True), ("a", "b", 1.0), ("a\ud800", "b", 1)):
+        try:
+            t.login(*malo)
+            assert False, malo
+        except ValueError:
+            pass
+    try:
+        t.buscar("x" * 201, 1)
+        assert False, "demasiado larga"
+    except ValueError:
+        pass
+    for nulo in (lambda: t.buscar(None, 1), lambda: t.login(None, "x", 1)):
+        try:
+            nulo()
+            assert False, "no es texto"
+        except TypeError:
+            pass
+    try:
+        t.buscar(None, 1)
+        assert False, "no es texto"
+    except TypeError:
+        pass
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_"):

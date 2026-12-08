@@ -14,6 +14,7 @@
 | 6 | Cifrado de Vigenère | Cifrado y descifrado con palabra clave y tabla paso a paso; estima la longitud de la clave con el índice de coincidencia y rompe el texto por bloques |
 | 7 | Analizador de phishing | Pegas un correo y busca señales de trampa (remitente que imita a una marca, Reply-To distinto, enlaces que mienten, IP, adjuntos peligrosos, prisa); no abre enlaces ni consulta servidores |
 | 8 | RSA de juguete | Claves pequeñas con tres papeles (Persona 1, Persona 2, atacante): cifra letra a letra con las cuentas a la vista, prueba a descifrar sin la privada y factoriza n para recuperarla |
+| 9 | Laboratorio de inyección SQL | Tienda ficticia con una base SQLite real en el navegador: login y buscador vulnerables, filtro débil y consultas parametrizadas, cinco misiones y vista del defensor |
 
 ## Cómo está hecho
 
