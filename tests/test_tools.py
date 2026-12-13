@@ -381,6 +381,50 @@ def test_dia14_malware():
     _falla(lambda: t.corregir(0, "inventada"), ValueError)
     _falla(lambda: t.corregir(99, "x"), ValueError)
 
+    # Simulación interactiva: los 5 casos
+    s = t.sim_iniciar("iloveyou")
+    assert s["ventana"]["tipo"] == "correo" and not s["extensiones_visibles"]
+    assert t.sim_accion("toggle_extensiones")["extensiones_visibles"]
+    s = t.sim_accion("abrir_adjunto")
+    assert s["fase"] == "ejecutando" and s["siguiente_auto"]["accion"] == "tick_propagar"
+    s = t.sim_accion("tick_propagar")
+    assert s["fase"] == "propagando" and s["ventana"]["enviando"]
+    s = t.sim_accion("tick_archivos")
+    assert s["fase"] == "infectado" and any(a["estado"] == "vbs" for a in s["archivos"])
+    assert t.sim_accion("abrir_archivo", "vacaciones")["modal"]["tipo"] == "archivo_mal"
+
+    # WannaCry: parcheado vs sin parchear + kill-switch
+    t.sim_iniciar("wannacry")
+    t.sim_accion("instalar_parche")
+    assert t.sim_accion("conectar_red")["fase"] == "evitado"
+    t.sim_iniciar("wannacry")
+    assert t.sim_accion("conectar_red")["fase"] == "escaneando"
+    s = t.sim_accion("tick_cifrar")
+    assert s["ventana"]["tipo"] == "wannacry" and all(a["estado"] == "wncry" for a in s["archivos"])
+    assert t.sim_accion("kill_switch")["kill_switch"]
+
+    # NotPetya: actualización -> chkdsk -> pantalla rescate -> clave falsa
+    t.sim_iniciar("notpetya")
+    assert t.sim_accion("instalar_actualizacion")["fase"] == "instalando"
+    assert t.sim_accion("tick_propagar")["pantalla_completa"]["tipo"] == "chkdsk"
+    assert t.sim_accion("tick_rescate")["pantalla_completa"]["tipo"] == "notpetya"
+    assert "Incorrect key" in t.sim_accion("probar_clave", "1234")["pantalla_completa"]["error_clave"]
+
+    # Emotet: correo -> word -> macros -> propagación
+    t.sim_iniciar("emotet")
+    assert t.sim_accion("abrir_adjunto")["ventana"]["tipo"] == "word"
+    assert t.sim_accion("habilitar_macros")["fase"] == "ejecutando"
+    assert t.sim_accion("tick_propagar")["fase"] == "infectado"
+
+    # Zeus: banco limpio vs infectado -> saldo real
+    t.sim_iniciar("zeus")
+    assert not t.sim_accion("abrir_app", "banco")["ventana"]["inyectado"]
+    t.sim_accion("abrir_adjunto")
+    assert t.sim_accion("abrir_app", "banco")["ventana"]["inyectado"]
+    assert t.sim_accion("login_banco")["fase"] == "banco_robado"
+    assert t.sim_accion("ver_realidad")["ventana"]["mostrar_real"]
+    _falla(lambda: t.sim_iniciar("otro"), ValueError)
+
 
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
