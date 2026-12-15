@@ -426,6 +426,48 @@ def test_dia14_malware():
     _falla(lambda: t.sim_iniciar("otro"), ValueError)
 
 
+def test_dia15_esteganografia():
+    t = cargar("15-esteganografia")
+    retos = t.retos()
+    assert len(retos) == 3 and all(r["imagen"].startswith("data:image/png;base64,") for r in retos)
+
+    # Reto 1: LSB en RGB bit 0
+    p1 = t.reto_pixeles(1)
+    r1 = t.extraer_lsb(p1["rgba"], p1["ancho"], p1["alto"], "RGB", 0)
+    assert r1["legible"] and "LUCERO" in r1["texto"]
+    assert t.comprobar(1, "lucero")["correcto"] and not t.comprobar(1, "otra")["correcto"]
+
+    # Reto 2: solo canal R bit 0 (en RGB no sale el sello)
+    p2 = t.reto_pixeles(2)
+    assert "FAROL" not in t.extraer_lsb(p2["rgba"], p2["ancho"], p2["alto"], "RGB", 0)["texto"]
+    r2 = t.extraer_lsb(p2["rgba"], p2["ancho"], p2["alto"], "R", 0)
+    assert r2["legible"] and "FAROL" in r2["texto"]
+    assert t.comprobar(2, "FAROL")["correcto"]
+
+    # Reto 3: pista en RGB bit 0 + bandera dibujada en el plano G bit 0
+    p3 = t.reto_pixeles(3)
+    r3 = t.extraer_lsb(p3["rgba"], p3["ancho"], p3["alto"], "RGB", 0)
+    assert r3["legible"] and "Verde" in r3["texto"]
+    plano_g = t.plano_bits(p3["rgba"], p3["ancho"], p3["alto"], "G", 0)
+    assert 1.0 < plano_g["porcentaje_unos"] < 35.0
+    assert t.comprobar(3, "ADV{bit-oculto-15}")["correcto"] and not t.comprobar(3, "ADV{otra}")["correcto"]
+
+    # Laboratorio libre: round-trip ocultar + extraer
+    oc = t.ocultar_lsb(p1["rgba"], p1["ancho"], p1["alto"], "Mensaje secreto 2026!", "B")
+    rec = t.extraer_lsb(oc["rgba"], p1["ancho"], p1["alto"], "B", 0)
+    assert rec["texto"] == "Mensaje secreto 2026!" and oc["png"].startswith("data:image/png;base64,")
+
+    # Validaciones y respuestas no en claro en tool.py
+    for malo in (lambda: t.comprobar(9, "x"), lambda: t.pista(1, 9), lambda: t.extraer_lsb(p1["rgba"], 10, 10, "RGB", 0),
+                 lambda: t.extraer_lsb(p1["rgba"], p1["ancho"], p1["alto"], "X", 0),
+                 lambda: t.plano_bits(p1["rgba"], p1["ancho"], p1["alto"], "R", 9),
+                 lambda: t.ocultar_lsb(p1["rgba"], p1["ancho"], p1["alto"], "   ", "RGB")):
+        _falla(malo, ValueError)
+    _falla(lambda: t.comprobar(1, None), TypeError)
+    fuente = (RAIZ / "15-esteganografia" / "tool.py").read_text(encoding="utf-8")
+    assert "LUCERO" not in fuente and "FAROL" not in fuente and "bit-oculto-15" not in fuente
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_"):

@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Esteganografía en imágenes</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #screen { will-change: auto; backface-visibility: visible; animation-fill-mode: backwards !important; }
+    #tool button { min-height: 40px; }
+    #tool input[type=text], #tool textarea { display: block; width: 100%; box-sizing: border-box; min-height: 42px; text-transform: none; }
+    #tool pre, #tool code { text-transform: none; }
+    :root { --mal: hsl(0 90% 64%); --bien: hsl(145 80% 54%); --aviso: hsl(38 100% 58%); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+
+    /* Selector de los 3 retos */
+    .retos-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+    @media (max-width: 700px) { .retos-nav { grid-template-columns: 1fr; } }
+    .reto-btn { text-align: left; padding: 8px 10px; display: block; height: auto; }
+    .reto-btn b { display: block; font-size: 1.08em; font-weight: 400; }
+    .reto-btn span { display: block; font-size: .78em; color: var(--dim); text-transform: none; }
+    .reto-btn.on { background: var(--ph); color: var(--bg, #000); text-shadow: none; }
+    .reto-btn.on span { color: inherit; }
+    .reto-btn.resuelto { border-color: var(--bien); }
+
+    .reto-box { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 10px 14px; margin: 10px 0; }
+    .reto-box.resuelto { border-left-color: var(--bien); }
+
+    /* Zona de imágenes limpias por encima de scanlines */
+    .vis-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 10px 0; }
+    .vis-grid.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 760px) { .vis-grid, .vis-grid.tres { grid-template-columns: 1fr; } }
+    .vis-card { position: relative; z-index: 55; border: 1px solid var(--dim); background: #070a0f; padding: 8px; }
+    .vis-card header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; font-size: .88em; color: var(--hi); }
+    .vis-card canvas, .vis-card img { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--faint); background: #000; }
+    .vis-card footer { margin-top: 6px; font-size: .8em; color: var(--dim); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Controles de canal y plano de bit */
+    .controles { border: 1px dashed var(--faint); padding: 10px 12px; margin: 10px 0; display: grid; gap: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chips button { min-height: 34px; padding: 4px 10px; font-size: .92em; }
+    .chips button.on { background: var(--ph); color: var(--bg, #000); text-shadow: none; }
+
+    .salida { border-left: 3px solid var(--ph); background: rgba(255,255,255,.03); padding: 8px 12px; margin: 10px 0;
+              white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95em; text-transform: none; }
+    .salida.ruido { border-left-color: var(--dim); color: var(--dim); }
+    .salida.bien { border-left-color: var(--bien); color: var(--hi); }
+
+    .resp-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 8px 0; align-items: stretch; }
+    @media (max-width: 560px) { .resp-row { grid-template-columns: 1fr; } }
+    .res.bien { color: var(--bien); } .res.no { color: var(--mal); }
+    .pistas ul { margin: 6px 0; padding-left: 1.2rem; }
+    .fin { border: 2px solid var(--bien); padding: 10px 14px; margin: 12px 0; }
+    .fin h3 { color: var(--bien); margin: 0 0 6px; }
+
+    .bit-diff { display: inline-flex; gap: 3px; font-family: inherit; }
+    .bit-diff b { padding: 0 4px; border: 1px solid var(--faint); }
+    .bit-diff b.lsb { background: var(--ph); color: var(--bg, #000); text-shadow: none; border-color: var(--ph); }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>En <b>[1 RETOS]</b> tienes tres imágenes PNG aparentemente normales. Cada una esconde un secreto usando esteganografía LSB.</li>
+          <li>Usa el <b>Inspector de bits</b>: cambia el canal (<code>RGB</code>, <code>R</code>, <code>G</code>, <code>B</code>) y el plano de bit (<code>0</code> a <code>7</code>) para extraer texto oculto o ver directamente lo que hay dibujado en los bits.</li>
+          <li>Saca los dos primeros sellos y la bandera final <code>ADV{...}</code>. En <b>[2 ESCONDER]</b> puedes probar a ocultar tu propio mensaje en cualquier imagen.</li>
+        </ol>
+        <p class="small">Todo ocurre localmente en tu navegador con Python (Pyodide): las imágenes que subas nunca salen de tu equipo.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab" data-pane="p-retos">[1 RETOS (3 IMÁGENES)]</button>
+        <button class="tab" data-pane="p-lab">[2 ESCONDER TU SECRETO]</button>
+      </div>
+
+      <!-- PESTAÑA 1: 3 RETOS -->
+      <div class="pane box" id="p-retos">
+        <div class="kpis" aria-label="Progreso">
+          <div class="kpi"><b id="k-ok">0/3</b><span>Imágenes resueltas</span></div>
+          <div class="kpi"><b id="k-pistas">0</b><span>Pistas usadas</span></div>
+          <div class="kpi"><b id="k-puntos">0</b><span>Puntos</span></div>
+        </div>
+
+        <div class="retos-nav" id="retos-nav" role="group" aria-label="Seleccionar reto"></div>
+
+        <div class="reto-box" id="reto-info"></div>
+
+        <div class="vis-grid">
+          <div class="vis-card">
+            <header><span>Imagen original (PNG)</span><a id="dl-reto" download="reto.png" href="#">⬇ Descargar PNG</a></header>
+            <img id="img-orig" alt="Imagen del reto">
+            <footer><span id="meta-dims">220×110 px · RGBA</span><span>A simple vista parece normal</span></footer>
+          </div>
+          <div class="vis-card">
+            <header><span>Visor de plano de bits</span><span id="lbl-plano">Canal RGB · Bit 0 (LSB)</span></header>
+            <canvas id="cv-plano" width="220" height="110"></canvas>
+            <footer><span id="meta-unos">Bits a 1: —</span><span>Blanco = bit 1 · Negro = bit 0</span></footer>
+          </div>
+        </div>
+
+        <div class="controles">
+          <div class="chips" id="c-canal">
+            <span class="small" style="display:inline">Canal:</span>
+            <button type="button" data-canal="RGB" class="on">RGB (los 3)</button>
+            <button type="button" data-canal="R">R (Rojo)</button>
+            <button type="button" data-canal="G">G (Verde)</button>
+            <button type="button" data-canal="B">B (Azul)</button>
+          </div>
+          <div class="chips" id="c-bit">
+            <span class="small" style="display:inline">Plano de bit:</span>
+            <button type="button" data-bit="0" class="on">0 (LSB)</button>
+            <button type="button" data-bit="1">1</button>
+            <button type="button" data-bit="2">2</button>
+            <button type="button" data-bit="3">3</button>
+            <button type="button" data-bit="4">4</button>
+            <button type="button" data-bit="5">5</button>
+            <button type="button" data-bit="6">6</button>
+            <button type="button" data-bit="7">7 (MSB)</button>
+          </div>
+          <div class="row" style="margin:2px 0 0">
+            <button type="button" id="b-extraer">▶ Extraer texto de este canal y bit</button>
+          </div>
+        </div>
+
+        <div class="salida ruido" id="out-extract" aria-live="polite">Pulsa «Extraer texto» para leer los bits de esta configuración, o observa el visor de plano de bits de arriba.</div>
+
+        <form id="f-resp">
+          <label for="in-resp" id="lbl-pide">Respuesta</label>
+          <div class="resp-row">
+            <input type="text" id="in-resp" placeholder="Escribe el sello o la bandera..." autocomplete="off">
+            <button type="submit">Comprobar</button>
+          </div>
+        </form>
+        <p class="res" id="res-msg" aria-live="polite"></p>
+
+        <div class="pistas">
+          <button type="button" id="b-pista">Ver pista (-10 pts)</button>
+          <ul id="ul-pistas"></ul>
+        </div>
+
+        <div class="fin" id="fin" hidden>
+          <h3>¡Has descifrado las 3 imágenes!</h3>
+          <p>Ya sabes cómo funciona la esteganografía LSB en RGB, por canal individual y en planos de bits visuales (al estilo StegSolve).</p>
+        </div>
+        <p><button type="button" id="b-reset">Reiniciar progreso</button></p>
+      </div>
+
+      <!-- PESTAÑA 2: LABORATORIO LIBRE -->
+      <div class="pane box" id="p-lab" hidden>
+        <p>Esconde tu propio mensaje en una imagen y comprueba que a simple vista no cambia nada, pero el mapa de diferencias delata qué píxeles se tocaron.</p>
+
+        <div class="row">
+          <label style="margin:0;display:inline-block">Sube tu propia imagen (opcional):</label>
+          <input type="file" id="up-img" accept="image/png,image/jpeg,image/webp" style="max-width:320px">
+        </div>
+
+        <label for="lab-msg">Mensaje secreto a esconder</label>
+        <input type="text" id="lab-msg" value="Hola desde el bit menos significativo" maxlength="400">
+
+        <div class="chips" id="lab-canales">
+          <span class="small" style="display:inline">Canal donde esconder:</span>
+          <button type="button" data-lc="RGB" class="on">RGB</button>
+          <button type="button" data-lc="R">Solo R</button>
+          <button type="button" data-lc="G">Solo G</button>
+          <button type="button" data-lc="B">Solo B</button>
+        </div>
+
+        <div class="row">
+          <button type="button" id="b-ocultar">▶ Esconder mensaje (LSB)</button>
+          <button type="button" id="b-lab-extraer" disabled>Extraer mensaje de la imagen generada</button>
+        </div>
+
+        <div class="vis-grid tres">
+          <div class="vis-card">
+            <header><span>1. Original</span></header>
+            <canvas id="cv-lab-orig" width="220" height="110"></canvas>
+            <footer><span id="lab-cap">Capacidad: —</span></footer>
+          </div>
+          <div class="vis-card">
+            <header><span>2. Con secreto</span><a id="dl-lab" download="secreto.png" href="#" hidden>⬇ Descargar PNG</a></header>
+            <canvas id="cv-lab-stego" width="220" height="110"></canvas>
+            <footer><span id="lab-usados">Idéntica al ojo humano</span></footer>
+          </div>
+          <div class="vis-card">
+            <header><span>3. Mapa de diferencias (×255)</span></header>
+            <canvas id="cv-lab-diff" width="220" height="110"></canvas>
+            <footer><span>Píxeles cuyo bit 0 cambió</span></footer>
+          </div>
+        </div>
+
+        <div class="salida" id="lab-detalle">Pulsa «Esconder mensaje (LSB)» para ver el cambio binario de un píxel real.</div>
+        <div class="salida bien" id="lab-extraido" hidden></div>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, $$, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({
+      day: 15,
+      file: "esteganografia.py",
+      sub: "Tres imágenes normales, bits escondidos y una bandera oculta a plena vista.",
+    });
+    tabs();
+
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) {
+        $("#estado").textContent = String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+        return null;
+      }
+    };
+
+    const pintarCanvas = (cv, rgba, w, h) => {
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      const img = new ImageData(new Uint8ClampedArray(rgba), w, h);
+      ctx.putImageData(img, 0, 0);
+    };
+
+    // ================= PESTAÑA 1: 3 RETOS =================
+    const CLAVE = "adv15";
+    const cargarEstado = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem(CLAVE) ?? "{}");
+        return { resueltos: new Set(s.resueltos ?? []), pistas: new Set(s.pistas ?? []) };
+      } catch { return { resueltos: new Set(), pistas: new Set() }; }
+    };
+    const est = cargarEstado();
+    const guardarEstado = () => {
+      try { localStorage.setItem(CLAVE, JSON.stringify({ resueltos: [...est.resueltos], pistas: [...est.pistas] })); } catch {}
+    };
+
+    const listaRetos = Array.from(call("retos"));
+    const cachePix = {};
+    const pixelesReto = (id) => {
+      if (!cachePix[id]) {
+        const r = call("reto_pixeles", id);
+        cachePix[id] = { ancho: r.ancho, alto: r.alto, rgba: new Uint8Array(r.rgba) };
+      }
+      return cachePix[id];
+    };
+
+    let actual = 1, canal = "RGB", bit = 0;
+
+    const pintarKpis = () => {
+      $("#k-ok").textContent = `${est.resueltos.size}/${listaRetos.length}`;
+      $("#k-pistas").textContent = String(est.pistas.size);
+      $("#k-puntos").textContent = String(Math.max(0, est.resueltos.size * 100 - est.pistas.size * 10));
+      $("#fin").hidden = est.resueltos.size < listaRetos.length;
+    };
+
+    const pintarNav = () => {
+      $("#retos-nav").innerHTML = listaRetos.map((r) => {
+        const ok = est.resueltos.has(r.id);
+        return `<button type="button" class="reto-btn ${r.id === actual ? "on" : ""} ${ok ? "resuelto" : ""}" data-rid="${r.id}">
+          <b>${ok ? "✔ " : ""}Reto ${r.id}</b>
+          <span>${esc(r.titulo.replace(/^Imagen \d+ · /, ""))}</span>
+        </button>`;
+      }).join("");
+    };
+
+    const actualizarPlano = () => {
+      const px = pixelesReto(actual);
+      const res = intentar(() => call("plano_bits", px.rgba, px.ancho, px.alto, canal, bit));
+      if (!res) return;
+      pintarCanvas($("#cv-plano"), res.rgba, px.ancho, px.alto);
+      $("#lbl-plano").textContent = `Canal ${canal} · Bit ${bit}${bit === 0 ? " (LSB)" : bit === 7 ? " (MSB)" : ""}`;
+      $("#meta-unos").textContent = `Bits a 1: ${res.porcentaje_unos}%`;
+    };
+
+    const pintarPistas = (reto) => {
+      const abiertas = [];
+      for (let i = 0; i < reto.n_pistas; i++) {
+        if (est.pistas.has(`${reto.id}:${i}`)) abiertas.push(call("pista", reto.id, i));
+      }
+      $("#ul-pistas").innerHTML = abiertas.map((p) => `<li>${esc(p)}</li>`).join("");
+      const quedan = reto.n_pistas - abiertas.length;
+      $("#b-pista").disabled = quedan <= 0;
+      $("#b-pista").textContent = quedan > 0 ? `Ver pista (-10 pts · quedan ${quedan})` : "No quedan más pistas";
+    };
+
+    const seleccionarReto = (id) => {
+      actual = id;
+      const r = listaRetos.find((x) => x.id === id);
+      const ok = est.resueltos.has(id);
+      pintarNav();
+      $("#reto-info").className = "reto-box" + (ok ? " resuelto" : "");
+      $("#reto-info").innerHTML = `<h3 style="margin:0 0 4px">${esc(r.titulo)} ${ok ? '<span class="pill" style="color:var(--bien)">RESUELTO</span>' : ""}</h3>
+        <p style="margin:4px 0">${esc(r.historia)}</p>`;
+      $("#img-orig").src = r.imagen;
+      $("#dl-reto").href = r.imagen;
+      $("#dl-reto").download = `adviento-dia15-reto${r.id}.png`;
+      $("#meta-dims").textContent = `${r.ancho}×${r.alto} px · PNG sin pérdida`;
+      $("#lbl-pide").textContent = r.pide;
+      $("#in-resp").value = "";
+      $("#res-msg").textContent = ok ? "✔ Ya has resuelto esta imagen." : "";
+      $("#res-msg").className = "res" + (ok ? " bien" : "");
+      $("#out-extract").className = "salida ruido";
+      $("#out-extract").textContent = "Pulsa «Extraer texto» para leer los bits de esta configuración, o explora el visor de plano de bits.";
+      pintarPistas(r);
+      actualizarPlano();
+    };
+
+    $("#retos-nav").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-rid]");
+      if (b) seleccionarReto(Number(b.dataset.rid));
+    });
+
+    $("#c-canal").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-canal]");
+      if (!b) return;
+      canal = b.dataset.canal;
+      $$("#c-canal button").forEach((x) => x.classList.toggle("on", x.dataset.canal === canal));
+      actualizarPlano();
+    });
+
+    $("#c-bit").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-bit]");
+      if (!b) return;
+      bit = Number(b.dataset.bit);
+      $$("#c-bit button").forEach((x) => x.classList.toggle("on", Number(x.dataset.bit) === bit));
+      actualizarPlano();
+    });
+
+    $("#b-extraer").addEventListener("click", () => {
+      const px = pixelesReto(actual);
+      const r = intentar(() => call("extraer_lsb", px.rgba, px.ancho, px.alto, canal, bit, 240));
+      if (!r) return;
+      const out = $("#out-extract");
+      if (r.legible) {
+        out.className = "salida bien";
+        out.textContent = `[Canal ${canal} · Bit ${bit} · ${r.bytes} bytes extraídos]\n\n${r.texto}`;
+      } else {
+        out.className = "salida ruido";
+        out.textContent = `[Canal ${canal} · Bit ${bit}] No aparece texto legible aquí (solo ruido de píxeles):\n${r.texto.slice(0, 90)}…`;
+      }
+    });
+
+    $("#f-resp").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = $("#in-resp").value;
+      const r = intentar(() => call("comprobar", actual, val));
+      if (!r) return;
+      $("#estado").textContent = "";
+      $("#res-msg").className = "res " + (r.correcto ? "bien" : "no");
+      $("#res-msg").textContent = (r.correcto ? "✔ ¡Correcto! " : "✘ ") + r.explicacion;
+      if (r.correcto) {
+        est.resueltos.add(actual);
+        guardarEstado();
+        pintarKpis();
+        pintarNav();
+        $("#reto-info").classList.add("resuelto");
+      }
+    });
+
+    $("#b-pista").addEventListener("click", () => {
+      const r = listaRetos.find((x) => x.id === actual);
+      for (let i = 0; i < r.n_pistas; i++) {
+        const k = `${r.id}:${i}`;
+        if (!est.pistas.has(k)) {
+          est.pistas.add(k);
+          guardarEstado();
+          pintarKpis();
+          pintarPistas(r);
+          return;
+        }
+      }
+    });
+
+    $("#b-reset").addEventListener("click", () => {
+      est.resueltos.clear();
+      est.pistas.clear();
+      guardarEstado();
+      pintarKpis();
+      seleccionarReto(1);
+    });
+
+    pintarKpis();
+    seleccionarReto(1);
+
+    // ================= PESTAÑA 2: LABORATORIO LIBRE =================
+    let labBase = pixelesReto(1);
+    let labStego = null;
+    let labCanal = "RGB";
+
+    const cargarLabBase = (rgba, w, h) => {
+      labBase = { rgba: new Uint8Array(rgba), ancho: w, alto: h };
+      labStego = null;
+      pintarCanvas($("#cv-lab-orig"), labBase.rgba, w, h);
+      pintarCanvas($("#cv-lab-stego"), labBase.rgba, w, h);
+      pintarCanvas($("#cv-lab-diff"), new Uint8Array(w * h * 4), w, h);
+      $("#dl-lab").hidden = true;
+      $("#b-lab-extraer").disabled = true;
+      $("#lab-extraido").hidden = true;
+      const mult = labCanal === "RGB" ? 3 : 1;
+      $("#lab-cap").textContent = `Capacidad (${labCanal}): ${Math.floor((w * h * mult) / 8) - 1} bytes`;
+    };
+    cargarLabBase(labBase.rgba, labBase.ancho, labBase.alto);
+
+    $("#lab-canales").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-lc]");
+      if (!b) return;
+      labCanal = b.dataset.lc;
+      $$("#lab-canales button").forEach((x) => x.classList.toggle("on", x.dataset.lc === labCanal));
+      const mult = labCanal === "RGB" ? 3 : 1;
+      $("#lab-cap").textContent = `Capacidad (${labCanal}): ${Math.floor((labBase.ancho * labBase.alto * mult) / 8) - 1} bytes`;
+    });
+
+    $("#up-img").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 240;
+        const scale = Math.min(1, maxW / img.width);
+        const w = Math.max(32, Math.round(img.width * scale));
+        const h = Math.max(32, Math.round(img.height * scale));
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        cargarLabBase(ctx.getImageData(0, 0, w, h).data, w, h);
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+
+    $("#b-ocultar").addEventListener("click", () => {
+      const msg = $("#lab-msg").value;
+      const r = intentar(() => call("ocultar_lsb", labBase.rgba, labBase.ancho, labBase.alto, msg, labCanal));
+      if (!r) return;
+      $("#estado").textContent = "";
+      labStego = { rgba: new Uint8Array(r.rgba), ancho: labBase.ancho, alto: labBase.alto, canal: labCanal };
+      pintarCanvas($("#cv-lab-stego"), r.rgba, labBase.ancho, labBase.alto);
+      pintarCanvas($("#cv-lab-diff"), r.diff, labBase.ancho, labBase.alto);
+      $("#dl-lab").href = r.png;
+      $("#dl-lab").hidden = false;
+      $("#b-lab-extraer").disabled = false;
+      $("#lab-usados").textContent = `${r.bits_usados} bits escritos (${r.pixeles_tocados} píxeles cambiados)`;
+
+      $("#lab-extraido").hidden = true;
+      const pc = r.primer_cambio;
+      const pintaBin = (b) => `<span class="bit-diff">${b.slice(0, 7).split("").map((c) => `<b>${c}</b>`).join("")}<b class="lsb">${b[7]}</b></span>`;
+      $("#lab-detalle").innerHTML = pc
+        ? `<b>Ejemplo real (píxel #${pc.pixel}, canal ${esc(pc.canal)}):</b><br>` +
+          `Antes: ${pc.antes} = ${pintaBin(pc.bin_antes)} &nbsp;→&nbsp; Después: ${pc.despues} = ${pintaBin(pc.bin_despues)}<br>` +
+          `<span class="dim">Solo cambió el último bit (±1 sobre 255): imposible distinguirlo a simple vista.</span>`
+        : "Todos los bits coincidían ya con los de la imagen original (0 píxeles alterados).";
+    });
+
+    $("#b-lab-extraer").addEventListener("click", () => {
+      if (!labStego) return;
+      const r = intentar(() => call("extraer_lsb", labStego.rgba, labStego.ancho, labStego.alto, labStego.canal, 0, 400));
+      if (!r) return;
+      $("#lab-extraido").hidden = false;
+      $("#lab-extraido").textContent = `✔ Mensaje recuperado desde el canal ${labStego.canal} (bit 0):\n\n${r.texto}`;
+    });
+  </script>
+</body>
+</html>

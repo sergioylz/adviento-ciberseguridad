@@ -1,0 +1,33 @@
+# Qué es la esteganografía
+
+> La criptografía oculta el significado de un mensaje; la esteganografía oculta que exista un mensaje.
+
+Si alguien ve un texto cifrado, sabe al instante que hay un secreto. En cambio, con **esteganografía** el mensaje viaja dentro de un archivo aparentemente inofensivo: una foto, un audio o un vídeo. El objetivo es no levantar sospechas.
+
+En la práctica suelen combinarse las dos ideas: primero se **cifra** el mensaje y después se **esconde** dentro de una imagen. Así, incluso si alguien descubre que la imagen lleva datos ocultos, tampoco puede leerlos sin la clave.
+
+# Cómo funciona la técnica LSB
+
+> Cada píxel guarda tres números del 0 al 255 (Rojo, Verde y Azul). Cambiar el último bit altera el color en ±1, algo invisible para el ojo humano.
+
+Un número entre 0 y 255 se escribe con **8 bits**. El bit de la izquierda (bit 7, **MSB**) vale 128 y define casi todo el brillo; el bit de la derecha (bit 0, **LSB** o *Least Significant Bit*) solo vale 1.
+
+- Si un píxel tiene rojo `180` (`10110100`) y cambiamos el último bit para guardar un `1`, pasa a `181` (`10110101`).
+- A simple vista nadie distingue `180` de `181`, pero si repetimos ese truco en los primeros cientos de píxeles, podemos escribir frases enteras.
+- En formato **RGB** caben 3 bits por píxel (un carácter ASCII de 8 bits cada ~3 píxeles). En una imagen pequeña de 220×110 píxeles caben más de **9.000 caracteres**.
+
+# Canales y planos de bits
+
+> No hace falta usar los tres canales a la vez, ni esconder texto: también se puede dibujar una imagen entera en el plano de bit 0.
+
+Si aislamos solo el bit 0 de cada píxel y pintamos `0` en negro y `1` en blanco, obtenemos el **plano de bits** (*bit plane*). En una foto natural suele parecer ruido aleatorio; cuando alguien ha escondido algo, a veces aparecen bandas, bloques o incluso **texto o códigos QR dibujados directamente** (como en el reto 3).
+
+Los analistas forenses y jugadores de CTF usan visores de planos de bits (como *StegSolve* o el inspector de esta página) para recorrer los 8 bits de cada canal (`R`, `G`, `B`) buscando patrones artificiales.
+
+# Por qué PNG funciona y JPEG lo destruye
+
+> La esteganografía LSB exige formatos sin pérdida (PNG, BMP). Comprimir a JPEG o enviar la foto por WhatsApp borra el secreto.
+
+- **PNG** y **BMP** guardan el valor exacto de cada píxel: el bit 0 llega intacto al destinatario.
+- **JPEG** y **WebP con pérdida** descartan detalles imperceptibles para ahorrar espacio. Como el bit 0 es justo el detalle más pequeño, la compresión lo machaca al instante.
+- En ciberseguridad real, algunos atacantes han usado imágenes PNG con datos ocultos para descargar malware o recibir órdenes pasando desapercibidos por cortafuegos que permiten tráfico web normal.

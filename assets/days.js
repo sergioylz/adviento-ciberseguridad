@@ -14,6 +14,7 @@ export const DAYS = [
   { n: 12, slug: "12-detective-red", title: "Detective de red", sub: "Una captura de tráfico, cuatro incidentes y nadie a quien acusar sin pruebas." },
   { n: 13, slug: "13-ctf-cifrados", title: "CTF de cifrados rotos", sub: "Seis cifrados débiles, una caja de herramientas y una bandera al final." },
   { n: 14, slug: "14-laboratorio-malware", title: "Laboratorio de malware", sub: "Cinco ataques famosos que puedes detonar en un ordenador simulado." },
+  { n: 15, slug: "15-esteganografia", title: "Esteganografía en imágenes", sub: "Tres imágenes normales, bits escondidos y una bandera oculta a plena vista." },
 ];
 export const TOTAL = 24;
 // Un día se abre a medianoche local del 1 de diciembre + (n-1); el día 6 abre el 6.
