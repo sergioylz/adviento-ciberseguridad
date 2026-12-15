@@ -19,7 +19,8 @@
 | 11 | Mini SIEM | Registro simulado de un día: escribe reglas de detección con umbral y ventana, caza cuatro ataques y ajusta las falsas alarmas |
 | 12 | Detective de red | Captura de tráfico simulada con filtros tipo Wireshark y estadísticas: encuentra un ARP spoofing, una exfiltración por DNS, una contraseña en claro y una baliza sin acusar a los señuelos |
 | 13 | CTF de cifrados rotos | Seis niveles encadenados (Base64, César, Vigenère, RSA, JWT, XOR) con caja de herramientas, pistas con coste y sellos; las respuestas solo existen como huellas SHA-256 |
-| 14 | Laboratorio de malware | Cinco casos famosos (ILOVEYOU, WannaCry, NotPetya, Emotet, Zeus) en un escritorio simulado paso a paso, más un catálogo filtrable de tipos de malware con test |
+| 14 | Laboratorio de malware | Cinco casos famosos (ILOVEYOU, WannaCry, NotPetya, Emotet, Zeus) en un escritorio Windows interactivo con monitor forense en vivo, más un catálogo filtrable de tipos de malware con test |
+| 15 | Esteganografía en imágenes | Tres retos en PNG con inspector de canales y visor de planos de bits (estilo StegSolve) para sacar sellos y bandera, más un laboratorio libre para esconder y extraer mensajes LSB con mapa de diferencias |
 
 ## Cómo está hecho
 
