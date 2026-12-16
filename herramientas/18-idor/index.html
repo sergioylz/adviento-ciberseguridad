@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - IDOR</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool button { min-height: 40px; }
+    #tool input[type=text], #tool select, #tool textarea { display: block; width: 100%; box-sizing: border-box; min-height: 42px; text-transform: none; font: inherit; }
+    #tool textarea { min-height: 70px; resize: vertical; }
+    #tool pre, #tool code { text-transform: none; }
+    :root { --mal: hsl(0 90% 64%); --bien: hsl(145 80% 54%); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+
+    .retos-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+    @media (max-width: 760px) { .retos-nav { grid-template-columns: 1fr 1fr; } }
+    .reto-btn { text-align: left; padding: 8px 10px; display: block; height: auto; }
+    .reto-btn b { display: block; font-size: 1.08em; font-weight: 400; }
+    .reto-btn span { display: block; font-size: .78em; color: var(--dim); text-transform: none; }
+    .reto-btn.on { background: var(--ph); color: var(--bg, #000); text-shadow: none; }
+    .reto-btn.on span { color: inherit; }
+    .reto-btn.resuelto { border-color: var(--bien); }
+    .reto-box { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 10px 14px; margin: 10px 0; }
+    .reto-box h3 { margin: 0 0 6px; }
+    .reto-box.resuelto { border-left-color: var(--bien); }
+
+    .req-row { display: grid; grid-template-columns: 7rem 1fr; gap: 8px; margin: 8px 0; }
+    @media (max-width: 560px) { .req-row { grid-template-columns: 1fr; } }
+    .req-opts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0; }
+    .resp { border: 1px solid var(--faint); background: #05080b; padding: 8px 12px; margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; text-transform: none; font-size: .95em; min-height: 4em; }
+    .resp .st { color: var(--hi); }
+    .resp .st.mal { color: var(--mal); }
+    .salida { border-left: 3px solid var(--ph); background: rgba(255,255,255,.03); padding: 8px 12px; margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95em; text-transform: none; }
+    .salida.ruido { border-left-color: var(--dim); color: var(--dim); }
+    .salida.bien { border-left-color: var(--bien); color: var(--hi); }
+    .salida.mal { border-left-color: var(--mal); color: var(--mal); }
+    .resp-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 8px 0; align-items: stretch; }
+    @media (max-width: 560px) { .resp-row { grid-template-columns: 1fr; } }
+    .opc { display: block; text-align: left; width: 100%; margin: 6px 0; height: auto; padding: 8px 10px; text-transform: none; }
+    .opc.on { background: var(--ph); color: var(--bg, #000); text-shadow: none; }
+    .ataque { padding: 4px 0; border-bottom: 1px dashed var(--faint); text-transform: none; }
+    .ataque.bloq { color: var(--bien); }
+    .ataque.fallo { color: var(--mal); }
+    .pistas ul { margin: 6px 0; padding-left: 1.2rem; }
+    .fin { border: 2px solid var(--bien); padding: 10px 14px; margin: 12px 0; }
+    .fin h3 { color: var(--bien); margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>Eres <b>Ana</b>, clienta de una tienda ficticia. Con el constructor de peticiones envías solicitudes a su API (método, ruta, cabeceras y cuerpo).</li>
+          <li>En cada nivel hay un fallo de control de acceso que aprovechar. Encuentra el código y pégalo en «Código encontrado».</li>
+          <li>El nivel 5 es defensivo: eliges la corrección correcta y el simulador repite los ataques contra ella. Con los cinco códigos sale la bandera <code>ADV{...}</code>.</li>
+        </ol>
+        <p class="small">Es todo una simulación en tu navegador: no se envía ninguna petición real. Las comprobaciones de seguridad que ves se practican solo en sistemas propios o autorizados.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab" data-pane="p-niveles">[1 NIVELES (5)]</button>
+      </div>
+
+      <div class="pane box" id="p-niveles">
+        <div class="kpis" aria-label="Progreso">
+          <div class="kpi"><b id="k-ok">0/5</b><span>Niveles resueltos</span></div>
+          <div class="kpi"><b id="k-pistas">0</b><span>Pistas usadas</span></div>
+          <div class="kpi"><b id="k-puntos">0</b><span>Puntos</span></div>
+        </div>
+
+        <div class="retos-nav" id="retos-nav" role="group" aria-label="Seleccionar nivel"></div>
+        <div class="reto-box" id="reto-info"></div>
+
+        <div id="zona-req">
+          <div class="req-row">
+            <select id="in-met" aria-label="Método"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+            <input type="text" id="in-ruta" value="/api/pedidos/1041" autocomplete="off" spellcheck="false" aria-label="Ruta">
+          </div>
+          <label for="in-cab">Cabeceras</label>
+          <textarea id="in-cab" spellcheck="false"></textarea>
+          <label for="in-cuerpo">Cuerpo (JSON, opcional)</label>
+          <textarea id="in-cuerpo" spellcheck="false" placeholder='{"nombre":"Ana"}'></textarea>
+          <div class="req-opts">
+            <button type="button" id="b-env">Enviar petición</button>
+            <label><input type="checkbox" id="in-parche"> Servidor corregido (para comprobar la defensa)</label>
+          </div>
+          <div class="resp" id="resp" aria-live="polite">La respuesta del servidor aparecerá aquí.</div>
+
+          <form id="f-resp">
+            <label for="in-cod">Código encontrado</label>
+            <div class="resp-row">
+              <input type="text" id="in-cod" placeholder="Pega aquí el código..." autocomplete="off" spellcheck="false">
+              <button type="submit">Comprobar</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="zona-arreglo" hidden>
+          <div id="opciones"></div>
+          <div id="informe"></div>
+        </div>
+
+        <div class="salida ruido" id="res-msg" aria-live="polite">Pega el código y pulsa Comprobar.</div>
+        <div class="salida bien" id="exp" hidden></div>
+
+        <div class="pistas">
+          <button type="button" id="b-pista">Ver pista (-10 pts)</button>
+          <ul id="ul-pistas"></ul>
+        </div>
+
+        <div class="fin" id="fin" hidden>
+          <h3>¡Tienda blindada!</h3>
+          <p>Sabes encontrar y arreglar IDOR, asignación masiva y confianza en el cliente. Bandera: <strong id="bandera" class="hi"></strong></p>
+        </div>
+        <p><button type="button" id="b-reset">Reiniciar progreso</button></p>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({
+      day: 18,
+      file: "idor.py",
+      sub: "Una tienda con fallos de control de acceso: explótalos y luego arréglalos.",
+    });
+    tabs();
+
+    const mensajeError = (e) => String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) { $("#estado").textContent = mensajeError(e); return null; }
+    };
+
+    const CLAVE = "adv18";
+    const cargarEstado = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem(CLAVE) ?? "{}");
+        return {
+          resueltos: s.resueltos && typeof s.resueltos === "object" && !Array.isArray(s.resueltos) ? s.resueltos : {},
+          pistas: new Set(Array.isArray(s.pistas) ? s.pistas.map(String) : []),
+        };
+      } catch { return { resueltos: {}, pistas: new Set() }; }
+    };
+    const est = cargarEstado();
+    const guardar = () => {
+      try { localStorage.setItem(CLAVE, JSON.stringify({ resueltos: est.resueltos, pistas: [...est.pistas] })); } catch {}
+    };
+
+    const niveles = Array.from(call("niveles"));
+    let actual = 1, cookie = "";
+
+    for (const [k, v] of Object.entries(est.resueltos)) {
+      const n = Number(k);
+      if (!(n >= 1 && n <= niveles.length) || !call("comprobar", n, String(v)).correcto) delete est.resueltos[k];
+    }
+
+    const pintarKpis = () => {
+      const ok = Object.keys(est.resueltos).length;
+      $("#k-ok").textContent = `${ok}/${niveles.length}`;
+      $("#k-pistas").textContent = String(est.pistas.size);
+      $("#k-puntos").textContent = String(Math.max(0, ok * 100 - est.pistas.size * 10));
+      if (ok < niveles.length) { $("#fin").hidden = true; return; }
+      const res = intentar(() => call("bandera", JSON.stringify(est.resueltos)));
+      if (res) { $("#bandera").textContent = res.bandera; $("#fin").hidden = false; }
+    };
+    const meta = () => niveles[actual - 1];
+
+    const pintarNav = () => {
+      $("#retos-nav").innerHTML = niveles.map((m) => {
+        const ok = String(m.id) in est.resueltos;
+        return `<button type="button" class="reto-btn ${m.id === actual ? "on" : ""} ${ok ? "resuelto" : ""}" data-rid="${m.id}">
+          <b>${ok ? "✔ " : ""}Nivel ${m.id}</b><span>${esc(m.titulo.replace(/^Nivel \d · /, ""))}</span></button>`;
+      }).join("");
+    };
+    const pintarInfo = () => {
+      const m = meta(), ok = String(m.id) in est.resueltos;
+      $("#reto-info").className = "reto-box" + (ok ? " resuelto" : "");
+      $("#reto-info").innerHTML = `<h3>${esc(m.titulo)}</h3><p>${esc(m.historia)}</p><p><b>Objetivo:</b> ${esc(m.objetivo)}</p>`;
+      $("#exp").hidden = !ok;
+      $("#exp").textContent = ok ? m.explicacion : "";
+      $("#zona-req").hidden = m.tipo !== "peticion";
+      $("#zona-arreglo").hidden = m.tipo !== "arreglo";
+    };
+    const pintarPistas = () => {
+      const usadas = [];
+      for (let i = 0; i < meta().n_pistas; i++) if (est.pistas.has(`${actual}:${i}`)) usadas.push(i);
+      $("#ul-pistas").innerHTML = usadas.map((i) => `<li>${esc(call("pista", actual, i))}</li>`).join("");
+      $("#b-pista").disabled = usadas.length >= meta().n_pistas;
+    };
+
+    const marcarResuelto = (texto) => {
+      if (String(actual) in est.resueltos) return;
+      est.resueltos[actual] = texto;
+      guardar(); pintarNav(); pintarInfo(); pintarKpis();
+    };
+
+    const pintarOpciones = () => {
+      $("#opciones").innerHTML = Array.from(call("opciones")).map((o) =>
+        `<button type="button" class="opc" data-op="${esc(o.id)}"><b>${esc(o.id)}.</b> ${esc(o.texto)}</button>`).join("");
+      $("#informe").innerHTML = "";
+    };
+
+    const elegir = (n) => {
+      actual = n;
+      const r = intentar(() => call("iniciar", n));
+      if (!r) return;
+      cookie = r.cookie;
+      $("#in-met").value = n === 3 ? "POST" : "GET";
+      $("#in-ruta").value = ["/api/pedidos/1041", "/api/tickets", "/api/perfil", "/api/admin/usuarios", ""][n - 1] || "";
+      $("#in-cab").value = `Cookie: ${cookie}`;
+      $("#in-cuerpo").value = n === 3 ? '{"nombre":"Ana"}' : "";
+      $("#in-parche").checked = false;
+      $("#resp").textContent = "La respuesta del servidor aparecerá aquí.";
+      $("#in-cod").value = "";
+      $("#res-msg").className = "salida ruido";
+      $("#res-msg").textContent = meta().tipo === "arreglo" ? "Elige una corrección y mira qué ataques bloquea." : "Pega el código y pulsa Comprobar.";
+      $("#estado").textContent = "";
+      pintarOpciones(); pintarNav(); pintarInfo(); pintarPistas();
+    };
+
+    $("#b-env").addEventListener("click", () => {
+      const r = intentar(() => call("peticion", $("#in-met").value, $("#in-ruta").value, $("#in-cab").value, $("#in-cuerpo").value, $("#in-parche").checked));
+      if (!r) return;
+      $("#estado").textContent = "";
+      const caja = $("#resp");
+      caja.textContent = "";
+      const st = document.createElement("span");
+      st.className = "st" + (r.estado >= 400 ? " mal" : "");
+      st.textContent = `HTTP ${r.estado}\n`;
+      caja.append(st, document.createTextNode(r.texto));
+    });
+
+    $("#retos-nav").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rid]");
+      if (b) elegir(Number(b.dataset.rid));
+    });
+
+    $("#f-resp").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const texto = $("#in-cod").value.trim();
+      const r = intentar(() => call("comprobar", actual, texto));
+      if (!r) return;
+      const msg = $("#res-msg");
+      if (r.correcto) { msg.className = "salida bien"; msg.textContent = "¡Correcto! Nivel superado."; marcarResuelto(texto); }
+      else { msg.className = "salida mal"; msg.textContent = "Ese no es el código. Sigue probando peticiones."; }
+    });
+
+    $("#opciones").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-op]");
+      if (!b) return;
+      const r = intentar(() => call("arreglar", b.dataset.op));
+      if (!r) return;
+      for (const x of $("#opciones").children) x.classList.toggle("on", x === b);
+      $("#informe").innerHTML = Array.from(r.informe).map((a) =>
+        `<div class="ataque ${a.bloqueado ? "bloq" : "fallo"}">${a.bloqueado ? "✔ bloqueado" : "✘ sigue funcionando"} · ${esc(a.ataque)}</div>`).join("");
+      const msg = $("#res-msg");
+      if (r.codigo) { msg.className = "salida bien"; msg.textContent = `Los 4 ataques bloqueados. Código: ${r.codigo}`; marcarResuelto(r.codigo); }
+      else { msg.className = "salida mal"; msg.textContent = `Bloqueados ${r.bloqueados} de ${r.total}. Esa medida no basta.`; }
+    });
+
+    $("#b-pista").addEventListener("click", () => {
+      for (let i = 0; i < meta().n_pistas; i++) {
+        const k = `${actual}:${i}`;
+        if (!est.pistas.has(k)) { est.pistas.add(k); break; }
+      }
+      guardar(); pintarPistas(); pintarKpis();
+    });
+    $("#b-reset").addEventListener("click", () => {
+      if (!confirm("¿Borrar todo el progreso de este día?")) return;
+      est.resueltos = {}; est.pistas = new Set();
+      guardar(); elegir(1); pintarKpis();
+    });
+
+    elegir(1);
+    pintarKpis();
+  </script>
+</body>
+</html>

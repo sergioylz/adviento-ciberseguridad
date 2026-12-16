@@ -1,0 +1,37 @@
+# Qué es un IDOR
+
+> Un IDOR ocurre cuando una aplicación te entrega un recurso solo porque conoces su identificador, sin comprobar si es tuyo.
+
+Imagina que ves tu pedido en `/pedidos/1041`. Cambias el número por 1040 y aparece el pedido de otra persona. No hizo falta ninguna herramienta ni habilidad especial: solo cambiar un número. Ese fallo se llama IDOR (referencia directa insegura a objetos) y es la forma más sencilla de «control de acceso roto».
+
+El control de acceso roto, la familia a la que pertenece, es el primer riesgo de la lista OWASP Top 10, y el IDOR aparece en muchísimas aplicaciones reales, porque es un fallo de lógica, no de sintaxis: el código «funciona», pero se olvidó una pregunta.
+
+# La pregunta que se olvida
+
+> En cada petición hay que preguntarse: ¿esta persona tiene derecho a este recurso?
+
+Un servidor seguro hace tres comprobaciones, cada vez:
+
+- **Autenticación:** ¿quién eres? (la sesión)
+- **Recurso:** ¿qué estás pidiendo?
+- **Autorización:** ¿ese recurso es tuyo, o tu rol te permite verlo?
+
+La mayoría de los IDOR son una autenticación correcta con la tercera comprobación olvidada.
+
+# Errores típicos
+
+> Esconder, disfrazar o confiar en el cliente no sustituye a comprobar en el servidor.
+
+- **Ids seguidos:** facilitan el barrido, pero ocultarlos no arregla nada.
+- **Ids aleatorios (UUID):** dificultan adivinar, pero si el id aparece en un listado, un correo o un enlace, ya está expuesto. Un id difícil no es un permiso.
+- **Asignación masiva:** el servidor copia todos los campos que llegan, incluido `rol`. Solución: lista fija de campos permitidos.
+- **Confiar en cookies o cabeceras:** todo lo que viene del navegador lo puede editar quien lo envía. El rol vive en el servidor.
+- **Ocultar botones:** si el endpoint existe, se puede llamar sin pasar por la interfaz.
+
+# Cómo se corrige y se prueba
+
+> Comprobar en el servidor, en cada petición, con datos que el cliente no controla.
+
+En la práctica: buscar el recurso, comparar su dueño con el usuario de la sesión y rechazar con 403 (o 404, para no revelar que existe) si no coincide. Los roles se leen de la base de datos, y los campos que se pueden modificar se limitan a una lista.
+
+Para probar tu propia aplicación, entra con dos cuentas distintas e intenta repetir con la cuenta B las peticiones de la cuenta A. Si funcionan, tienes un IDOR. Hazlo solo en aplicaciones tuyas o donde tengas permiso por escrito: en sitios ajenos, incluso mirar datos de otros es un delito.

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Terminal Linux</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool button { min-height: 40px; }
+    #tool input[type=text] { display: block; width: 100%; box-sizing: border-box; min-height: 42px; text-transform: none; }
+    #tool pre, #tool code { text-transform: none; }
+    :root { --mal: hsl(0 90% 64%); --bien: hsl(145 80% 54%); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+
+    .retos-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+    @media (max-width: 760px) { .retos-nav { grid-template-columns: 1fr 1fr; } }
+    .reto-btn { text-align: left; padding: 8px 10px; display: block; height: auto; }
+    .reto-btn b { display: block; font-size: 1.08em; font-weight: 400; }
+    .reto-btn span { display: block; font-size: .78em; color: var(--dim); text-transform: none; }
+    .reto-btn.on { background: var(--ph); color: var(--bg, #000); text-shadow: none; }
+    .reto-btn.on span { color: inherit; }
+    .reto-btn.resuelto { border-color: var(--bien); }
+
+    .reto-box { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 10px 14px; margin: 10px 0; }
+    .reto-box h3 { margin: 0 0 6px; }
+    .reto-box.resuelto { border-left-color: var(--bien); }
+
+    /* Terminal */
+    .term { border: 1px solid var(--dim); background: #05080b; padding: 8px 10px; margin: 10px 0; text-transform: none; cursor: text; }
+    .term-out { height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95em; text-transform: none; }
+    .term-out .cmd { color: var(--hi); }
+    .term-out .err { color: var(--mal); }
+    .term-in { display: flex; gap: 8px; align-items: center; border-top: 1px dashed var(--faint); padding-top: 6px; margin-top: 6px; }
+    .term-in .pr { color: var(--hi); white-space: nowrap; }
+    .term-in input { flex: 1; min-width: 0; background: transparent; border: 0; color: inherit; font: inherit; outline: none; text-transform: none; min-height: 32px; }
+
+    .salida { border-left: 3px solid var(--ph); background: rgba(255,255,255,.03); padding: 8px 12px; margin: 10px 0;
+              white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95em; text-transform: none; }
+    .salida.ruido { border-left-color: var(--dim); color: var(--dim); }
+    .salida.bien { border-left-color: var(--bien); color: var(--hi); }
+    .salida.mal { border-left-color: var(--mal); color: var(--mal); }
+    .resp-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 8px 0; align-items: stretch; }
+    @media (max-width: 560px) { .resp-row { grid-template-columns: 1fr; } }
+    .pistas ul { margin: 6px 0; padding-left: 1.2rem; }
+    .fin { border: 2px solid var(--bien); padding: 10px 14px; margin: 12px 0; }
+    .fin h3 { color: var(--bien); margin: 0 0 6px; }
+    .tabla { width: 100%; border-collapse: collapse; text-transform: none; }
+    .tabla th, .tabla td { text-align: left; padding: 5px 8px; border-bottom: 1px dashed var(--faint); vertical-align: top; }
+    .tabla td:first-child { color: var(--hi); white-space: nowrap; }
+    .tabla code { color: var(--hi); }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>En <b>[1 MISIONES]</b> tienes ocho pruebas. Cada una te deja en una terminal Linux simulada con algo que encontrar.</li>
+          <li>Escribe comandos en la terminal (pulsa Enter para ejecutar y las flechas ↑ ↓ para repetir). Cuando encuentres la contraseña, pégala debajo.</li>
+          <li>Si no recuerdas un comando, mira <b>[2 CHULETA]</b>. Con las ocho contraseñas sacas la bandera <code>ADV{...}</code>.</li>
+        </ol>
+        <p class="small">Es un sistema de archivos ficticio dentro de tu navegador: no toca nada de tu equipo. En «ayuda» tienes la lista de comandos.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab" data-pane="p-misiones">[1 MISIONES (8)]</button>
+        <button class="tab" data-pane="p-chuleta">[2 CHULETA]</button>
+      </div>
+
+      <!-- PESTAÑA 1: MISIONES -->
+      <div class="pane box" id="p-misiones">
+        <div class="kpis" aria-label="Progreso">
+          <div class="kpi"><b id="k-ok">0/8</b><span>Misiones resueltas</span></div>
+          <div class="kpi"><b id="k-pistas">0</b><span>Pistas usadas</span></div>
+          <div class="kpi"><b id="k-puntos">0</b><span>Puntos</span></div>
+        </div>
+
+        <div class="retos-nav" id="retos-nav" role="group" aria-label="Seleccionar misión"></div>
+        <div class="reto-box" id="reto-info"></div>
+
+        <div class="term" id="term">
+          <div class="term-out" id="term-out" aria-live="polite"></div>
+          <div class="term-in"><span class="pr" id="prompt">usuario@adviento:~$</span>
+            <input type="text" id="term-cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Línea de comandos"></div>
+        </div>
+
+        <form id="f-resp">
+          <label for="in-resp">Contraseña encontrada</label>
+          <div class="resp-row">
+            <input type="text" id="in-resp" placeholder="Pega aquí la contraseña..." autocomplete="off" spellcheck="false">
+            <button type="submit">Comprobar</button>
+          </div>
+        </form>
+        <div class="salida ruido" id="res-msg" aria-live="polite">Escribe la contraseña y pulsa Comprobar.</div>
+        <div class="salida bien" id="exp" hidden></div>
+
+        <div class="pistas">
+          <button type="button" id="b-pista">Ver pista (-10 pts)</button>
+          <ul id="ul-pistas"></ul>
+        </div>
+
+        <div class="fin" id="fin" hidden>
+          <h3>¡Misiones completadas!</h3>
+          <p>Ya sabes moverte, buscar, filtrar, cambiar permisos y organizar archivos. Bandera: <strong id="bandera" class="hi"></strong></p>
+        </div>
+        <p><button type="button" id="b-reset">Reiniciar progreso</button></p>
+      </div>
+
+      <!-- PESTAÑA 2: CHULETA -->
+      <div class="pane box" id="p-chuleta" hidden>
+        <p>Los comandos que necesitas, con un ejemplo cada uno. Se pueden combinar con <code>|</code> (tubería), <code>&gt;</code> (guardar en un archivo), <code>&gt;&gt;</code> (añadir) y <code>&amp;&amp;</code> (encadenar).</p>
+        <table class="tabla" id="tabla-chuleta"></table>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({
+      day: 17,
+      file: "terminal.py",
+      sub: "Ocho misiones para repasar los comandos básicos de Linux, estilo OverTheWire.",
+    });
+    tabs();
+
+    const mensajeError = (e) => String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+    const intentar = (fn) => {
+      try { return fn(); } catch (e) { $("#estado").textContent = mensajeError(e); return null; }
+    };
+
+    const CLAVE = "adv17";
+    const cargarEstado = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem(CLAVE) ?? "{}");
+        return {
+          resueltos: s.resueltos && typeof s.resueltos === "object" && !Array.isArray(s.resueltos) ? s.resueltos : {},
+          pistas: new Set(Array.isArray(s.pistas) ? s.pistas.map(String) : []),
+        };
+      } catch { return { resueltos: {}, pistas: new Set() }; }
+    };
+    const est = cargarEstado();
+    const guardar = () => {
+      try { localStorage.setItem(CLAVE, JSON.stringify({ resueltos: est.resueltos, pistas: [...est.pistas] })); } catch {}
+    };
+
+    const misiones = Array.from(call("misiones"));
+    let actual = 1, prompt = "~";
+    const historial = [];
+    let posHist = 0;
+
+    // Se descarta lo guardado que ya no es la contraseña de su misión
+    for (const [k, v] of Object.entries(est.resueltos)) {
+      const n = Number(k);
+      if (!(n >= 1 && n <= misiones.length) || !call("comprobar", n, String(v)).correcto) delete est.resueltos[k];
+    }
+
+    const pintarKpis = () => {
+      const ok = Object.keys(est.resueltos).length;
+      $("#k-ok").textContent = `${ok}/${misiones.length}`;
+      $("#k-pistas").textContent = String(est.pistas.size);
+      $("#k-puntos").textContent = String(Math.max(0, ok * 100 - est.pistas.size * 10));
+      if (ok < misiones.length) { $("#fin").hidden = true; return; }
+      const res = intentar(() => call("bandera", JSON.stringify(est.resueltos)));
+      if (res) { $("#bandera").textContent = res.bandera; $("#fin").hidden = false; }
+    };
+
+    const pintarNav = () => {
+      $("#retos-nav").innerHTML = misiones.map((m) => {
+        const ok = String(m.id) in est.resueltos;
+        return `<button type="button" class="reto-btn ${m.id === actual ? "on" : ""} ${ok ? "resuelto" : ""}" data-rid="${m.id}">
+          <b>${ok ? "✔ " : ""}Misión ${m.id}</b><span>${esc(m.titulo.replace(/^Misión \d · /, ""))}</span></button>`;
+      }).join("");
+    };
+
+    const meta = () => misiones[actual - 1];
+    const pintarInfo = () => {
+      const m = meta(), ok = String(m.id) in est.resueltos;
+      $("#reto-info").className = "reto-box" + (ok ? " resuelto" : "");
+      $("#reto-info").innerHTML = `<h3>${esc(m.titulo)}</h3><p>${esc(m.historia)}</p><p><b>Objetivo:</b> ${esc(m.objetivo)}</p><p class="small">Comandos de la misión: ${esc(m.comandos)}</p>`;
+      $("#exp").hidden = !ok;
+      $("#exp").textContent = ok ? m.explicacion : "";
+    };
+
+    const pintarPistas = () => {
+      const usadas = [];
+      for (let i = 0; i < meta().n_pistas; i++) if (est.pistas.has(`${actual}:${i}`)) usadas.push(i);
+      $("#ul-pistas").innerHTML = usadas.map((i) => `<li>${esc(call("pista", actual, i))}</li>`).join("");
+      $("#b-pista").disabled = usadas.length >= meta().n_pistas;
+    };
+
+    const salida = $("#term-out");
+    const escribir = (texto, clase = "") => {
+      if (texto === "") return;
+      const d = document.createElement("div");
+      if (clase) d.className = clase;
+      d.textContent = texto;
+      salida.append(d);
+      salida.scrollTop = salida.scrollHeight;
+    };
+    const pintarPrompt = () => { $("#prompt").textContent = `usuario@adviento:${prompt}$`; };
+
+    const elegir = (n) => {
+      actual = n;
+      const r = intentar(() => call("iniciar", n));
+      if (!r) return;
+      prompt = r.cwd;
+      salida.textContent = "";
+      escribir("Misión iniciada. Escribe «ayuda» para ver los comandos disponibles.", "cmd");
+      historial.length = 0; posHist = 0;
+      $("#in-resp").value = "";
+      $("#res-msg").className = "salida ruido";
+      $("#res-msg").textContent = "Escribe la contraseña y pulsa Comprobar.";
+      $("#estado").textContent = "";
+      pintarNav(); pintarInfo(); pintarPistas(); pintarPrompt();
+    };
+
+    const lanzar = (linea) => {
+      escribir(`usuario@adviento:${prompt}$ ${linea}`, "cmd");
+      if (!linea.trim()) return;
+      historial.push(linea); posHist = historial.length;
+      const r = intentar(() => call("ejecutar", linea));
+      if (!r) return;
+      if (r.limpiar) salida.textContent = "";
+      escribir(r.salida, /orden no encontrada|No existe|Permiso denegado|bash:/.test(r.salida) ? "err" : "");
+      prompt = r.cwd; pintarPrompt();
+    };
+
+    const entrada = $("#term-cmd");
+    entrada.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); const l = entrada.value; entrada.value = ""; lanzar(l); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (posHist > 0) entrada.value = historial[--posHist]; }
+      else if (e.key === "ArrowDown") { e.preventDefault(); entrada.value = posHist < historial.length - 1 ? historial[++posHist] : (posHist = historial.length, ""); }
+    });
+    $("#term").addEventListener("click", () => {
+      if (String(getSelection())) return; // no quitar el foco si se está seleccionando texto para copiarlo
+      entrada.focus({ preventScroll: true });
+    });
+
+    $("#retos-nav").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rid]");
+      if (b) elegir(Number(b.dataset.rid));
+    });
+
+    $("#f-resp").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const texto = $("#in-resp").value.trim();
+      const r = intentar(() => call("comprobar", actual, texto));
+      if (!r) return;
+      const msg = $("#res-msg");
+      if (r.correcto) {
+        msg.className = "salida bien";
+        msg.textContent = "¡Correcta! Misión superada.";
+        if (!(String(actual) in est.resueltos)) {
+          est.resueltos[actual] = texto;
+          guardar(); pintarNav(); pintarInfo(); pintarKpis();
+        }
+      } else {
+        msg.className = "salida mal";
+        msg.textContent = "No es esa. Sigue buscando en la terminal.";
+      }
+    });
+
+    $("#b-pista").addEventListener("click", () => {
+      for (let i = 0; i < meta().n_pistas; i++) {
+        const k = `${actual}:${i}`;
+        if (!est.pistas.has(k)) { est.pistas.add(k); break; }
+      }
+      guardar(); pintarPistas(); pintarKpis();
+    });
+    $("#b-reset").addEventListener("click", () => {
+      if (!confirm("¿Borrar todo el progreso de este día?")) return;
+      est.resueltos = {}; est.pistas = new Set();
+      guardar(); elegir(1); pintarKpis();
+    });
+
+    $("#tabla-chuleta").innerHTML = "<tr><th>Comando</th><th>Para qué sirve</th><th>Ejemplo</th></tr>" +
+      Array.from(call("chuleta")).map((c) => `<tr><td>${esc(c.cmd)}</td><td>${esc(c.para)}</td><td><code>${esc(c.ejemplo)}</code></td></tr>`).join("");
+
+    elegir(1);
+    pintarKpis();
+  </script>
+</body>
+</html>

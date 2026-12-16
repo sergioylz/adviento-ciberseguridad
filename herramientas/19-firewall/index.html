@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Cortafuegos</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool button { min-height: 40px; }
+    #tool input[type=text], #tool select, #tool textarea { display: block; width: 100%; box-sizing: border-box; min-height: 42px; text-transform: none; font: inherit; }
+    #tool textarea { min-height: 130px; resize: vertical; }
+    #tool pre, #tool code { text-transform: none; }
+    :root { --mal: hsl(0 90% 64%); --bien: hsl(145 80% 54%); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+
+    .retos-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+    @media (max-width: 760px) { .retos-nav { grid-template-columns: 1fr 1fr; } }
+    .reto-btn { text-align: left; padding: 8px 10px; display: block; height: auto; }
+    .reto-btn b { display: block; font-size: 1.08em; font-weight: 400; }
+    .reto-btn span { display: block; font-size: .78em; color: var(--dim); text-transform: none; }
+    .reto-btn.on { background: var(--ph); color: var(--bg, #000); text-shadow: none; }
+    .reto-btn.on span { color: inherit; }
+    .reto-btn.resuelto { border-color: var(--bien); }
+    .reto-box { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 10px 14px; margin: 10px 0; }
+    .reto-box h3 { margin: 0 0 6px; }
+    .reto-box.resuelto { border-left-color: var(--bien); }
+
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .tabla-wrap { overflow-x: auto; }
+    .tabla { width: 100%; border-collapse: collapse; text-transform: none; font-size: .95em; }
+    .tabla th, .tabla td { text-align: left; padding: 5px 8px; border-bottom: 1px dashed var(--faint); vertical-align: top; }
+    .tabla tr.acierto td:last-child { color: var(--bien); }
+    .tabla tr.fallo td { color: var(--mal); }
+    .tabla .mono { white-space: nowrap; }
+    .salida { border-left: 3px solid var(--ph); background: rgba(255,255,255,.03); padding: 8px 12px; margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95em; text-transform: none; }
+    .salida.ruido { border-left-color: var(--dim); color: var(--dim); }
+    .salida.bien { border-left-color: var(--bien); color: var(--hi); }
+    .salida.mal { border-left-color: var(--mal); color: var(--mal); }
+    .pkt-row { display: grid; grid-template-columns: 6rem 1fr 1fr 6rem; gap: 8px; margin: 8px 0; }
+    @media (max-width: 640px) { .pkt-row { grid-template-columns: 1fr 1fr; } }
+    .pistas ul { margin: 6px 0; padding-left: 1.2rem; }
+    .fin { border: 2px solid var(--bien); padding: 10px 14px; margin: 12px 0; }
+    .fin h3 { color: var(--bien); margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>En <b>[1 NIVELES]</b> eres el responsable del cortafuegos. Cada nivel trae una lista de tráfico y una política por defecto.</li>
+          <li>Escribe reglas, una por línea: <code>accion protocolo origen destino puerto</code>. Ejemplo: <code>permitir tcp cualquiera 10.0.0.10 80</code>. Gana la primera que coincide.</li>
+          <li>Pulsa Aplicar reglas: cada paquete se marca como bien o mal decidido. Con los cinco niveles resueltos sale la bandera <code>ADV{...}</code>. En <b>[2 TALLER]</b> pruebas reglas libres.</li>
+        </ol>
+        <p class="small">Protocolos: tcp, udp, icmp, todos. Origen y destino: cualquiera, una IP o una red como 10.0.1.0/24. Puerto: *, 80 o un rango 8000-8100. Todo son IPs de ejemplo en una simulación.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab" data-pane="p-niveles">[1 NIVELES (5)]</button>
+        <button class="tab" data-pane="p-taller">[2 TALLER]</button>
+      </div>
+
+      <div class="pane box" id="p-niveles">
+        <div class="kpis" aria-label="Progreso">
+          <div class="kpi"><b id="k-ok">0/5</b><span>Niveles resueltos</span></div>
+          <div class="kpi"><b id="k-pistas">0</b><span>Pistas usadas</span></div>
+          <div class="kpi"><b id="k-puntos">0</b><span>Puntos</span></div>
+        </div>
+
+        <div class="retos-nav" id="retos-nav" role="group" aria-label="Seleccionar nivel"></div>
+        <div class="reto-box" id="reto-info"></div>
+
+        <label for="in-reglas">Tus reglas</label>
+        <textarea id="in-reglas" spellcheck="false" placeholder="permitir tcp cualquiera 10.0.0.10 80"></textarea>
+        <div class="btns"><button type="button" id="b-aplicar">Aplicar reglas</button></div>
+
+        <div class="salida ruido" id="res-msg" aria-live="polite">Escribe tus reglas y pulsa Aplicar.</div>
+        <div class="tabla-wrap"><table class="tabla" id="tabla"></table></div>
+        <div class="salida bien" id="exp" hidden></div>
+
+        <div class="pistas">
+          <button type="button" id="b-pista">Ver pista (-10 pts)</button>
+          <ul id="ul-pistas"></ul>
+        </div>
+
+        <div class="fin" id="fin" hidden>
+          <h3>¡Red protegida!</h3>
+          <p>Dominas política por defecto, orden de reglas, mínimo privilegio y zonas. Bandera: <strong id="bandera" class="hi"></strong></p>
+        </div>
+        <p><button type="button" id="b-reset">Reiniciar progreso</button></p>
+      </div>
+
+      <div class="pane box" id="p-taller" hidden>
+        <p>Escribe tus reglas, elige la política y prueba un paquete suelto para ver qué regla decide.</p>
+        <label for="t-pol">Política por defecto</label>
+        <select id="t-pol"><option value="bloquear">bloquear</option><option value="permitir">permitir</option></select>
+        <label for="t-reglas">Reglas</label>
+        <textarea id="t-reglas" spellcheck="false">permitir tcp 192.0.2.50 10.0.0.10 443
+bloquear todos 192.0.2.0/24 10.0.0.10 *
+permitir icmp cualquiera cualquiera *</textarea>
+        <div class="pkt-row">
+          <select id="t-proto" aria-label="Protocolo"><option>tcp</option><option>udp</option><option>icmp</option></select>
+          <input type="text" id="t-org" value="192.0.2.7" aria-label="Origen" autocomplete="off">
+          <input type="text" id="t-dst" value="10.0.0.10" aria-label="Destino" autocomplete="off">
+          <input type="text" id="t-pto" value="443" aria-label="Puerto" autocomplete="off">
+        </div>
+        <div class="btns"><button type="button" id="b-probar">Probar paquete</button></div>
+        <div class="salida ruido" id="t-res" aria-live="polite">Resultado del paquete.</div>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({
+      day: 19,
+      file: "firewall.py",
+      sub: "Escribe reglas de cortafuegos y comprueba qué tráfico dejan pasar.",
+    });
+    tabs();
+
+    const mensajeError = (e) => String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+    const intentar = (fn, destino = "#estado") => {
+      try { $(destino).textContent = ""; return fn(); } catch (e) { $(destino).textContent = mensajeError(e); return null; }
+    };
+
+    const CLAVE = "adv19";
+    const cargarEstado = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem(CLAVE) ?? "{}");
+        return {
+          resueltos: s.resueltos && typeof s.resueltos === "object" && !Array.isArray(s.resueltos) ? s.resueltos : {},
+          pistas: new Set(Array.isArray(s.pistas) ? s.pistas.map(String) : []),
+        };
+      } catch { return { resueltos: {}, pistas: new Set() }; }
+    };
+    const est = cargarEstado();
+    const guardar = () => {
+      try { localStorage.setItem(CLAVE, JSON.stringify({ resueltos: est.resueltos, pistas: [...est.pistas] })); } catch {}
+    };
+
+    const niveles = Array.from(call("niveles"));
+    let actual = 1;
+
+    for (const [k, v] of Object.entries(est.resueltos)) {
+      const n = Number(k);
+      let ok = false;
+      try { ok = n >= 1 && n <= niveles.length && call("evaluar", n, String(v)).ok; } catch { ok = false; }
+      if (!ok) delete est.resueltos[k];
+    }
+
+    const meta = () => niveles[actual - 1];
+    const pintarKpis = () => {
+      const ok = Object.keys(est.resueltos).length;
+      $("#k-ok").textContent = `${ok}/${niveles.length}`;
+      $("#k-pistas").textContent = String(est.pistas.size);
+      $("#k-puntos").textContent = String(Math.max(0, ok * 100 - est.pistas.size * 10));
+      if (ok < niveles.length) { $("#fin").hidden = true; return; }
+      const res = intentar(() => call("bandera", JSON.stringify(est.resueltos)));
+      if (res) { $("#bandera").textContent = res.bandera; $("#fin").hidden = false; }
+    };
+    const pintarNav = () => {
+      $("#retos-nav").innerHTML = niveles.map((m) => {
+        const ok = String(m.id) in est.resueltos;
+        return `<button type="button" class="reto-btn ${m.id === actual ? "on" : ""} ${ok ? "resuelto" : ""}" data-rid="${m.id}">
+          <b>${ok ? "✔ " : ""}Nivel ${m.id}</b><span>${esc(m.titulo.replace(/^Nivel \d · /, ""))}</span></button>`;
+      }).join("");
+    };
+    const pintarInfo = () => {
+      const m = meta(), ok = String(m.id) in est.resueltos;
+      $("#reto-info").className = "reto-box" + (ok ? " resuelto" : "");
+      $("#reto-info").innerHTML = `<h3>${esc(m.titulo)}</h3><p>${esc(m.historia)}</p><p><b>Objetivo:</b> ${esc(m.objetivo)}</p>
+        <p class="small">Política por defecto: <b>${esc(m.politica)}</b> · Máximo de reglas: <b>${m.max}</b></p>`;
+      $("#exp").hidden = !ok;
+      $("#exp").textContent = ok ? m.explicacion : "";
+    };
+    const pintarPistas = () => {
+      const usadas = [];
+      for (let i = 0; i < meta().n_pistas; i++) if (est.pistas.has(`${actual}:${i}`)) usadas.push(i);
+      $("#ul-pistas").innerHTML = usadas.map((i) => `<li>${esc(call("pista", actual, i))}</li>`).join("");
+      $("#b-pista").disabled = usadas.length >= meta().n_pistas;
+    };
+
+    const pintarTrafico = (res) => {
+      const filas = Array.from(call("trafico", actual));
+      const resFilas = res ? Array.from(res.filas) : [];
+      $("#tabla").innerHTML = "<tr><th>#</th><th>Tráfico</th><th>Paquete</th><th>Debe</th>" + (res ? "<th>Hace</th>" : "") + "</tr>" +
+        filas.map((f, i) => {
+          const r = resFilas[i];
+          const pto = f.proto === "icmp" ? "" : `:${f.puerto}`;
+          return `<tr class="${r ? (r.ok ? "acierto" : "fallo") : ""}"><td>${i + 1}</td><td>${esc(f.desc)}</td>
+            <td class="mono">${esc(f.proto)} ${esc(f.origen)} → ${esc(f.destino)}${pto}</td>
+            <td>${r ? esc(r.esperado) : "?"}</td>${r ? `<td>${r.ok ? "✔" : "✘"} ${esc(r.obtenido)}${r.regla ? ` (regla ${r.regla})` : " (política)"}</td>` : ""}</tr>`;
+        }).join("");
+    };
+
+    const elegir = (n) => {
+      actual = n;
+      $("#in-reglas").value = String(n) in est.resueltos ? est.resueltos[n] : "";
+      $("#res-msg").className = "salida ruido";
+      $("#res-msg").textContent = "Escribe tus reglas y pulsa Aplicar.";
+      $("#estado").textContent = "";
+      pintarNav(); pintarInfo(); pintarPistas(); pintarTrafico(null);
+    };
+
+    $("#b-aplicar").addEventListener("click", () => {
+      const reglas = $("#in-reglas").value;
+      const r = intentar(() => call("evaluar", actual, reglas));
+      if (!r) return;
+      pintarTrafico(r);
+      const msg = $("#res-msg");
+      if (r.ok) {
+        msg.className = "salida bien";
+        msg.textContent = `¡Todo el tráfico decidido correctamente con ${r.reglas} reglas!`;
+        if (!(String(actual) in est.resueltos)) { est.resueltos[actual] = reglas; guardar(); pintarNav(); pintarInfo(); pintarKpis(); }
+      } else {
+        msg.className = "salida mal";
+        msg.textContent = r.fallos
+          ? `${r.fallos} de ${r.total} paquetes mal decididos.` + (r.exceso ? ` Además usas ${r.reglas} reglas (máximo ${r.max}).` : "")
+          : `Todo el tráfico bien, pero usas ${r.reglas} reglas y el máximo es ${r.max}. Simplifica.`;
+      }
+    });
+
+    $("#retos-nav").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rid]");
+      if (b) elegir(Number(b.dataset.rid));
+    });
+    $("#b-pista").addEventListener("click", () => {
+      for (let i = 0; i < meta().n_pistas; i++) {
+        const k = `${actual}:${i}`;
+        if (!est.pistas.has(k)) { est.pistas.add(k); break; }
+      }
+      guardar(); pintarPistas(); pintarKpis();
+    });
+    $("#b-reset").addEventListener("click", () => {
+      if (!confirm("¿Borrar todo el progreso de este día?")) return;
+      est.resueltos = {}; est.pistas = new Set();
+      guardar(); elegir(1); pintarKpis();
+    });
+
+    $("#b-probar").addEventListener("click", () => {
+      const pto = $("#t-pto").value.trim();
+      const r = intentar(() => call("probar", $("#t-pol").value, $("#t-reglas").value, $("#t-proto").value,
+        $("#t-org").value, $("#t-dst").value, /^\d+$/.test(pto) ? Number(pto) : -1));
+      if (!r) return;
+      const msg = $("#t-res");
+      msg.className = "salida " + (r.veredicto === "permitir" ? "bien" : "mal");
+      msg.textContent = `${r.veredicto.toUpperCase()} · ${r.regla ? `decide la regla ${r.regla}` : "ninguna regla coincide: decide la política por defecto"}`;
+    });
+
+    elegir(1);
+    pintarKpis();
+  </script>
+</body>
+</html>

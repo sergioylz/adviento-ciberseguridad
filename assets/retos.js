@@ -1,6 +1,6 @@
 // Retos de consola: se abren con F12. Cada herramienta esconde uno. Responde con reto("respuesta").
 // Nota: la respuesta se comprueba con su hash SHA-256; es un juego, no una medida de seguridad.
-const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b", "5": "c7231f029c789a5f950b1dfcd20593798e73de7be82d389867ca7a46a6bd5e28", "6": "1614ceeec50a9336ebf690886caa747d6811c45d37086a3fa7b11c9e83926c6c", "12": "ff99ae3f32df10f271d86e81f0d7a2fb564f3fce6a65c7e3440579c5a8a9d907", "13": "d93ff7a5beb899ccc9fd4e4d0c46488a5338bf0aa3519d13cd0e598cb5264de0", "14": "7fef1f0c1609f8dc96aa8ea407f9a176d7970c2deb5d83e2bdc5f780b1f2485e"};
+const HASHES = {"1": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "2": "21828e0dc2496824af29a6a645451d516220d9f8f5f1e94035fbb9498fb19159", "3": "554339bba1d23d6d4d5374dce0ef8a9646436ea84910eec07781568e9a24f0ec", "4": "f173c0add130d1fbc829ab31c3998007d99229035fc8ccb7614bb1a35f35fc4b", "5": "c7231f029c789a5f950b1dfcd20593798e73de7be82d389867ca7a46a6bd5e28", "6": "1614ceeec50a9336ebf690886caa747d6811c45d37086a3fa7b11c9e83926c6c", "12": "ff99ae3f32df10f271d86e81f0d7a2fb564f3fce6a65c7e3440579c5a8a9d907", "13": "d93ff7a5beb899ccc9fd4e4d0c46488a5338bf0aa3519d13cd0e598cb5264de0", "14": "7fef1f0c1609f8dc96aa8ea407f9a176d7970c2deb5d83e2bdc5f780b1f2485e", "16": "254568f7bd5c7e83d88206e4d144ffcbf07b0d5e0d6f7bfb333d44f02cebfeb4"};
 const ASCII = String.raw`
     *        ADVIENTO.SYS
    /o\       ¿Curioseando con F12? Bien hecho.
@@ -32,9 +32,10 @@ const RETOS = {
     document.body.insertAdjacentHTML("beforeend", '<div id="muestra-oculta" hidden data-familia="gusano-ransomware" data-sistema="windows" data-parche="MS17-010" data-nota="a2lsbHN3aXRjaA=="></div>');
     say("RETO 14 - Laboratorio de malware\nUn analista dejó una muestra escondida en esta página.\nPista: pestaña Elements, busca con Ctrl+F el texto muestra-oculta. La nota está en Base64: decodifícala. La respuesta es esa palabra (sin espacios) y se relaciona con cómo frenó WannaCry un investigador.", hi);
   },
+  16: () => say("RETO 16 - Crackme\nUn crackme comprueba cada letra así: suma 5 al carácter y lo compara con un byte (en hexadecimal). Estos son los bytes que espera:\n  75 66 77 68 6d 6a\nPista: resta 5 a cada byte y conviértelo en letra (0x61 es la a). La respuesta es esa palabra, en minúsculas: lo que se le hace a un programa para saltarse su comprobación.", hi),
 };
 
-const solved = () => new Set(JSON.parse(localStorage.getItem("retos") || "[]"));
+const solved =() => new Set(JSON.parse(localStorage.getItem("retos") || "[]"));
 export function retos(day) {
   if (!globalThis.crypto?.subtle) return;
   console.log("%c" + ASCII, css);

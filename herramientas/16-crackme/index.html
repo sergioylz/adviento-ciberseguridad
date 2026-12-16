@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ADVIENTO.SYS - Crackme</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="../../assets/crt.css">
+  <style>
+    #tool button { min-height: 40px; }
+    #tool input[type=text], #tool textarea { display: block; width: 100%; box-sizing: border-box; min-height: 42px; text-transform: none; }
+    #tool textarea { font-family: inherit; font-size: 1em; min-height: 220px; resize: vertical; }
+    #tool pre, #tool code { text-transform: none; }
+    :root { --mal: hsl(0 90% 64%); --bien: hsl(145 80% 54%); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; margin: 4px 0 12px; }
+    .kpi { border: 1px solid var(--faint); border-top: 3px solid var(--ph); padding: 8px 10px; }
+    .kpi b { display: block; font-size: 2.1em; line-height: 1; font-weight: 400; color: var(--hi); text-shadow: 0 0 10px var(--ph); }
+    .kpi span { font-size: .8em; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+
+    .retos-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+    @media (max-width: 760px) { .retos-nav { grid-template-columns: 1fr 1fr; } }
+    .reto-btn { text-align: left; padding: 8px 10px; display: block; height: auto; }
+    .reto-btn b { display: block; font-size: 1.08em; font-weight: 400; }
+    .reto-btn span { display: block; font-size: .78em; color: var(--dim); text-transform: none; }
+    .reto-btn.on { background: var(--ph); color: var(--bg, #000); text-shadow: none; }
+    .reto-btn.on span { color: inherit; }
+    .reto-btn.resuelto { border-color: var(--bien); }
+
+    .reto-box { border: 1px solid var(--faint); border-left: 3px solid var(--ph); padding: 10px 14px; margin: 10px 0; }
+    .reto-box h3 { margin: 0 0 6px; }
+    .reto-box.resuelto { border-left-color: var(--bien); }
+
+    /* Máquina: desensamblador + CPU */
+    .maq { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; margin: 10px 0; }
+    @media (max-width: 760px) { .maq { grid-template-columns: 1fr; } }
+    .card { border: 1px solid var(--dim); background: #070a0f; padding: 8px; min-width: 0; }
+    .card > header { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: .88em; color: var(--hi); }
+    .dis { max-height: 420px; overflow: auto; font-size: .95em; text-transform: none; }
+    .ins { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 8px; align-items: center; padding: 1px 6px; border-left: 3px solid transparent; white-space: pre; }
+    .ins .n { color: var(--dim); }
+    .ins.act { background: var(--ph); color: var(--bg, #000); text-shadow: none; border-left-color: var(--hi); }
+    .ins.act .n, .ins.act .gear { color: inherit; border-color: currentColor; }
+    .ins.parch { border-left-color: var(--mal); color: var(--mal); }
+    .ins.parch.act { color: var(--bg, #000); }
+    .gear { min-height: 24px !important; padding: 0 8px; font-size: .85em; }
+    .regs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+    .reg { border: 1px solid var(--faint); padding: 4px 8px; }
+    .reg span { color: var(--dim); font-size: .8em; }
+    .reg b { display: block; font-size: 1.5em; font-weight: 400; color: var(--hi); text-transform: none; }
+    .reg small { color: var(--dim); text-transform: none; }
+    .flags { display: flex; gap: 14px; flex-wrap: wrap; color: var(--dim); font-size: .9em; margin-bottom: 8px; }
+    .flags b { color: var(--hi); font-weight: 400; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+    .salida { border-left: 3px solid var(--ph); background: rgba(255,255,255,.03); padding: 8px 12px; margin: 10px 0;
+              white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95em; text-transform: none; }
+    .salida.ruido { border-left-color: var(--dim); color: var(--dim); }
+    .salida.bien { border-left-color: var(--bien); color: var(--hi); }
+    .salida.mal { border-left-color: var(--mal); color: var(--mal); }
+    .pistas ul { margin: 6px 0; padding-left: 1.2rem; }
+    .fin { border: 2px solid var(--bien); padding: 10px 14px; margin: 12px 0; }
+    .fin h3 { color: var(--bien); margin: 0 0 6px; }
+    .ref { font-size: .88em; color: var(--dim); margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <section id="tool" aria-labelledby="ttl">
+      <div class="how"><b>CÓMO SE USA</b>
+        <ol>
+          <li>En <b>[1 NIVELES]</b> tienes cinco programas que piden acceso. No hay código fuente: solo el <b>desensamblador</b> (las instrucciones, a la izquierda) y la <b>CPU</b> (los registros, a la derecha).</li>
+          <li>Lee las instrucciones, usa <b>Paso a paso</b> para verlas ejecutarse y averigua la clave. En los niveles 4 y 5 hay que parchear el programa o fabricar una clave.</li>
+          <li>Resuelve los cinco para sacar la bandera <code>ADV{...}</code>. En <b>[2 TALLER]</b> escribes tus propios programas en ensamblador y los ejecutas.</li>
+        </ol>
+        <p class="small">Es una máquina de juguete que corre en tu navegador con Python (Pyodide). No se ejecuta nada real en tu equipo.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab" data-pane="p-niveles">[1 NIVELES (5)]</button>
+        <button class="tab" data-pane="p-taller">[2 TALLER]</button>
+      </div>
+
+      <!-- PESTAÑA 1: NIVELES -->
+      <div class="pane box" id="p-niveles">
+        <div class="kpis" aria-label="Progreso">
+          <div class="kpi"><b id="k-ok">0/5</b><span>Niveles resueltos</span></div>
+          <div class="kpi"><b id="k-pistas">0</b><span>Pistas usadas</span></div>
+          <div class="kpi"><b id="k-puntos">0</b><span>Puntos</span></div>
+        </div>
+
+        <div class="retos-nav" id="retos-nav" role="group" aria-label="Seleccionar nivel"></div>
+        <div class="reto-box" id="reto-info"></div>
+
+        <div class="maq">
+          <div class="card">
+            <header><span>Desensamblador</span><span id="dis-nota"></span></header>
+            <div class="dis" id="dis"></div>
+          </div>
+          <div class="card">
+            <header><span>CPU</span><span id="cpu-paso">sin ejecutar</span></header>
+            <div class="regs" id="regs"></div>
+            <div class="flags" id="flags"></div>
+            <form id="f-run">
+              <div id="fila-clave">
+                <label for="in-clave">Clave (la que se le entrega al programa)</label>
+                <input type="text" id="in-clave" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Escribe una clave...">
+              </div>
+              <p class="ref" id="ref-parche" hidden>Pulsa «⚙» en una fila de salto para cambiar su operación. Los cambios se marcan en rojo.</p>
+              <div class="chips">
+                <button type="submit">▶ Ejecutar</button>
+                <button type="button" id="b-step">⏭ Paso a paso</button>
+                <button type="button" id="b-reinicio">↺ Reiniciar</button>
+                <button type="button" id="b-sinparches" hidden>Quitar parches</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="salida ruido" id="salida" aria-live="polite">Ejecuta el programa o ve paso a paso para ver qué hace.</div>
+        <div class="salida bien" id="exp" hidden></div>
+
+        <div class="pistas">
+          <button type="button" id="b-pista">Ver pista (-10 pts)</button>
+          <ul id="ul-pistas"></ul>
+        </div>
+
+        <div class="fin" id="fin" hidden>
+          <h3>¡Has roto los cinco programas!</h3>
+          <p>Leíste claves, deshiciste operaciones, parcheaste un salto y fabricaste una licencia. Bandera: <strong id="bandera" class="hi"></strong></p>
+        </div>
+        <p><button type="button" id="b-reset">Reiniciar progreso</button></p>
+      </div>
+
+      <!-- PESTAÑA 2: TALLER -->
+      <div class="pane box" id="p-taller" hidden>
+        <p>Escribe un programa en ensamblador y ejecútalo. Una instrucción por línea, <code>etiqueta:</code> para marcar un punto y <code>;</code> para comentar. El programa debe terminar en <code>OK</code> o <code>NO</code>.</p>
+        <p class="ref">Instrucciones: MOV, LDB (carga un carácter de la entrada: <code>LDB A, 0</code>), LDR (igual, con la posición en un registro), ADD, XOR, CMP, JMP, JE, JNE, OK, NO, NOP. Registros: A, B, C. Números: <code>65</code>, <code>0x41</code> o <code>'A'</code>.</p>
+        <label for="t-src">Programa</label>
+        <textarea id="t-src" spellcheck="false">; acepta cualquier clave cuyos dos primeros caracteres sumen 0xB4
+LDB A, 0
+LDB B, 1
+ADD A, B
+CMP A, 0xB4
+JE bien
+NO
+bien: OK</textarea>
+        <label for="t-in">Entrada (la clave que recibe el programa)</label>
+        <input type="text" id="t-in" maxlength="24" autocomplete="off" spellcheck="false" value="ZZ">
+        <div class="chips">
+          <button type="button" id="t-run">▶ Ensamblar y ejecutar</button>
+          <button type="button" id="t-step">⏭ Paso a paso</button>
+        </div>
+        <div class="salida ruido" id="t-salida" aria-live="polite">Pulsa «Ensamblar y ejecutar».</div>
+        <div class="maq">
+          <div class="card"><header><span>Desensamblador</span></header><div class="dis" id="t-dis"></div></div>
+          <div class="card"><header><span>CPU</span><span id="t-paso">sin ejecutar</span></header><div class="regs" id="t-regs"></div><div class="flags" id="t-flags"></div></div>
+        </div>
+      </div>
+
+      <p id="estado" aria-live="polite" aria-atomic="true"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { mountTool, tabs, $, esc } from "../../assets/shell.js";
+
+    const call = await mountTool({
+      day: 16,
+      file: "crackme.py",
+      sub: "Una máquina virtual, cinco programas y una pregunta: ¿cómo funciona por dentro?",
+    });
+    tabs();
+
+    const mensajeError = (e) => String(e.message || e).trim().split("\n").pop().replace(/^\w+Error: /, "");
+    const intentar = (fn, destino = $("#estado")) => {
+      try { return fn(); } catch (e) { destino.textContent = mensajeError(e); return null; }
+    };
+
+    const hex = (n) => "0x" + n.toString(16).toUpperCase().padStart(2, "0");
+    const letra = (n) => (n > 32 && n < 127 ? ` · '${String.fromCharCode(n)}'` : "");
+
+    // Vista de máquina: desensamblador + registros, con ejecución completa o paso a paso
+    const crearVista = (elDis, elRegs, elFlags, elPaso) => {
+      const v = { instr: [], res: null, pos: 0, firma: "", extra: () => "", marcadas: new Set() };
+      v.estado = () => (v.res ? v.res.traza[v.pos] : { pc: 0, a: 0, b: 0, c: 0, z: false });
+      v.ultimo = () => v.res.traza.length - 1;
+      v.pintar = () => {
+        const t = v.estado();
+        elDis.innerHTML = v.instr.map((i) =>
+          `<div class="ins ${i.i === t.pc ? "act" : ""} ${v.marcadas.has(i.i) ? "parch" : ""}"><span class="n">${String(i.i).padStart(2, "0")}</span><span>${esc(i.texto)}</span><span>${v.extra(i)}</span></div>`).join("");
+        elRegs.innerHTML = [["A", t.a], ["B", t.b], ["C", t.c]].map(([n, x]) =>
+          `<div class="reg"><span>${n}</span><b>${hex(x)}</b><small>${x}${letra(x)}</small></div>`).join("");
+        elFlags.innerHTML = `<span>Z (igual): <b>${t.z ? "1" : "0"}</b></span><span>PC (instrucción): <b>${t.pc}</b></span>`;
+        elPaso.textContent = v.res ? `paso ${v.pos} de ${v.ultimo()}` : "sin ejecutar";
+      };
+      v.cargar = (instr, marcadas = []) => { v.instr = instr; v.marcadas = new Set(marcadas); v.reiniciar(); };
+      v.reiniciar = () => { v.res = null; v.pos = 0; v.firma = ""; v.pintar(); };
+      v.poner = (res, firma) => { v.res = res; v.firma = firma; v.pos = 0; };
+      return v;
+    };
+
+    const textoFinal = (res) => `${res.mensaje}  ·  ${res.pasos} instrucciones ejecutadas${res.truncada ? " (traza recortada)" : ""}`;
+
+    // ================= PESTAÑA 1: NIVELES =================
+    const CLAVE = "adv16";
+    const cargarEstado = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem(CLAVE) ?? "{}");
+        return {
+          resueltos: s.resueltos && typeof s.resueltos === "object" && !Array.isArray(s.resueltos) ? s.resueltos : {},
+          pistas: new Set(Array.isArray(s.pistas) ? s.pistas.map(String) : []),
+        };
+      } catch { return { resueltos: {}, pistas: new Set() }; }
+    };
+    const est = cargarEstado();
+    const guardar = () => {
+      try { localStorage.setItem(CLAVE, JSON.stringify({ resueltos: est.resueltos, pistas: [...est.pistas] })); } catch {}
+    };
+
+    const retos = Array.from(call("retos"));
+    const OPERACIONES = ["JNE", "JE", "NOP", "JMP"];
+    const vista = crearVista($("#dis"), $("#regs"), $("#flags"), $("#cpu-paso"));
+    let actual = 1;
+    let parches = {};
+
+    const listaParches = () => Object.entries(parches).map(([i, op]) => [Number(i), op]);
+    const meta = () => retos[actual - 1];
+
+    // Se descarta lo guardado que ya no resuelve su nivel (progreso manipulado o antiguo)
+    for (const [k, v] of Object.entries(est.resueltos)) {
+      const n = Number(k);
+      const res = n >= 1 && n <= retos.length
+        ? intentar(() => call("ejecutar", n, n === 4 ? "" : String(v), n === 4 ? JSON.stringify(v) : "[]")) : null;
+      if (!res?.correcto) delete est.resueltos[k];
+    }
+
+    const pintarKpis = () => {
+      const ok = Object.keys(est.resueltos).length;
+      $("#k-ok").textContent = `${ok}/${retos.length}`;
+      $("#k-pistas").textContent = String(est.pistas.size);
+      $("#k-puntos").textContent = String(Math.max(0, ok * 100 - est.pistas.size * 10));
+      if (ok < retos.length) { $("#fin").hidden = true; return; }
+      const res = intentar(() => call("bandera", JSON.stringify(est.resueltos)));
+      if (res) { $("#bandera").textContent = res.bandera; $("#fin").hidden = false; }
+    };
+
+    const pintarNav = () => {
+      $("#retos-nav").innerHTML = retos.map((r) => {
+        const ok = String(r.id) in est.resueltos;
+        return `<button type="button" class="reto-btn ${r.id === actual ? "on" : ""} ${ok ? "resuelto" : ""}" data-rid="${r.id}">
+          <b>${ok ? "✔ " : ""}Nivel ${r.id}</b><span>${esc(r.titulo.replace(/^Nivel \d · /, ""))}</span></button>`;
+      }).join("");
+    };
+
+    const pintarInfo = () => {
+      const r = meta(), ok = String(r.id) in est.resueltos;
+      $("#reto-info").className = "reto-box" + (ok ? " resuelto" : "");
+      $("#reto-info").innerHTML = `<h3>${esc(r.titulo)}</h3><p>${esc(r.historia)}</p><p><b>Misión:</b> ${esc(r.pide)}</p>`;
+      $("#exp").hidden = !ok;
+      $("#exp").textContent = ok ? r.explicacion : "";
+      const parche = r.modo === "parche";
+      $("#fila-clave").hidden = parche;
+      $("#ref-parche").hidden = !parche;
+      $("#b-sinparches").hidden = !parche;
+    };
+
+    const pintarPistas = () => {
+      const usadas = [];
+      for (let i = 0; i < meta().n_pistas; i++) if (est.pistas.has(`${actual}:${i}`)) usadas.push(i);
+      $("#ul-pistas").innerHTML = usadas.map((i) => `<li>${esc(call("pista", actual, i))}</li>`).join("");
+      $("#b-pista").disabled = usadas.length >= meta().n_pistas;
+    };
+
+    const recargarPrograma = () => {
+      const p = intentar(() => call("programa", actual, JSON.stringify(listaParches())));
+      if (!p) return;
+      vista.extra = (i) => ((meta().modo === "parche" && i.salto) || parches[i.i]
+        ? `<button type="button" class="gear" data-gear="${i.i}" title="Cambiar la operación de este salto" aria-label="Cambiar la operación de la instrucción ${i.i}">⚙</button>` : "");
+      vista.cargar(Array.from(p.instrucciones), Object.keys(parches).map(Number));
+    };
+
+    const elegir = (n) => {
+      actual = n;
+      parches = {};
+      const guardado = est.resueltos[n];
+      if (n === 4 && Array.isArray(guardado)) guardado.forEach(([i, op]) => { parches[i] = op; });
+      $("#in-clave").value = n !== 4 && typeof guardado === "string" ? guardado : "";
+      $("#salida").className = "salida ruido";
+      $("#salida").textContent = "Ejecuta el programa o ve paso a paso para ver qué hace.";
+      $("#estado").textContent = "";
+      pintarNav(); pintarInfo(); pintarPistas(); recargarPrograma();
+    };
+
+    const marcarResuelto = (res) => {
+      if (!res.correcto || String(actual) in est.resueltos) return;
+      est.resueltos[actual] = meta().modo === "parche" ? listaParches() : $("#in-clave").value;
+      guardar(); pintarNav(); pintarInfo(); pintarKpis();
+    };
+
+    const mostrarSalida = () => {
+      const res = vista.res, salida = $("#salida");
+      if (vista.pos < vista.ultimo()) {
+        salida.className = "salida ruido";
+        salida.textContent = `Paso ${vista.pos} de ${vista.ultimo()}. Pulsa «Paso a paso» para seguir.`;
+        return;
+      }
+      salida.className = "salida " + (res.correcto ? "bien" : "mal");
+      salida.textContent = textoFinal(res);
+      marcarResuelto(res);
+    };
+
+    const preparar = () => {
+      const entrada = meta().modo === "parche" ? "" : $("#in-clave").value;
+      const firma = entrada + "|" + JSON.stringify(listaParches());
+      if (vista.res && vista.firma === firma) return true;
+      $("#estado").textContent = "";
+      const res = intentar(() => call("ejecutar", actual, entrada, JSON.stringify(listaParches())));
+      if (!res) return false;
+      vista.poner(res, firma);
+      return true;
+    };
+
+    $("#retos-nav").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rid]");
+      if (b) elegir(Number(b.dataset.rid));
+    });
+    $("#f-run").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!preparar()) return;
+      vista.pos = vista.ultimo(); vista.pintar(); mostrarSalida();
+    });
+    $("#b-step").addEventListener("click", () => {
+      if (!preparar()) return;
+      if (vista.pos < vista.ultimo()) vista.pos++;
+      vista.pintar(); mostrarSalida();
+    });
+    $("#b-reinicio").addEventListener("click", () => {
+      vista.reiniciar();
+      $("#salida").className = "salida ruido";
+      $("#salida").textContent = "CPU reiniciada.";
+    });
+    $("#in-clave").addEventListener("input", () => vista.reiniciar());
+
+    $("#dis").addEventListener("click", (e) => {
+      const g = e.target.closest("[data-gear]");
+      if (!g) return;
+      const i = Number(g.dataset.gear);
+      const base = intentar(() => call("programa", actual, "[]"));
+      if (!base) return;
+      const original = Array.from(base.instrucciones)[i].texto.split(" ")[0];
+      const actualOp = parches[i] ?? original;
+      const sig = OPERACIONES[(OPERACIONES.indexOf(actualOp) + 1) % OPERACIONES.length];
+      if (sig === original) delete parches[i]; else parches[i] = sig;
+      recargarPrograma();
+    });
+    $("#b-sinparches").addEventListener("click", () => { parches = {}; recargarPrograma(); });
+
+    $("#b-pista").addEventListener("click", () => {
+      for (let i = 0; i < meta().n_pistas; i++) {
+        const k = `${actual}:${i}`;
+        if (!est.pistas.has(k)) { est.pistas.add(k); break; }
+      }
+      guardar(); pintarPistas(); pintarKpis();
+    });
+    $("#b-reset").addEventListener("click", () => {
+      if (!confirm("¿Borrar todo el progreso de este día?")) return;
+      est.resueltos = {}; est.pistas = new Set();
+      guardar(); elegir(1); pintarKpis();
+    });
+
+    // ================= PESTAÑA 2: TALLER =================
+    const taller = crearVista($("#t-dis"), $("#t-regs"), $("#t-flags"), $("#t-paso"));
+    taller.pintar();
+    const prepararTaller = () => {
+      const firma = $("#t-src").value + "|" + $("#t-in").value;
+      if (taller.res && taller.firma === firma) return true;
+      const res = intentar(() => call("taller", $("#t-src").value, $("#t-in").value), $("#t-salida"));
+      if (!res) { $("#t-salida").className = "salida mal"; return false; }
+      taller.instr = Array.from(res.instrucciones);
+      taller.poner(res, firma);
+      return true;
+    };
+    const salidaTaller = () => {
+      const s = $("#t-salida");
+      if (taller.pos < taller.ultimo()) {
+        s.className = "salida ruido";
+        s.textContent = `Paso ${taller.pos} de ${taller.ultimo()}.`;
+      } else {
+        s.className = "salida " + (taller.res.correcto ? "bien" : "ruido");
+        s.textContent = textoFinal(taller.res);
+      }
+    };
+    $("#t-run").addEventListener("click", () => {
+      if (!prepararTaller()) return;
+      taller.pos = taller.ultimo(); taller.pintar(); salidaTaller();
+    });
+    $("#t-step").addEventListener("click", () => {
+      if (!prepararTaller()) return;
+      if (taller.pos < taller.ultimo()) taller.pos++;
+      taller.pintar(); salidaTaller();
+    });
+
+    elegir(1);
+    pintarKpis();
+  </script>
+</body>
+</html>

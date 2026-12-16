@@ -15,6 +15,10 @@ export const DAYS = [
   { n: 13, slug: "13-ctf-cifrados", title: "CTF de cifrados rotos", sub: "Seis cifrados débiles, una caja de herramientas y una bandera al final." },
   { n: 14, slug: "14-laboratorio-malware", title: "Laboratorio de malware", sub: "Cinco ataques famosos que puedes detonar en un ordenador simulado." },
   { n: 15, slug: "15-esteganografia", title: "Esteganografía en imágenes", sub: "Tres imágenes normales, bits escondidos y una bandera oculta a plena vista." },
+  { n: 16, slug: "16-crackme", title: "Crackme", sub: "Una máquina virtual, cinco programas y la clave escondida en sus instrucciones." },
+  { n: 17, slug: "17-terminal-linux", title: "Terminal Linux", sub: "Ocho misiones para repasar los comandos básicos, estilo OverTheWire." },
+  { n: 18, slug: "18-idor", title: "IDOR y control de acceso", sub: "Una tienda con fallos de permisos: explótalos y luego arréglalos." },
+  { n: 19, slug: "19-firewall", title: "Cortafuegos", sub: "Escribe reglas, decide el orden y deja pasar solo lo justo." },
 ];
 export const TOTAL = 24;
 // Un día se abre a medianoche local del 1 de diciembre + (n-1); el día 6 abre el 6.

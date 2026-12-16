@@ -1,0 +1,43 @@
+# Por qué aprender la terminal
+
+> La terminal es la forma más rápida y precisa de manejar un servidor, y la herramienta de cabecera de cualquier persona de ciberseguridad.
+
+Casi todos los servidores del mundo funcionan con Linux y casi ninguno tiene pantalla gráfica: se manejan escribiendo órdenes. Quien analiza un incidente, revisa registros o configura un cortafuegos pasa buena parte del tiempo en una terminal.
+
+La buena noticia: con unos quince comandos se hace el 90 % del trabajo diario. Hoy los repasas jugando.
+
+# Moverse y leer
+
+> pwd dice dónde estás, ls qué hay, cd te mueve y cat muestra el contenido.
+
+Las carpetas forman un árbol que empieza en la raíz (`/`). Tu carpeta personal es `~`. El punto (`.`) es la carpeta actual y dos puntos (`..`) la carpeta de arriba.
+
+- `ls -a` enseña también los archivos ocultos, los que empiezan por punto.
+- `ls -l` enseña permisos, dueño y tamaño.
+- `cat` muestra un archivo entero; `head` y `tail` solo el principio o el final.
+
+# Buscar y filtrar
+
+> grep busca texto dentro de archivos, find busca archivos por nombre, y la tubería une comandos.
+
+`grep` es la herramienta más usada en análisis de registros. `find` recorre carpetas. La tubería (`|`) pasa la salida de un comando al siguiente, así que se pueden combinar piezas sencillas:
+
+- `grep error registro.log | wc -l` cuenta cuántas líneas contienen «error».
+- `sort lista.txt | uniq -c` cuenta cuántas veces se repite cada línea.
+- `find . -name "*.log"` encuentra todos los registros.
+
+# Permisos
+
+> Cada archivo dice quién puede leerlo, escribirlo o ejecutarlo.
+
+Un permiso como `-rw-r--r--` se lee en tres bloques: dueño, grupo y resto. `r` es leer, `w` escribir y `x` ejecutar. `chmod` los cambia: `chmod 600 archivo` deja el archivo legible solo para su dueño, algo habitual con claves privadas.
+
+Dar permisos de más es un fallo de seguridad clásico: `chmod 777` permite a cualquiera leer, modificar y ejecutar.
+
+# Cómo seguir practicando
+
+> Aquí todo es un sistema ficticio dentro de tu navegador; para practicar con una terminal real hay juegos gratuitos hechos para eso.
+
+El más conocido es OverTheWire, en su juego Bandit: una serie de niveles en un servidor de verdad, que se superan encontrando la contraseña de cada uno. Funciona igual que las misiones de hoy, pero con un sistema real y mucho más difícil.
+
+Una regla de oro: practica solo en sistemas tuyos o hechos para ello. En un equipo ajeno, hasta un simple `rm` puede hacer daño. Y recuerda que en Linux no hay papelera.

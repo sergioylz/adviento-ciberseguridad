@@ -1,0 +1,32 @@
+# Qué hace un cortafuegos
+
+> Un cortafuegos decide, paquete a paquete, qué tráfico de red puede pasar y cuál se descarta.
+
+Cada comunicación por red viaja en paquetes, y cada paquete lleva cuatro datos clave: protocolo (TCP, UDP...), IP de origen, IP de destino y el puerto al que va. Un cortafuegos (firewall) tiene una lista de reglas que miran esos datos y deciden: permitir o bloquear.
+
+Es la primera barrera de casi cualquier red, desde el router de casa hasta la entrada de una gran empresa. No sustituye a las contraseñas ni a las actualizaciones, pero reduce muchísimo lo que un atacante puede ver y tocar desde fuera.
+
+# Cómo se evalúan las reglas
+
+> Se leen de arriba abajo y gana la primera que coincide; si ninguna coincide, manda la política por defecto.
+
+Eso tiene dos consecuencias importantes:
+
+- **El orden importa.** Una excepción (permitir a un socio concreto) debe ir antes de la regla general (bloquear toda su red). Al revés, la excepción nunca se llega a evaluar.
+- **La política por defecto es una decisión de seguridad.** Con «bloquear por defecto» solo pasa lo que permites expresamente; con «permitir por defecto» pasa todo lo que no prohíbas.
+
+# Mínimo privilegio y listas blancas
+
+> Es más seguro permitir solo lo imprescindible que intentar bloquear todo lo malo.
+
+Lo malo siempre es una lista infinita: IPs que cambian, puertos raros, ataques nuevos. Lo necesario suele ser una lista corta: la web (80 y 443), el SSH desde la oficina, la aplicación hablando con su base de datos. Por eso la práctica recomendada es bloquear por defecto y abrir solo lo necesario, con el origen y el destino más concretos posibles.
+
+Y cuidado con los rangos amplios: permitir un /24 para dejar pasar una sola IP, o un rango de puertos entero «por si acaso», abre puertas que nadie ha revisado.
+
+# Segmentar: la idea de la DMZ
+
+> Lo que está expuesto a internet debe estar separado de lo que es sensible.
+
+Una DMZ es una zona intermedia donde viven los servidores públicos (la web, el correo). La base de datos y los equipos internos quedan en otra zona, y el cortafuegos solo deja que la web hable con la base de datos por un puerto concreto. Si alguien compromete la web, todavía tiene que cruzar otra barrera. Además, conviene vigilar también el tráfico saliente: una base de datos que de repente quiere salir a internet suele ser mala señal.
+
+Ten en cuenta que en los cortafuegos reales también hay reglas con estado (que recuerdan las conexiones ya establecidas), registros y muchas opciones más. Aquí te quedas con lo esencial: protocolo, origen, destino, puerto, orden y política.

@@ -1,0 +1,38 @@
+# Qué es un crackme
+
+> Un crackme es un programa hecho a propósito para que lo analices: pide una clave y tu misión es averiguar cómo funciona por dentro, sin tener su código fuente.
+
+Quien analiza malware, busca fallos en programas o estudia cómo se protegen las licencias hace lo mismo que tú hoy: **ingeniería inversa**. Se parte de lo que el ordenador ejecuta (instrucciones de máquina) y se reconstruye qué hace el programa y por qué.
+
+Los crackmes son un ejercicio de práctica clásico y legal. Practica solo con programas creados para ello o con software que sea tuyo. Analizar o modificar un programa ajeno sin permiso puede ser ilegal.
+
+# Cómo piensa una máquina
+
+> Un programa compilado no son frases: son instrucciones muy simples que mueven números entre unas pocas casillas llamadas registros.
+
+La máquina de hoy es de juguete, pero funciona como una real:
+
+- **Registros** (A, B, C): casillas con un número del 0 al 255 donde se hacen las operaciones.
+- **MOV, ADD, XOR**: poner un valor, sumar y mezclar bits.
+- **CMP** compara dos valores y apunta el resultado en una señal interna (una bandera). No decide nada por sí sola.
+- **JE, JNE, JMP**: saltos. Según la bandera, el programa continúa en otra instrucción. Todo `if` y todo bucle se reduce a esto.
+- **OK / NO**: el programa concede o deniega el acceso.
+
+Lo importante: no hay nada oculto. Todo lo que el programa sabe está en sus instrucciones y en los números que lleva dentro.
+
+# El desensamblador y el depurador
+
+> Para entender un programa se usan dos herramientas: una que lo traduce a texto legible y otra que lo ejecuta paso a paso.
+
+- **Desensamblador**: convierte los bytes en instrucciones con nombre. Es lo que ves en la columna de la izquierda. Las herramientas reales son Ghidra o IDA.
+- **Depurador**: ejecuta una instrucción cada vez y te enseña los registros. El botón «Paso a paso» hace lo mismo. En el nivel 3 verás por qué importa: un valor que cambia en cada vuelta se entiende mucho mejor viéndolo correr.
+
+# Tres formas de romper una comprobación
+
+> Una clave puede leerse, un programa puede cambiarse y una regla puede cumplirse a propósito.
+
+- **Leer la clave** (niveles 1 a 3): si la clave está escondida dentro del programa, se puede deducir. Ofuscarla con sumas o XOR solo añade un paso.
+- **Parchear** (nivel 4): cambiar el programa para que se salte la comprobación. Si el programa se ejecuta en tu equipo, tú mandas sobre él.
+- **Keygen** (nivel 5): entender la regla de validación y fabricar claves que la cumplen. Hay tantas como combinaciones válidas.
+
+La conclusión de seguridad: una comprobación que se hace en el equipo del usuario nunca se puede dar por segura. Por eso las licencias y los pagos importantes se validan en un servidor, y por eso el malware se analiza con estas mismas técnicas.

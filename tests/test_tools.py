@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent / "herramientas"
@@ -466,6 +467,207 @@ def test_dia15_esteganografia():
     _falla(lambda: t.comprobar(1, None), TypeError)
     fuente = (RAIZ / "15-esteganografia" / "tool.py").read_text(encoding="utf-8")
     assert "LUCERO" not in fuente and "FAROL" not in fuente and "bit-oculto-15" not in fuente
+
+
+def test_dia16_crackme():
+    t = cargar("16-crackme")
+    assert len(t.retos()) == 5 and all(r["n_pistas"] == 3 for r in t.retos())
+
+    # Niveles 1-3: la clave se deduce leyendo el programa
+    for nivel, clave in ((1, "TRINEO"), (2, "ESCARCHA"), (3, "GALLETA")):
+        assert t.ejecutar(nivel, clave)["correcto"], nivel
+        assert not t.ejecutar(nivel, clave[:-1] + "!")["correcto"]
+        assert not t.ejecutar(nivel, "")["correcto"]
+    assert not t.ejecutar(1, "TRINEOX")["correcto"]  # el largo también se comprueba
+
+    # Nivel 4: sin parches siempre deniega; parcheando los dos saltos concede
+    assert t.ejecutar(4, "")["estado"] == "no"
+    assert t.ejecutar(4, "", '[[3, "NOP"], [6, "JE"]]')["correcto"]
+    assert not t.ejecutar(4, "", '[[3, "NOP"]]')["correcto"]
+    assert [i["salto"] for i in t.programa(4)["instrucciones"]].count(True) == 2
+
+    # Nivel 5: keygen, vale cualquier clave que cumpla la regla (8 caracteres, empieza por A, suma ≡ 186 mod 256)
+    assert t.ejecutar(5, "A[[[ZZZZ")["correcto"]
+    assert not t.ejecutar(5, "AAAAAAAA")["correcto"] and not t.ejecutar(5, "B[[[ZZZZ")["correcto"]
+    assert not t.ejecutar(5, "A[[[ZZZ")["correcto"]
+
+    # Traza: el depurador devuelve el estado inicial y el estado tras cada instrucción
+    res = t.ejecutar(1, "TR")
+    assert res["estado"] == "no" and res["traza"][0]["pc"] == 0 and res["pasos"] == len(res["traza"]) - 1
+    assert t.ejecutar(1, "T")["traza"][1]["a"] == ord("T")
+
+    # Taller: ensamblador libre con etiquetas, caracteres y comentarios
+    ok = t.taller("LDB A, 0\nCMP A, 'x'\nJE bien ; salta\nNO\nbien: OK", "x")
+    assert ok["correcto"] and len(ok["instrucciones"]) == 5 and not t.taller("NO")["correcto"]
+    assert t.taller("mov a, 0x2A\nok")["traza"][1]["a"] == 42
+    bucle = t.taller("e: JMP e")
+    assert bucle["estado"] == "bucle" and bucle["truncada"] and len(bucle["traza"]) == t.TRAZA_MAX
+    assert t.taller("MOV A, 1")["estado"] == "fin"
+
+    # Validaciones: nada raro llega a la máquina
+    for malo in (lambda: t.ejecutar(9, "x"), lambda: t.ejecutar(1, "a" * 99), lambda: t.ejecutar(1, "ñ"),
+                 lambda: t.ejecutar(1, "x", '[[0, "NOP"]]'),        # parchear fuera del nivel 4
+                 lambda: t.ejecutar(4, "", '[[0, "NOP"]]'),         # la instrucción 0 no es un salto
+                 lambda: t.ejecutar(4, "", '[[3, "OK"]]'),          # operación no permitida
+                 lambda: t.ejecutar(4, "", '[[3, "NOP"], [3, "JE"]]'),
+                 lambda: t.ejecutar(4, "", '[[3,"NOP"],[6,"NOP"],[3,"JE"],[6,"JE"],[3,"JMP"]]'),
+                 lambda: t.pista(1, 3), lambda: t.programa(0),
+                 lambda: t.taller("FOO A"), lambda: t.taller("JMP nada"), lambda: t.taller("MOV A, 300"),
+                 lambda: t.taller("MOV A, 1\nMOV A, B, C"), lambda: t.taller(""), lambda: t.taller("a: a: OK"),
+                 lambda: t.bandera('{"1": "TRINEO"}'), lambda: t.bandera("[]")):
+        _falla(malo, ValueError)
+    _falla(lambda: t.taller(5), TypeError)
+    _falla(lambda: t.ejecutar(1, None), TypeError)
+
+    # revisión: el ensamblador admite tabuladores igual que espacios
+    assert t.taller("MOV\tA, 1\nOK", "") == t.taller("MOV A, 1\nOK", "")
+
+    # La bandera solo sale con los cinco niveles resueltos; las respuestas no están en claro
+    todo = '{"1": "TRINEO", "2": "ESCARCHA", "3": "GALLETA", "4": [[3, "NOP"], [6, "NOP"]], "5": "A[[[ZZZZ"}'
+    assert t.bandera(todo)["bandera"] == "ADV{crackme-16}"
+    fuente = (RAIZ / "16-crackme" / "tool.py").read_text(encoding="utf-8")
+    for secreto in ("TRINEO", "ESCARCHA", "GALLETA", "ADV{crackme-16}", "A[[[ZZZZ"):
+        assert secreto not in fuente, secreto
+
+
+def test_dia17_terminal():
+    t = cargar("17-terminal-linux")
+    solucion = {1: "cat nota.txt", 2: "cat .oculto", 3: "cat archivo/2019/otono/papeles/clave.txt",
+                4: "grep CLAVE registro.log", 5: "sort lista.txt | uniq -u", 6: "head -n 42 libro.txt | tail -n 1",
+                7: "chmod u+r caja/secreto.txt && cat caja/secreto.txt"}
+    for n, cmd in solucion.items():
+        t.iniciar(n)
+        assert t._clave(n) in t.ejecutar(cmd)["salida"], n
+    t.iniciar(7)
+    assert "Permiso denegado" in t.ejecutar("cat caja/secreto.txt")["salida"]
+    t.iniciar(8)
+    assert "falta la carpeta" in t.ejecutar("revisar")["salida"]
+    t.ejecutar("mkdir paquete && cp plantilla.txt paquete/leeme.txt && rm plantilla.txt")
+    assert t._clave(8) in t.ejecutar("revisar")["salida"]
+    # tuberías, redirecciones y errores
+    t.iniciar(1)
+    assert t.ejecutar("echo hola > a.txt; echo mas >> a.txt; cat a.txt | wc -l")["salida"] == "2"
+    assert t.ejecutar("cd documentos && pwd")["salida"].endswith("/documentos")
+    assert "orden no encontrada" in t.ejecutar("foo")["salida"]
+    assert "comillas" in t.ejecutar("echo 'x")["salida"]
+    assert "peligroso" in t.ejecutar("rm -rf /")["salida"]
+    assert "operador no soportado" in t.ejecutar("ls || ls")["salida"]
+    # revisión: cd sin argumentos tras borrar HOME, && no corta los ; posteriores, operadores entrecomillados
+    t.iniciar(1)
+    assert "peligroso" in t.ejecutar("rm -r /home")["salida"] and "peligroso" in t.ejecutar("mv ~ /tmp/x")["salida"]
+    assert t.ejecutar("cd")["cwd"] == "~"
+    assert t.ejecutar("ls nope && echo a; echo b")["salida"].endswith("\nb")
+    assert t.ejecutar("echo '>' '|' ';'")["salida"] == "> | ;"
+    t.ejecutar("echo a:b > f.txt")
+    assert t.ejecutar("cut -d ':' -f2 f.txt")["salida"] == "b"
+    assert t.ejecutar("echo -n hola")["salida"] == "hola"
+    assert t.ejecutar("cd / && find . -name hostname")["salida"] == "./etc/hostname"
+    # límites: nada de memoria ni CPU sin tope
+    for bomba in ("cut -f 1-999999999999 f.txt", "grep '(a+)+$' f.txt", "grep 'a{4294967295}' f.txt"):
+        t.iniciar(1)
+        t.ejecutar("echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab > f.txt")
+        assert t.ejecutar(bomba)["salida"]  # responde con un error y no se cuelga
+    t.iniciar(1)
+    t.ejecutar("echo " + "x" * 200 + " > g.txt")
+    for _ in range(12):
+        t.ejecutar("cat g.txt g.txt >> g.txt")
+    assert len(t._est["fs"]["/home/usuario/g.txt"]["d"]) <= t.ARCHIVO_MAX
+    for _ in range(14):
+        t.ejecutar("cp -r documentos documentos2; cp -r documentos2 documentos/x; cp -r documentos documentos2/x")
+    assert len(t._est["fs"]) <= t.NODOS_MAX
+    for malo in (lambda: t.ejecutar("x" * 301), lambda: t.iniciar(0), lambda: t.iniciar(True), lambda: t.pista(1, 9)):
+        _falla(malo, ValueError)
+    _falla(lambda: t.ejecutar(5), TypeError)
+    todo = "{" + ", ".join(f'"{n}": "{t._clave(n)}"' for n in range(1, 9)) + "}"
+    assert t.bandera(todo)["bandera"] == "ADV{la-terminal-es-tuya-17}"
+    _falla(lambda: t.bandera('{"1": "x"}'), ValueError)
+    assert "ADV{la-terminal-es-tuya-17}" not in (RAIZ / "17-terminal-linux" / "tool.py").read_text(encoding="utf-8")
+
+
+def test_dia18_idor():
+    t = cargar("18-idor")
+    cab = t.iniciar(1)["cookie"]
+    cabecera = "Cookie: " + cab
+    r = lambda m, p, c="", b="", par=False: t.peticion(m, p, c, b, par)
+    assert r("GET", "/api/pedidos/1041", cabecera)["estado"] == 200
+    assert t._clave(1) in r("GET", "/api/pedidos/1040", cabecera)["texto"]
+    assert r("GET", "/api/pedidos/1040", cabecera, par=True)["estado"] == 404
+    assert r("GET", "/api/pedidos/1040")["estado"] == 401
+    lista = json.loads(r("GET", "/api/tickets", cabecera)["texto"])
+    tid = [x["id"] for x in lista if x["autor"] == "carla"][0]
+    assert t._clave(2) in r("GET", "/api/tickets/" + tid, cabecera)["texto"]
+    assert r("GET", "/api/tickets/" + tid, cabecera, par=True)["estado"] == 404
+    assert r("GET", "/api/admin/panel", cabecera)["estado"] == 403
+    t.iniciar(3)
+    r("POST", "/api/perfil", cabecera, '{"nombre":"Ana","rol":"admin"}')
+    assert t._clave(3) in r("GET", "/api/admin/panel", cabecera)["texto"]
+    t.iniciar(4)  # reinicia el rol
+    assert r("GET", "/api/admin/panel", cabecera)["estado"] == 403
+    assert r("POST", "/api/perfil", cabecera, '{"nombre":"Ana","rol":"admin"}', True)["texto"].count('"admin"') == 0
+    falso = cabecera.replace("rol=cliente", "rol=admin")
+    assert t._clave(4) in r("GET", "/api/admin/usuarios", falso)["texto"]
+    assert r("GET", "/api/admin/usuarios", falso, par=True)["estado"] == 403
+    # el nivel defensivo: solo la opción B bloquea los cuatro ataques y da el código
+    for o in "ACDE":
+        assert t.arreglar(o)["bloqueados"] == 0 and t.arreglar(o)["codigo"] == ""
+    b = t.arreglar("B")
+    assert b["bloqueados"] == 4 and b["codigo"] == t._clave(5)
+    # entradas inválidas
+    for malo in (lambda: t.peticion("PATCH", "/api/x"), lambda: t.peticion("GET", "api/x"), lambda: t.peticion("GET", "/a b"),
+                 lambda: t.peticion("GET", "/api/x", "sin dos puntos"), lambda: t.peticion("POST", "/api/perfil", cabecera, "x" * 2001),
+                 lambda: t.arreglar("Z"), lambda: t.iniciar(9), lambda: t.pista(1, 9)):
+        _falla(malo, ValueError)
+    _falla(lambda: t.peticion("GET", 5), TypeError)
+    assert r("POST", "/api/perfil", cabecera, "no json")["estado"] == 400
+    assert r("POST", "/api/perfil", cabecera, "[" * 1900)["estado"] == 400  # JSON anidado sin colgarse
+    # revisión: la versión corregida no hereda el rol escalado y no distingue «ajeno» de «inexistente»
+    r("POST", "/api/perfil", cabecera, '{"rol":"admin"}')
+    assert r("GET", "/api/admin/panel", cabecera, par=True)["estado"] == 403
+    assert r("GET", "/api/pedidos/1040", cabecera, par=True)["estado"] == r("GET", "/api/pedidos/9999", cabecera, par=True)["estado"] == 404
+    assert r("GET", "/api/tickets/" + tid, cabecera, par=True)["estado"] == 404
+    todo = "{" + ", ".join(f'"{n}": "{t._clave(n)}"' for n in range(1, 6)) + "}"
+    assert t.bandera(todo)["bandera"] == "ADV{sin-permiso-no-hay-acceso-18}"
+    _falla(lambda: t.bandera('{"1": "x"}'), ValueError)
+    assert "ADV{sin-permiso" not in (RAIZ / "18-idor" / "tool.py").read_text(encoding="utf-8")
+
+
+def test_dia19_firewall():
+    t = cargar("19-firewall")
+    sol = {1: "permitir tcp cualquiera 10.0.0.10 80\npermitir tcp cualquiera 10.0.0.10 443",
+           2: "permitir tcp cualquiera 10.0.0.10 80\npermitir tcp cualquiera 10.0.0.10 443\npermitir tcp 198.51.100.7 10.0.0.10 22",
+           3: "bloquear todos 203.0.113.66 cualquiera *",
+           4: "permitir tcp 192.0.2.50 10.0.0.10 443\nbloquear todos 192.0.2.0/24 10.0.0.10 *",
+           5: ("permitir tcp cualquiera 10.0.0.10 80\npermitir tcp cualquiera 10.0.0.10 443\npermitir tcp 10.0.1.0/24 10.0.0.10 22\n"
+               "permitir tcp 10.0.0.10 10.0.0.20 3306\npermitir tcp 10.0.0.10 cualquiera 443")}
+    for n, reglas in sol.items():
+        assert t.evaluar(n, reglas)["ok"], n
+        assert not t.evaluar(n, "")["ok"], n
+    # el orden y la precisión importan
+    assert not t.evaluar(4, "bloquear todos 192.0.2.0/24 10.0.0.10 *\npermitir tcp 192.0.2.50 10.0.0.10 443")["ok"]
+    assert not t.evaluar(1, "permitir tcp cualquiera 10.0.0.10 80-443")["ok"]
+    assert not t.evaluar(3, "bloquear todos 203.0.113.0/24 cualquiera *")["ok"]
+    assert not t.evaluar(2, sol[2].replace("198.51.100.7", "198.51.100.0/24"))["ok"]
+    # límite de reglas: correcto pero con reglas de sobra
+    assert t.evaluar(3, sol[3] + "\nbloquear todos 203.0.113.66 cualquiera *\nbloquear todos 203.0.113.66 cualquiera *")["exceso"]
+    # comentarios, mayúsculas y líneas en blanco
+    assert t.evaluar(3, "# atacante\n\nBLOQUEAR TODOS 203.0.113.66 CUALQUIERA *")["ok"]
+    assert not t.evaluar(2, "permitir tcp cualquiera 10.0.0.10 80-443\npermitir tcp 198.51.100.7 10.0.0.10 22")["ok"]  # el rango 80-443 abre el 135
+    for malo in ("foo", "permitir tcp x y 80", "permitir icmp 1.1.1.1 2.2.2.2 80", "permitir tcp cualquiera cualquiera ²",
+                 "permitir tcp cualquiera cualquiera 70000",
+                 "bloquear xxx 1.1.1.1 2.2.2.2 80", "permitir tcp cualquiera cualquiera 90-80", "x" * 4001,
+                 "\n".join(["permitir tcp cualquiera cualquiera 80"] * 41)):
+        _falla(lambda: t.evaluar(1, malo), ValueError)
+    _falla(lambda: t.evaluar(1, 5), TypeError)
+    _falla(lambda: t.evaluar(9, ""), ValueError)
+    # taller
+    assert t.probar("bloquear", sol[1], "tcp", "1.2.3.4", "10.0.0.10", 80) == {"veredicto": "permitir", "regla": 1}
+    assert t.probar("bloquear", "", "icmp", "1.2.3.4", "10.0.0.10", 0) == {"veredicto": "bloquear", "regla": 0}
+    for malo in (lambda: t.probar("x", "", "tcp", "1.1.1.1", "2.2.2.2", 1), lambda: t.probar("permitir", "", "tcp", "no", "2.2.2.2", 1),
+                 lambda: t.probar("permitir", "", "tcp", "1.1.1.1", "2.2.2.2", -1), lambda: t.probar("permitir", "", "gre", "1.1.1.1", "2.2.2.2", 1)):
+        _falla(malo, ValueError)
+    todo = json.dumps({str(n): r for n, r in sol.items()})
+    assert t.bandera(todo)["bandera"] == "ADV{cierra-todo-abre-lo-justo-19}"
+    _falla(lambda: t.bandera('{"1": ""}'), ValueError)
 
 
 if __name__ == "__main__":

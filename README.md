@@ -21,6 +21,10 @@
 | 13 | CTF de cifrados rotos | Seis niveles encadenados (Base64, César, Vigenère, RSA, JWT, XOR) con caja de herramientas, pistas con coste y sellos; las respuestas solo existen como huellas SHA-256 |
 | 14 | Laboratorio de malware | Cinco casos famosos (ILOVEYOU, WannaCry, NotPetya, Emotet, Zeus) en un escritorio Windows interactivo con monitor forense en vivo, más un catálogo filtrable de tipos de malware con test |
 | 15 | Esteganografía en imágenes | Tres retos en PNG con inspector de canales y visor de planos de bits (estilo StegSolve) para sacar sellos y bandera, más un laboratorio libre para esconder y extraer mensajes LSB con mapa de diferencias |
+| 16 | Crackme | Ingeniería inversa de juguete: una máquina virtual con desensamblador y depurador paso a paso, cinco programas (leer la clave, deshacer operaciones, clave cambiante, parchear un salto y fabricar una licencia) y un taller de ensamblador libre |
+| 17 | Terminal Linux | Ocho misiones en una terminal simulada (ls, cat, find, grep, tuberías, head/tail, chmod, mkdir/cp/rm) con contraseña por misión, estilo OverTheWire sencillo, y chuleta de comandos |
+| 18 | IDOR y control de acceso | Una tienda ficticia con constructor de peticiones HTTP: IDOR, ids filtrados, asignación masiva y rol en cookie, más un nivel defensivo que repite los ataques contra la corrección elegida |
+| 19 | Cortafuegos | Escribe reglas permitir/bloquear (protocolo, origen, destino, puerto), con orden, política por defecto y DMZ, en cinco niveles y un taller para probar paquetes |
 
 ## Cómo está hecho
 
